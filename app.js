@@ -117,7 +117,7 @@
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
     const whatsappAttr = options.whatsAttr || 'data-product-wa';
-    return `<article class="catalog-teaser catalog-teaser-clickable" ${productDataAttr}="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}"><div class="catalog-card-media">${imageMarkup}<a class="card-whatsapp-fab" ${whatsappAttr}="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a></div><div class="catalog-card-content"><span class="catalog-card-tag">${tagLabel}</span><h3 class="catalog-card-title">${esc(p.name)}</h3><small class="catalog-card-brand">${esc(p.brand || 'JIMPORT')}</small><div class="teaser-pricing">${priceMarkup}</div><em class="teaser-stock teaser-stock--${stockClass}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${stockText}</span></em><div class="catalog-card-actions"><a class="card-whatsapp-button" ${whatsappAttr}="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" class="teaser-brand-button card-cart-button" ${cartAttr}="${esc(p.id)}">Añadir al pedido</button></div></div></article>`;
+    return `<article class="catalog-teaser catalog-teaser-clickable" ${productDataAttr}="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}"><div class="catalog-card-media">${imageMarkup}<a class="card-whatsapp-fab" ${whatsappAttr}="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a></div><div class="catalog-card-content"><h3 class="catalog-card-title">${esc(p.name)}</h3><small class="catalog-card-brand">${esc(p.brand || 'JIMPORT')}</small><div class="teaser-pricing">${priceMarkup}</div><em class="teaser-stock teaser-stock--${stockClass}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${stockText}</span></em><div class="catalog-card-actions"><button type="button" class="teaser-brand-button card-cart-button" ${cartAttr}="${esc(p.id)}">Añadir al pedido</button></div></div></article>`;
   }
   // Recupera todos los productos publicados, incluso si el proyecto contiene más de 1000.
   // No se modifica ni se borra ningún registro de Supabase.
@@ -404,7 +404,7 @@ function render() {
     }
     function autoplay(){clearInterval(teaserTimer);teaserTimer=null;}
     el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));}));
-    if(!el.dataset.resizeBound){window.addEventListener('resize',()=>paint(),{passive:true});el.dataset.resizeBound='1';}
+    if(el._resizeHandler)window.removeEventListener('resize',el._resizeHandler);el._resizeHandler=()=>{teaserPosition=Math.floor(teaserPosition/visibleCount())*visibleCount();paint();};window.addEventListener('resize',el._resizeHandler,{passive:true});
     paint();autoplay();
   }
   function renderHero(){
@@ -520,6 +520,29 @@ function render() {
   }));
   const reviewForm=document.getElementById('reviewForm'), reviewsList=document.getElementById('reviewsList');
   let reviewsLoading=false, lastReviewsSignature=null;
+  const allReviewsButton=document.getElementById('jmReadAllReviews');
+  const allReviewsDialog=document.getElementById('jmAllReviewsDialog');
+  allReviewsDialog?.querySelector('[data-close-reviews]')?.addEventListener('click',()=>allReviewsDialog.close());
+  allReviewsDialog?.addEventListener('click',e=>{if(e.target===allReviewsDialog)allReviewsDialog.close();});
+  allReviewsButton?.addEventListener('click',async()=>{
+    if(!allReviewsDialog||!client)return;
+    const list=allReviewsDialog.querySelector('.jm-all-review-list');
+    list.textContent='Cargando comentarios…';allReviewsDialog.showModal();
+    try{
+      const all=[];const pageSize=200;
+      for(let offset=0;;offset+=pageSize){
+        const {data,error}=await client.from('reviews').select('name,rating,comment,created_at,verified_purchase').eq('approved',true).order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
+        if(error)throw error;
+        all.push(...(data||[]));if(!data||data.length<pageSize)break;
+      }
+      list.innerHTML=all.length?all.map(r=>{
+        const rating=Math.max(1,Math.min(5,Math.round(Number(r.rating)||1)));
+        const raw=String(r.comment||'');const match=raw.match(/^\[CIUDAD: ([^\]\r\n]{1,60})\]\n/);
+        return `<article class="jm-all-review"><div class="jm-all-review-head"><strong>${esc(r.name||'Cliente')}</strong>${r.verified_purchase?'<small class="jm-all-verified">✓ Compra verificada</small>':''}</div><span class="jm-op-stars" aria-label="${rating} de 5 estrellas">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span>${match?`<small class="jm-all-city">${esc(match[1])}</small>`:''}<p>${esc(match?raw.slice(match[0].length):raw)}</p></article>`;
+      }).join(''):'Todavía no hay comentarios publicados.';
+    }catch(e){list.textContent='No se pudieron cargar los comentarios. Cierra la ventana e inténtalo nuevamente.';}
+  });
+
   async function loadReviews(){
     if(reviewsLoading)return;
     reviewsLoading=true;
