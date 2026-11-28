@@ -467,7 +467,7 @@ body{background:#f8faf9!important}
 .jm-op-stars{color:#ffad12;font-size:15px;letter-spacing:-1px;margin-left:1px;white-space:nowrap}
 .jm-op-content p{font-size:11px!important;line-height:1.35;color:#596878!important;margin:4px 0 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:215px}
 @keyframes jm-op-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.jm-op-marquee:hover .jm-op-track,.jm-op-marquee:focus-within .jm-op-track{animation-play-state:paused}
+.jm-op-marquee:hover .jm-op-track,.jm-op-marquee:focus-within .jm-op-track{animation-play-state:running}
 @media(max-width:680px){.jm-op-card{width:280px;min-height:65px;padding:9px 12px}.jm-op-avatar{width:38px;height:38px;flex-basis:38px}.jm-op-marquee{gap:11px}.jm-op-top strong{max-width:90px}.jm-op-content p{max-width:185px}}
 @media(prefers-reduced-motion:reduce){.jm-op-track{animation:none!important}.jm-op-viewport{overflow-x:auto;scrollbar-width:thin}.jm-op-marquee{mask-image:none}}
 
@@ -889,3 +889,27 @@ body img{object-position:center center}
 .jp-showcase-visual,.jp-bf-card-media,.promo-art,.jp-ai-main-photo{align-items:center;justify-content:center}
 .jp-showcase-visual img,.jp-bf-card-media img,.promo-art img,.jp-ai-main-photo img,.jx-compare-grid img{object-position:center!important;object-fit:contain!important;margin-inline:auto!important}
 @media(max-width:650px){#productos #catalogTeasers .catalog-teaser-row,#productGrid.catalog-same-design,#jxCombos.jx-combos{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-teaser,#jxCombos .jx-combo-compact{padding:7px!important}#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media,#jxCombos .jx-combo-photo-grid{max-height:155px!important}#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .card-whatsapp-fab,#jxCombos .jx-combo-wa-fab{width:32px!important;height:32px!important;top:5px!important;right:5px!important}}
+
+/* JIMPORT: fotografías completas y opiniones en movimiento continuo. */
+#opiniones .jm-op-marquee .jm-op-track,#opiniones .jm-op-marquee:is(:hover,:active,:focus-within) .jm-op-track,#opiniones .jm-review-track{animation-play-state:running!important}
+/* Mantener la preferencia de accesibilidad de movimiento reducido. */
+@media(prefers-reduced-motion:reduce){#opiniones .jm-op-track,#opiniones .jm-review-track{animation:none!important}}
+/* Las cajas tienen medidas estables y las fotos se ajustan dentro de ellas. */
+#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media{display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;isolation:isolate}
+#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media img{box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;padding:clamp(7px,1vw,14px)!important;object-fit:contain!important;object-position:50% 50%!important;margin:0!important;transform:none!important}
+/* La rejilla cuenta las fotografías y no el enlace flotante de WhatsApp. */
+#jxCombos .jx-combo-photo-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;justify-items:stretch!important;gap:5px!important;padding:8px!important;isolation:isolate}
+#jxCombos .jx-combo-photo-grid > :is(img,.jx-combo-placeholder){box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important;object-fit:contain!important;object-position:center!important;padding:3px!important;margin:0!important;transform:none!important}
+#jxCombos .jx-combo-photo-grid:has(> :is(img,.jx-combo-placeholder):nth-child(2)):not(:has(> :is(img,.jx-combo-placeholder):nth-child(3))) > :is(img,.jx-combo-placeholder){grid-row:1/-1!important}
+#jxCombos .jx-combo-photo-grid:has(> :is(img,.jx-combo-placeholder):nth-child(3)):not(:has(> :is(img,.jx-combo-placeholder):nth-child(4))) > :is(img,.jx-combo-placeholder):nth-child(3){grid-column:1/-1!important}
+#jxCombos .jx-combo-photo-grid > .jx-combo-wa-fab{position:absolute!important;grid-row:auto!important;grid-column:auto!important;z-index:6!important}
+.jp-showcase-card .jp-showcase-visual,.jp-bf-card .jp-bf-card-media,.jp-ai-main-photo,.promo-art,.product-image,.hero-product-visual{display:grid!important;place-items:center!important;min-width:0!important}
+.jp-showcase-card .jp-showcase-visual img,.jp-bf-card .jp-bf-card-media img,.product-image img,.hero-product-visual img,.jp-ai-main-photo img,.jp-ai-photo img,.jx-compare-grid img,.showcase-product img,.showcase-feature-product img,.option4-showcase .showcase-feature-product img,.jm-ref-photo img{box-sizing:border-box!important;max-width:100%!important;max-height:100%;object-fit:contain!important;object-position:center center!important;margin-inline:auto!important;display:block!important}
+.jp-showcase-card .jp-showcase-visual img,.jp-bf-card .jp-bf-card-media img{width:100%!important;height:100%!important;min-height:0!important;padding:6px!important;transform:none!important}
+.jp-showcase-card .jp-showcase-visual{height:clamp(105px,10vw,155px)!important;min-height:0!important;overflow:hidden!important}
+.promo-art img{box-sizing:border-box!important;max-width:100%!important;max-height: min(220px,100%)!important;object-fit:contain!important;object-position:center!important;margin:auto!important;padding:8px!important;transform:none!important}
+.jp-ai-main-photo img{width:100%!important;height:clamp(180px,45vw,300px)!important;object-fit:contain!important;padding:10px!important}
+.jimport-product-dialog>img{max-width:100%!important;object-fit:contain!important;object-position:center!important;margin-inline:auto!important}
+.jp-cat-grid img,.jp-feature-tile img,.jp-extra-grid img,.jp-product{object-fit:contain!important;object-position:center!important}
+.jp-feature-tile img{bottom:0!important;max-height:100%!important}
+@media(max-width:650px){#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media img{padding:7px!important}#jxCombos .jx-combo-photo-grid{padding:5px!important;gap:3px!important}.jp-showcase-card .jp-showcase-visual{height:100px!important}.promo-art img{max-height:160px!important}}
