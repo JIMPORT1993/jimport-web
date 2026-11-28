@@ -379,7 +379,10 @@ function render() {
         setTimeout(()=>{row.classList.remove('wave-in');turning=false;},760);
       },760);
     }
-    function autoplay(){} // Navegación exclusivamente manual.
+    function autoplay(){
+      clearInterval(teaserTimer);teaserTimer=null;
+      if(!el.hidden && ordered.length>12 && !reduceMotion.matches) teaserTimer=setInterval(()=>{if(!document.hidden && !reduceMotion.matches)step(1);},6500);
+    }
     el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));autoplay();}));
     paint();autoplay();
   }
