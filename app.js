@@ -98,6 +98,27 @@
     const modeLabel=displayPriceMode==='wholesale'?'PRECIO POR MAYOR':displayPriceMode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
     return `Modalidad vigente: ${modeLabel}${blackFridayEnabled?' + BLACK FRIDAY':''}\nPrecio del producto: ${money(price)}`;
   }
+  function productWhatsappHref(p){
+    return wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p));
+  }
+  function productCardMarkup(p, options={}){
+    const statusFn = options.statusFn || (()=>['Consultar','unknown']);
+    const [stockText, stockClass] = statusFn(p);
+    const discount = blackFridayEnabled ? blackFridayDiscount(p) : 0;
+    const regular = blackFridayRegularPrice(p);
+    const sale = blackFridayPrice(p);
+    const imageMarkup = p.image_url && /^https?:\/\//i.test(p.image_url)
+      ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`
+      : `<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`;
+    const tagLabel = blackFridayEnabled && discount > 0 ? '🔥 BLACK FRIDAY' : '📦 CATÁLOGO';
+    const priceMarkup = blackFridayEnabled && discount > 0
+      ? `<div class="catalog-card-price-row"><span class="catalog-card-discount">-${discount}% BLACK FRIDAY</span><del class="teaser-old-price">${money(regular)}</del><strong class="teaser-price">${money(sale)}</strong></div>`
+      : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}</div>`;
+    const productDataAttr = options.productDataAttr || 'data-catalog-product';
+    const cartAttr = options.cartAttr || 'data-product-cart';
+    const whatsappAttr = options.whatsAttr || 'data-product-wa';
+    return `<article class="catalog-teaser catalog-teaser-clickable" ${productDataAttr}="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}"><div class="catalog-card-media">${imageMarkup}<a class="card-whatsapp-fab" ${whatsappAttr}="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a></div><div class="catalog-card-content"><span class="catalog-card-tag">${tagLabel}</span><h3 class="catalog-card-title">${esc(p.name)}</h3><small class="catalog-card-brand">${esc(p.brand || 'JIMPORT')}</small><div class="teaser-pricing">${priceMarkup}</div><em class="teaser-stock teaser-stock--${stockClass}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${stockText}</span></em><div class="catalog-card-actions"><a class="card-whatsapp-button" ${whatsappAttr}="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" class="teaser-brand-button card-cart-button" ${cartAttr}="${esc(p.id)}">Añadir al pedido</button></div></div></article>`;
+  }
   // Recupera todos los productos publicados, incluso si el proyecto contiene más de 1000.
   // No se modifica ni se borra ningún registro de Supabase.
   async function load() {
@@ -305,11 +326,11 @@ function render() {
     }
     grid.classList.add("catalog-same-design");
     function filteredStatus(p){const raw=String(p.stock||"").toLowerCase().trim();if(raw.includes("agot")||raw.includes("sin stock"))return ["Agotado","out"];if(raw.includes("lleg")||raw.includes("próxim")||raw.includes("proxim")||raw.includes("pedido"))return ["Llegando","coming"];if(raw.includes("stock")||raw.includes("disponib"))return ["En stock","available"];return ["Consultar","unknown"];}
-    grid.innerHTML=list.map(p=>`<article class="catalog-teaser catalog-teaser-clickable" data-catalog-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`}<span>${esc(p.name)}</span><small>${esc(p.brand)}</small><div class="teaser-pricing">${blackFridayProductPrice(p)}</div><em class="teaser-stock teaser-stock--${filteredStatus(p)[1]}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${filteredStatus(p)[0]}</span></em><button type="button" class="teaser-brand-button" data-product-cart="${esc(p.id)}">＋ Añadir al pedido</button></article>`).join("");
+    grid.innerHTML=list.map(p=>productCardMarkup(p,{statusFn:filteredStatus,productDataAttr:'data-catalog-product',cartAttr:'data-product-cart',whatsAttr:'data-product-wa'})).join("");
     grid.querySelectorAll("[data-catalog-product]").forEach(card=>{
       const open=()=>{const p=list.find(x=>String(x.id)===card.dataset.catalogProduct);if(p)openProductInfo(p);};
-      card.addEventListener("click",e=>{if(e.target.closest("[data-product-cart]"))return;open();});
-      card.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest("[data-product-cart]")){e.preventDefault();open();}});
+      card.addEventListener("click",e=>{if(e.target.closest("[data-product-cart], [data-product-wa]"))return;open();});
+      card.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest("[data-product-cart], [data-product-wa]")){e.preventDefault();open();}});
     });
     grid.querySelectorAll("[data-product-cart]").forEach(b=>b.addEventListener("click",()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.productCart);b.textContent="✓ Añadido al pedido";setTimeout(()=>b.textContent="＋ Añadir al pedido",1600);}else alert("El pedido todavía está cargando. Inténtalo nuevamente.");}));
     if(!list.length)grid.innerHTML='<div class="empty">No hay productos para esta selección. <button type="button" id="emptyReset" class="clear-filters">Elegir otra marca o categoría</button></div>';
@@ -330,7 +351,7 @@ function render() {
     const renderCard=(p, hidden=false)=>{
       const state=String(p.stock||'').toLowerCase().includes('agot')?'Agotado':(String(p.stock||'').toLowerCase().includes('lleg')||String(p.stock||'').toLowerCase().includes('pedido')?'Llegando':'Disponible');
       const img=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-showcase-image-placeholder" aria-hidden="true">✦</div>`;
-      return `<article class="jp-showcase-card jp-showcase-product-card" data-showcase-product="${esc(p.id)}" ${hidden?'aria-hidden="true"':''}>
+      return `<article class="jp-showcase-card jp-showcase-product-card" data-showcase-product="${esc(p.id)}" ${hidden?'aria-hidden="true"':''}><a class="jp-showcase-wa" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>
         <div class="jp-showcase-visual">${img}</div>
         <div class="jp-showcase-copy"><span class="jp-showcase-brand">${esc(p.brand||'JIMPORT')}</span><b>${esc(p.name)}</b><small>${esc(p.model||state)}</small></div><div class="jp-showcase-pricing">${blackFridayProductPrice(p)}</div>
       </article>`;
@@ -360,30 +381,30 @@ function render() {
     el.innerHTML=`<p class="catalog-teaser-title">Todos nuestros productos · ${ordered.length} artículos. Explora el carrusel y selecciona cualquiera para ver sus características.</p><div class="teaser-carousel"><button class="teaser-arrow" type="button" data-teaser-dir="-1" aria-label="Productos anteriores">&#10094;</button><div class="catalog-teaser-row" aria-live="off"></div><button class="teaser-arrow" type="button" data-teaser-dir="1" aria-label="Productos siguientes">&#10095;</button></div><div class="teaser-progress" aria-hidden="true"><span></span></div>`;
     const row=el.querySelector('.catalog-teaser-row');
     function teaserStatus(p){const raw=String(p.stock||'').toLowerCase().trim();if(raw.includes('agot')||raw.includes('sin stock'))return ['Agotado','out'];if(raw.includes('lleg')||raw.includes('próxim')||raw.includes('proxim')||raw.includes('pedido'))return ['Llegando','coming'];if(raw.includes('stock')||raw.includes('disponib'))return ['En stock','available'];return ['Consultar','unknown'];}
-    function paint(){const count=Math.min(12,Math.max(0,ordered.length-teaserPosition));row.innerHTML=ordered.slice(teaserPosition,teaserPosition+count).map(p=>`<article class="catalog-teaser catalog-teaser-clickable" data-teaser-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}">${p.image_url && /^https?:\/\//i.test(p.image_url)?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`}<span>${esc(p.name)}</span><small>${esc(p.brand)}</small><div class="teaser-pricing">${blackFridayProductPrice(p)}</div><em class="teaser-stock teaser-stock--${teaserStatus(p)[1]}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${teaserStatus(p)[0]}</span></em><button type="button" class="teaser-brand-button" data-teaser-cart="${esc(p.id)}">＋ Añadir al pedido</button></article>`).join('');el.querySelector('.teaser-progress span').style.width=`${Math.max(8,100*(teaserPosition+1)/ordered.length)}%`;row.querySelectorAll('[data-teaser-product]').forEach(card=>{const open=()=>{const p=ordered.find(x=>String(x.id)===card.dataset.teaserProduct);if(p)openProductInfo(p);};card.addEventListener('click',e=>{if(e.target.closest('[data-teaser-cart]'))return;open();});card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('[data-teaser-cart]')){e.preventDefault();open();}});});row.querySelectorAll('[data-teaser-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.teaserCart);b.textContent='✓ Añadido al pedido';setTimeout(()=>b.textContent='＋ Añadir al pedido',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));}
+    const visibleCount=()=>window.innerWidth<=650?2:(window.innerWidth<=900?3:4);
+    function normalizePosition(){const perPage=visibleCount();const maxStart=Math.max(0,Math.ceil(ordered.length/perPage)-1)*perPage;if(teaserPosition>maxStart)teaserPosition=maxStart;}
+    function paint(){const perPage=visibleCount();normalizePosition();const count=Math.min(perPage,Math.max(0,ordered.length-teaserPosition));row.innerHTML=ordered.slice(teaserPosition,teaserPosition+count).map(p=>productCardMarkup(p,{statusFn:teaserStatus,productDataAttr:'data-teaser-product',cartAttr:'data-teaser-cart',whatsAttr:'data-teaser-wa'})).join('');const totalPages=Math.max(1,Math.ceil(ordered.length/perPage));const currentPage=Math.floor(teaserPosition/perPage)+1;el.querySelector('.teaser-progress span').style.width=`${100*currentPage/totalPages}%`;row.querySelectorAll('[data-teaser-product]').forEach(card=>{const open=()=>{const p=ordered.find(x=>String(x.id)===card.dataset.teaserProduct);if(p)openProductInfo(p);};card.addEventListener('click',e=>{if(e.target.closest('[data-teaser-cart], [data-teaser-wa]'))return;open();});card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('[data-teaser-cart], [data-teaser-wa]')){e.preventDefault();open();}});});row.querySelectorAll('[data-teaser-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.teaserCart);b.textContent='✓ Añadido al pedido';setTimeout(()=>b.textContent='Añadir al pedido',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));}
     let turning=false;
     const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
     function step(dir){
       if(turning)return;
       turning=true;
-      if(reduceMotion.matches){
-        teaserPosition=dir>0?(teaserPosition+12>=ordered.length?0:teaserPosition+12):(teaserPosition===0?Math.floor((ordered.length-1)/12)*12:Math.max(0,teaserPosition-12));
-        paint();turning=false;return;
-      }
+      const perPage=visibleCount();
+      const maxStart=Math.max(0,Math.ceil(ordered.length/perPage)-1)*perPage;
+      const nextPosition=dir>0?(teaserPosition+perPage>maxStart?0:teaserPosition+perPage):(teaserPosition===0?maxStart:Math.max(0,teaserPosition-perPage));
+      if(reduceMotion.matches){teaserPosition=nextPosition;paint();turning=false;return;}
       row.classList.remove('wave-out','wave-in');
       row.style.setProperty('--wave-direction',dir>0?'1':'-1');
       row.classList.add('wave-out');
       setTimeout(()=>{
-        teaserPosition=dir>0?(teaserPosition+12>=ordered.length?0:teaserPosition+12):(teaserPosition===0?Math.floor((ordered.length-1)/12)*12:Math.max(0,teaserPosition-12));
+        teaserPosition=nextPosition;
         paint();row.classList.remove('wave-out');row.classList.add('wave-in');
-        setTimeout(()=>{row.classList.remove('wave-in');turning=false;},760);
-      },760);
+        setTimeout(()=>{row.classList.remove('wave-in');turning=false;},320);
+      },220);
     }
-    function autoplay(){
-      clearInterval(teaserTimer);teaserTimer=null;
-      if(!el.hidden && ordered.length>12 && !reduceMotion.matches) teaserTimer=setInterval(()=>{if(!document.hidden && !reduceMotion.matches)step(1);},15000);
-    }
-    el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));autoplay();}));
+    function autoplay(){clearInterval(teaserTimer);teaserTimer=null;}
+    el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));}));
+    if(!el.dataset.resizeBound){window.addEventListener('resize',()=>paint(),{passive:true});el.dataset.resizeBound='1';}
     paint();autoplay();
   }
   function renderHero(){
@@ -422,11 +443,11 @@ function render() {
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos publicados para mostrar.</p>';return;}
     track.innerHTML=featured.map(p=>{
       const discount=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}">${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices"><del>${money(regular)}</del><strong>${money(sale)}</strong></p><span class="jp-bf-card-save">BLACK FRIDAY</span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p><span class="jp-bf-card-save">Precio especial</span>`}</div></article>`;
+      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}"><a class="jp-card-wa-fab" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices"><del>${money(regular)}</del><strong>${money(sale)}</strong></p><span class="jp-bf-card-save">BLACK FRIDAY</span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p><span class="jp-bf-card-save">Precio especial</span>`}<a class="jp-card-wa-button" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></article>`;
     }).join('');
     track.querySelectorAll('[data-bf-product]').forEach(card=>{
       const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.bfProduct);if(p)openProductInfo(p);};
-      card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+      card.addEventListener('click',e=>{if(e.target.closest('[data-bf-wa]'))return;open();});card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('[data-bf-wa]')){e.preventDefault();open();}});
     });
   }
   function renderLiveHero(){
@@ -436,8 +457,8 @@ function render() {
     if(!track)return;
     const featured=active.filter(p=>livePrice(p)>0).slice(0,6);
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos con precios disponibles.</p>';return;}
-    track.innerHTML=featured.map(p=>{const d=liveDiscount(p),price=livePrice(p);return `<article class="jp-bf-card jp-live-card" data-live-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver ${esc(p.name)} con precio LIVE">${liveShowDiscount&&d>0?`<span class="jp-bf-card-badge">-${d}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="jp-bf-card-placeholder">✦</div>'}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><p class="jp-bf-card-prices">${liveShowDiscount&&d>0?`<del>${money(retailPrice(p))}</del>`:''}<strong>${money(price)}</strong></p><span class="jp-bf-card-save">PRECIO LIVE</span></div></article>`;}).join('');
-    track.querySelectorAll('[data-live-product]').forEach(card=>{const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.liveProduct);if(p)openProductInfo(p);};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
+    track.innerHTML=featured.map(p=>{const d=liveDiscount(p),price=livePrice(p);return `<article class="jp-bf-card jp-live-card" data-live-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver ${esc(p.name)} con precio LIVE"><a class="jp-card-wa-fab" data-live-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>${liveShowDiscount&&d>0?`<span class="jp-bf-card-badge">-${d}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="jp-bf-card-placeholder">✦</div>'}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><p class="jp-bf-card-prices">${liveShowDiscount&&d>0?`<del>${money(retailPrice(p))}</del>`:''}<strong>${money(price)}</strong></p><span class="jp-bf-card-save">PRECIO LIVE</span><a class="jp-card-wa-button" data-live-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></article>`;}).join('');
+    track.querySelectorAll('[data-live-product]').forEach(card=>{const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.liveProduct);if(p)openProductInfo(p);};card.addEventListener('click',e=>{if(e.target.closest('[data-live-wa]'))return;open();});card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('[data-live-wa]')){e.preventDefault();open();}});});
   }
   function stepHero(dir){}
   function restartHero(){if(heroTimer)clearInterval(heroTimer);heroTimer=null;}
@@ -473,9 +494,11 @@ function render() {
     promoIndex=((promoIndex%promotions.length)+promotions.length)%promotions.length;
     const p=promotions[promoIndex];
     const whatsappHref=wa(`Hola JIMPORT, vi la promoción "${p.title}" en su página web.${p.sale_price!=null?`\n💵 Precio de promoción: ${moneyPromo(p.sale_price)}`:""} ¿Podrían darme más información y confirmar disponibilidad?`);
-    slide.innerHTML=`<div class="promo-art"><img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none'"><div class="promo-orbit"></div></div><div class="promo-copy"><span class="promo-kicker">JIMPORT · OFERTA ESPECIAL</span><h3>${esc(p.title)}</h3><p class="promo-hint">Pulsa la promoción para ver su descripción y detalles</p>${p.sale_price!=null?`<p class="promo-price">${blackFridayEnabled&&blackFridayPromoDiscount(p)>0?`<span class="bf-discount-badge">-${blackFridayPromoDiscount(p)}% BLACK FRIDAY</span>`:""}<del>${p.regular_price!=null?esc(moneyPromo(p.regular_price)):""}</del> <strong>${esc(moneyPromo(p.sale_price))}</strong></p>`:""}</div>`;
+    const promoWhatsapp=whatsappHref;
+
+    slide.innerHTML=`<div class="promo-art"><img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none'"><a class="jp-card-wa-fab promo-wa-fab" data-promo-wa="1" href="${promoWhatsapp}" target="_blank" rel="noopener noreferrer" aria-label="Consultar promoción por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a><div class="promo-orbit"></div></div><div class="promo-copy"><span class="promo-kicker">JIMPORT · OFERTA ESPECIAL</span><h3>${esc(p.title)}</h3><p class="promo-hint">Pulsa la promoción para ver su descripción y detalles</p>${p.sale_price!=null?`<p class="promo-price">${blackFridayEnabled&&blackFridayPromoDiscount(p)>0?`<span class="bf-discount-badge">-${blackFridayPromoDiscount(p)}% BLACK FRIDAY</span>`:""}<del>${p.regular_price!=null?esc(moneyPromo(p.regular_price)):""}</del> <strong>${esc(moneyPromo(p.sale_price))}</strong></p>`:""}<a class="jp-card-wa-button promo-wa-button" data-promo-wa="1" href="${promoWhatsapp}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
     slide.style.cursor='pointer';
-    slide.onclick=()=>showPromotionInfo(p);
+    slide.onclick=e=>{if(e.target.closest('[data-promo-wa]'))return;showPromotionInfo(p);};
     slide.setAttribute('role','button');slide.setAttribute('tabindex','0');
     slide.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPromotionInfo(p);}};
     dots.innerHTML=promotions.map((_,i)=>`<button type="button" class="promo-dot ${i===promoIndex?"active":""}" data-index="${i}" aria-label="Ver promoción ${i+1}"></button>`).join("");
