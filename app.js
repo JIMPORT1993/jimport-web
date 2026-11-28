@@ -332,7 +332,7 @@ function render() {
       const img=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-showcase-image-placeholder" aria-hidden="true">✦</div>`;
       return `<article class="jp-showcase-card jp-showcase-product-card" data-showcase-product="${esc(p.id)}" ${hidden?'aria-hidden="true"':''}>
         <div class="jp-showcase-visual">${img}</div>
-        <div class="jp-showcase-copy"><span class="jp-showcase-brand">${esc(p.brand||'JIMPORT')}</span><b>${esc(p.name)}</b><small>${esc(p.model||state)}</small>${blackFridayEnabled&&blackFridayDiscount(p)>0?`<span class="bf-discount-badge">-${blackFridayDiscount(p)}% BLACK FRIDAY</span>`:(!blackFridayEnabled&&displayPriceMode==='live'&&liveShowDiscount&&liveDiscount(p)>0?`<span class="jp-live-discount">-${liveDiscount(p)}% LIVE</span>`:'')}</div>
+        <div class="jp-showcase-copy"><span class="jp-showcase-brand">${esc(p.brand||'JIMPORT')}</span><b>${esc(p.name)}</b><small>${esc(p.model||state)}</small></div><div class="jp-showcase-pricing">${blackFridayProductPrice(p)}</div>
       </article>`;
     };
     const duplicated=ordered.concat(ordered);
@@ -381,7 +381,7 @@ function render() {
     }
     function autoplay(){
       clearInterval(teaserTimer);teaserTimer=null;
-      if(!el.hidden && ordered.length>12 && !reduceMotion.matches) teaserTimer=setInterval(()=>{if(!document.hidden && !reduceMotion.matches)step(1);},6500);
+      if(!el.hidden && ordered.length>12 && !reduceMotion.matches) teaserTimer=setInterval(()=>{if(!document.hidden && !reduceMotion.matches)step(1);},15000);
     }
     el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));autoplay();}));
     paint();autoplay();
