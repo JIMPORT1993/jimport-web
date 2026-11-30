@@ -190,3 +190,53 @@
   #ofertas-semana #weeklyProducts .catalog-teaser span{font-size:12px!important}
   #ofertas-semana #weeklyProducts .catalog-teaser .teaser-price{font-size:17px!important}
 }
+
+
+/* V9: igualar el tamaño de imagen del catálogo original.
+   El archivo de imagen ocupa una caja cuadrada compacta, con el producto centrado
+   y contenido mediante object-fit, sin recortes ni ampliaciones. */
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  border-radius:10px!important;
+  background:transparent!important;
+}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > img,
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > .catalog-teaser-image{
+  display:block!important;
+  width:100%!important;
+  height:clamp(90px,12vw,170px)!important;
+  min-height:0!important;
+  max-height:170px!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  padding:3px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  border-radius:9px!important;
+  background:#fff!important;
+}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media .card-whatsapp-fab{
+  position:absolute!important;top:10px!important;right:10px!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  display:grid!important;place-items:center!important;border-radius:999px!important;
+  background:#16a34a!important;color:#fff!important;z-index:4!important;
+}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media .card-whatsapp-fab svg{
+  width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;
+}
+@media(max-width:650px){
+  #ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > img,
+  #ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > .catalog-teaser-image{
+    height:clamp(90px,29vw,140px)!important;max-height:140px!important;
+  }
+}
+#ofertas-semana #weeklyProducts .weekly-catalog-row.wave-out{animation:catalogWaveOut .22s ease both}
+#ofertas-semana #weeklyProducts .weekly-catalog-row.wave-in{animation:catalogWaveIn .32s ease both}

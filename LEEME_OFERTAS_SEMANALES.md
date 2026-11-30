@@ -83,3 +83,17 @@ etiquetas, botón de WhatsApp y botón de pedido.
 No se modificaron la sección del catálogo, la configuración de precios, el
 administrador, la lógica de ofertas, la base de datos ni el resto del sitio.
 No requiere ejecutar SQL.
+
+
+## Versión V9 – Imágenes centradas y carrusel igual al catálogo
+
+- Se ajustó solamente el área de imagen de las tarjetas semanales: tamaño compacto
+  igual al del catálogo, imagen centrada, `object-fit: contain`, sin recortes ni
+  ampliación desproporcionada.
+- En escritorio la altura de imagen sigue la medida del catálogo (90–170 px);
+  en móvil utiliza el mismo comportamiento compacto responsive.
+- Las flechas del carrusel ahora cambian páginas de 12 productos con el mismo
+  efecto de transición «wave» del carrusel de Productos del catálogo.
+- Se conserva la tarjeta, precio, botón de pedido, WhatsApp, etiqueta semanal y
+  demás secciones sin modificaciones.
+- No requiere ejecutar SQL.

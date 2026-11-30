@@ -332,6 +332,8 @@ let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
     const row=host.querySelector('.weekly-catalog-row');
     const visibleCount=()=>12;
     const maxPosition=()=>Math.max(0,Math.ceil(list.length/visibleCount())-1)*visibleCount();
+    let turning=false;
+    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
     function paint(){
       weeklyCarouselPosition=Math.min(weeklyCarouselPosition,maxPosition());
       const page=list.slice(weeklyCarouselPosition,weeklyCarouselPosition+visibleCount());
@@ -342,10 +344,24 @@ let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
       row.querySelectorAll('[data-weekly-product]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('[data-weekly-cart], [data-weekly-wa]'))return;const p=list.find(x=>String(x.id)===card.dataset.weeklyProduct);if(p)openProductInfo(p);}));
       row.querySelectorAll('[data-weekly-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.weeklyCart);b.textContent='✓ Añadido al pedido';setTimeout(()=>b.textContent='Añadir al pedido',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));
     }
-    function move(dir){const max=maxPosition();weeklyCarouselPosition=dir>0?(weeklyCarouselPosition>=max?0:weeklyCarouselPosition+visibleCount()):(weeklyCarouselPosition<=0?max:Math.max(0,weeklyCarouselPosition-visibleCount()));paint();}
+    function move(dir){
+      if(turning)return;
+      turning=true;
+      const max=maxPosition();
+      const nextPosition=dir>0?(weeklyCarouselPosition+visibleCount()>max?0:weeklyCarouselPosition+visibleCount()):(weeklyCarouselPosition===0?max:Math.max(0,weeklyCarouselPosition-visibleCount()));
+      if(reduceMotion.matches){weeklyCarouselPosition=nextPosition;paint();turning=false;return;}
+      row.classList.remove('wave-out','wave-in');
+      row.classList.add('wave-out');
+      setTimeout(()=>{
+        weeklyCarouselPosition=nextPosition;
+        paint();
+        row.classList.remove('wave-out');
+        row.classList.add('wave-in');
+        setTimeout(()=>{row.classList.remove('wave-in');turning=false;},320);
+      },220);
+    }
     host.querySelectorAll('[data-weekly-dir]').forEach(b=>b.addEventListener('click',()=>move(Number(b.dataset.weeklyDir))));
     paint();
-    if(list.length>visibleCount()&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){weeklyCarouselTimer=setInterval(()=>move(1),6500);}
   }
 
   setInterval(()=>{const el=document.getElementById("weeklyCountdown");if(!el)return;const ms=Math.max(0,Date.parse(window.JIMPORT_WEEKLY.get().end)-Date.now());if(!Number.isFinite(ms)||!ms){el.textContent="";return;}const t=Math.floor(ms/1000);el.textContent=`Termina en ${Math.floor(t/86400)}d ${String(Math.floor(t/3600)%24).padStart(2,"0")}h ${String(Math.floor(t/60)%60).padStart(2,"0")}m ${String(t%60).padStart(2,"0")}s`;},1000);
