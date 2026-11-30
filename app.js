@@ -626,8 +626,104 @@ function render() {
   loadPromotions();
 })();
 
-/* OFERTAS DE LA SEMANA · escaparate público */
-(()=>{'use strict';const cfg=window.JIMPORT_CONFIG||{},db=window.supabase?.createClient?.(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),el=document.getElementById('weeklyOfferGrid');if(!db||!el)return;const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const getPrice=(p,mode)=>{if(mode==='wholesale'){const n=Number(p.wholesale_price);return Number.isFinite(n)&&n>0?n:null;}if(mode==='live'){const r=Number(p.price||0),w=Number(p.wholesale_price);return r>0&&Number.isFinite(w)&&w>0?Math.floor((r+w)/2):null;}const n=Number(p.price||0);return n>0?n:null;};
-(async()=>{const [o,p,s]=await Promise.all([db.from('jimport_weekly_offers').select('*').eq('active',true),db.from('products').select('*').eq('active',true),db.from('jimport_store_settings').select('display_price_mode').eq('id','main').maybeSingle()]);if(o.error||p.error){el.innerHTML='';return;}const now=Date.now(),fallbackMode=s.data?.display_price_mode||'retail',products=p.data||[],items=(o.data||[]).filter(x=>(!x.starts_at||new Date(x.starts_at).getTime()<=now)&&(!x.ends_at||new Date(x.ends_at).getTime()>now)).map(x=>({offer:x,p:products.find(y=>String(y.id)===String(x.product_id))})).filter(x=>x.p);if(!items.length){$('ofertas-semana')?.setAttribute('hidden','');return;}
-const wa=cfg.WHATSAPP_NUMBER||'';const cards=items.map(({offer,p},i)=>{const mode=offer.price_mode||fallbackMode,sale=getPrice(p,mode);if(sale===null)return '';const old=Math.ceil(sale*(1+Number(offer.discount_percent)/100)-1e-9),modeName=mode==='live'?'LIVE':mode==='wholesale'?'POR MAYOR':'PÚBLICO';return `<article class="weekly-offer-card"><div class="weekly-card-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<span>J</span>'}<span class="weekly-card-badge">-${offer.discount_percent}%</span><span class="weekly-card-index">0${i+1}</span></div><div class="weekly-card-content"><small>${esc(p.brand||'JIMPORT')} · OFERTA ${modeName}</small><h3>${esc(p.name)}</h3><p class="weekly-card-model">${esc(p.model||p.category||'Tecnología seleccionada')}</p><div class="weekly-card-prices"><del>${money(old)}</del><strong>${money(sale)}</strong></div><a href="https://wa.me/${String(wa).replace(/\D/g,'')}?text=${encodeURIComponent('Hola JIMPORT, deseo comprar '+p.name+' de Ofertas de la semana. Precio especial '+modeName+': '+money(sale))}" target="_blank" rel="noopener">Consultar oferta <span>↗</span></a></div></article>`;}).filter(Boolean);if(!cards.length){$('ofertas-semana')?.setAttribute('hidden','');return;}el.innerHTML=cards.join('');})();})();
+/* OFERTAS DE LA SEMANA · flyer público JIMPORT */
+(()=>{
+  'use strict';
+  const cfg=window.JIMPORT_CONFIG||{};
+  const db=window.supabase?.createClient?.(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+  const section=document.getElementById('ofertas-semana');
+  const grid=document.getElementById('weeklyOfferGrid');
+  if(!db||!section||!grid)return;
+
+  const money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0));
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Mantiene exactamente la misma fórmula que el catálogo público:
+  // Público = price; Mayorista = wholesale_price con el mismo fallback del catálogo;
+  // LIVE = promedio entero entre público y mayorista.
+  const retailPrice=p=>Number(p?.price||0);
+  const wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0);
+  const livePrice=p=>{
+    const retail=retailPrice(p),wholesale=wholesalePrice(p);
+    return retail>0&&wholesale>0?Math.floor((retail+wholesale)/2):(retail||wholesale||0);
+  };
+  const getPrice=(p,mode)=>{
+    const value=mode==='wholesale'?wholesalePrice(p):mode==='live'?livePrice(p):retailPrice(p);
+    return Number.isFinite(value)&&value>0?value:null;
+  };
+  const modeLabel=mode=>mode==='live'?'PRECIO LIVE':mode==='wholesale'?'PRECIO POR MAYOR':'PRECIO AL PÚBLICO';
+  let loading=false;
+
+  async function loadWeeklyOffers(){
+    if(loading)return;
+    loading=true;
+    try{
+      const [offersResult,productsResult,settingsResult]=await Promise.all([
+        db.from('jimport_weekly_offers').select('*').eq('active',true),
+        // No filtrar active=true: el catálogo conserva productos antiguos sin ese campo.
+        db.from('products').select('*'),
+        db.from('jimport_store_settings').select('display_price_mode').eq('id','main').maybeSingle()
+      ]);
+      if(offersResult.error)throw offersResult.error;
+      if(productsResult.error)throw productsResult.error;
+
+      const now=Date.now();
+      const fallbackMode=['retail','wholesale','live'].includes(settingsResult.data?.display_price_mode)
+        ?settingsResult.data.display_price_mode:'retail';
+      const products=(productsResult.data||[]).filter(p=>p.active!==false);
+      const productById=new Map(products.map(p=>[String(p.id),p]));
+      const activeOffers=(offersResult.data||[])
+        .filter(o=>(!o.starts_at||new Date(o.starts_at).getTime()<=now)&&(!o.ends_at||new Date(o.ends_at).getTime()>now))
+        .map(o=>({offer:o,product:productById.get(String(o.product_id))}))
+        .filter(x=>x.product);
+
+      const cards=activeOffers.map(({offer,product},index)=>{
+        const mode=['retail','wholesale','live'].includes(offer.price_mode)?offer.price_mode:fallbackMode;
+        const basePrice=getPrice(product,mode);
+        if(basePrice===null)return '';
+        const discount=Math.max(1,Math.min(90,Number(offer.discount_percent)||15));
+        // Igual que Black Friday: el precio seleccionado del catálogo es el precio especial;
+        // el precio anterior se reconstruye sumando el porcentaje y redondeando hacia arriba.
+        const previousPrice=Math.ceil(basePrice*(1+discount/100)-1e-9);
+        const image=product.image_url
+          ?`<img src="${esc(product.image_url)}" alt="${esc(product.name)}" loading="lazy">`
+          :'<span class="weekly-image-fallback">J</span>';
+        const wa=String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,'');
+        const message=`Hola JIMPORT, deseo comprar ${product.name} de Ofertas de la Semana. ${modeLabel(mode)}: ${money(basePrice)}. ¿Me confirman disponibilidad?`;
+        const href=wa?`https://wa.me/${wa}?text=${encodeURIComponent(message)}`:'#contacto';
+        return `<article class="weekly-offer-card weekly-flyer-card" style="--weekly-card-order:${index}">
+          <div class="weekly-card-image">${image}
+            <span class="weekly-card-badge">-${discount}%</span>
+            <span class="weekly-card-ribbon">OFERTA SEMANAL</span>
+            <span class="weekly-card-index">${String(index+1).padStart(2,'0')}</span>
+          </div>
+          <div class="weekly-card-content">
+            <small>${esc(product.brand||'JIMPORT')} · ${modeLabel(mode)}</small>
+            <h3>${esc(product.name)}</h3>
+            <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
+            <div class="weekly-card-prices"><del>${money(previousPrice)}</del><strong>${money(basePrice)}</strong></div>
+            <a href="${href}" ${wa?'target="_blank" rel="noopener noreferrer"':''}>Consultar oferta <span>↗</span></a>
+          </div>
+        </article>`;
+      }).filter(Boolean);
+
+      if(!cards.length){
+        section.hidden=true;
+        grid.innerHTML='';
+        return;
+      }
+      grid.innerHTML=cards.join('');
+      section.hidden=false;
+    }catch(error){
+      console.error('JIMPORT: no se pudieron cargar Ofertas de la Semana',error);
+      section.hidden=true;
+    }finally{
+      loading=false;
+    }
+  }
+
+  loadWeeklyOffers();
+  // Mantiene las ofertas sincronizadas si el administrador las modifica mientras la tienda está abierta.
+  setInterval(()=>{if(!document.hidden)loadWeeklyOffers();},60000);
+  window.addEventListener('focus',loadWeeklyOffers);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWeeklyOffers();});
+})();

@@ -735,7 +735,7 @@ if(!db||!$('weeklyOffersAdmin'))return;
 let products=[],offers=[],selected=new Set(),mode='retail';
 const money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const price=p=>{if(mode==='wholesale'){const n=Number(p.wholesale_price);return Number.isFinite(n)&&n>0?n:null;}if(mode==='live'){const r=Number(p.price||0),w=Number(p.wholesale_price);return r>0&&Number.isFinite(w)&&w>0?Math.floor((r+w)/2):null;}return Number(p.price||0)>0?Number(p.price):null;};
+const price=p=>{const r=Number(p?.price||0),w=Number(p?.wholesale_price??p?.price??0);const n=mode==='wholesale'?w:mode==='live'?(r>0&&w>0?Math.floor((r+w)/2):(r||w||0)):r;return Number.isFinite(n)&&n>0?n:null;};
 const modeLabel=()=>mode==='wholesale'?'AL POR MAYOR':mode==='live'?'LIVE':'PÚBLICO';
 const say=t=>$('weeklyStatus').textContent=t;
 async function load(){
