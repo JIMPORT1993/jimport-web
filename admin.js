@@ -77,7 +77,77 @@
   $("logout").addEventListener("click",async()=>{await client.auth.signOut();authorized=false;setLoggedIn(false);form.hidden=true;note("Sesión cerrada.");});
   $("newProduct").addEventListener("click",()=>openForm());
   $("cancelForm").addEventListener("click",()=>form.hidden=true);
-  async function refresh(){await loadStorePriceMode();const {data,error}=await client.from("products").select("*").order("created_at",{ascending:false});if(error){note("Error al cargar productos. Revisa que hayas ejecutado schema.sql en Supabase.");return;}rows=data||[];await loadPrivate();updateAdminFilters();draw();populatePromoProducts();populateSaleProducts();await refreshWeeklyAdmin();await loadSaleCombos();await refreshBrands();updateCategoryChoices();}
+  async function refresh(){await loadStorePriceMode();const {data,error}=await client.from("products").select("*").order("created_at",{ascending:false});if(error){note("Error al cargar productos. Revisa que hayas ejecutado schema.sql en Supabase.");return;}rows=data||[];await loadPrivate();updateAdminFilters();draw();populatePromoProducts();populateSaleProducts();await loadSaleCombos();await refreshBrands();updateCategoryChoices();drawWeeklyPicker();loadWeeklyAdminOffers();}
+
+  // ADMINISTRADOR DE OFERTAS SEMANALES
+  const weeklySelected=new Map();
+  const weeklyEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const weeklyMoney=v=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(v||0));
+  function drawWeeklyPicker(){
+    const host=$('weeklyProductPicker');if(!host)return;
+    const q=String($('weeklyProductSearch')?.value||'').trim().toLowerCase();
+    const found=rows.filter(p=>`${p.name||''} ${p.brand||''} ${p.model||''}`.toLowerCase().includes(q));
+    host.innerHTML=found.map(p=>`<label class="weekly-pick-card"><input type="checkbox" data-weekly-pick="${weeklyEsc(p.id)}" ${weeklySelected.has(String(p.id))?'checked':''}><img src="${String(p.image_url||'').startsWith('http')?weeklyEsc(p.image_url):'assets/logo-jimport.png'}" alt=""><span><b>${weeklyEsc(p.name)}</b><br>${weeklyEsc(p.brand||'JIMPORT')}</span></label>`).join('')||'<p>No se encontraron productos.</p>';
+    $('weeklySelectedCount').textContent=`${weeklySelected.size} seleccionados`;
+    drawWeeklyPrices();
+  }
+  function drawWeeklyPrices(){
+    const host=$('weeklySelectedPrices');if(!host)return;
+    if(!weeklySelected.size){host.innerHTML='<p>Selecciona uno o más productos para configurar sus precios.</p>';return;}
+    const discount=Math.max(0,Math.min(100,Number($('weeklyDiscount')?.value||0)));
+    host.innerHTML=[...weeklySelected.entries()].map(([id,v])=>`<article class="weekly-price-config" data-weekly-config="${weeklyEsc(id)}"><h4>${weeklyEsc(v.name)}</h4>
+      <label>Precio anterior Público ($)<input type="number" min="0.01" step="0.01" data-weekly-price="retail" value="${Number(v.retail_before||0).toFixed(2)}"></label>
+      <div class="weekly-calculated">Oferta: ${weeklyMoney(Number(v.retail_before||0)*(1-discount/100))}</div>
+      <label>Precio anterior LIVE ($)<input type="number" min="0.01" step="0.01" data-weekly-price="live" value="${Number(v.live_before||0).toFixed(2)}"></label>
+      <div class="weekly-calculated">Oferta: ${weeklyMoney(Number(v.live_before||0)*(1-discount/100))}</div>
+      <label>Precio anterior Por mayor ($)<input type="number" min="0.01" step="0.01" data-weekly-price="wholesale" value="${Number(v.wholesale_before||0).toFixed(2)}"></label>
+      <div class="weekly-calculated">Oferta: ${weeklyMoney(Number(v.wholesale_before||0)*(1-discount/100))}</div>
+      </article>`).join('');
+  }
+  $('weeklyProductSearch')?.addEventListener('input',drawWeeklyPicker);
+  $('weeklyDiscount')?.addEventListener('input',drawWeeklyPrices);
+  $('weeklyProductPicker')?.addEventListener('change',e=>{
+    const box=e.target.closest('[data-weekly-pick]');if(!box)return;
+    const id=String(box.dataset.weeklyPick),p=rows.find(x=>String(x.id)===id);
+    if(box.checked&&p)weeklySelected.set(id,{id,name:p.name,retail_before:Number(p.price||0),live_before:Math.floor((Number(p.price||0)+Number(p.wholesale_price??p.price??0))/2),wholesale_before:Number(p.wholesale_price??p.price??0)});
+    else weeklySelected.delete(id);
+    drawWeeklyPicker();
+  });
+  $('weeklySelectedPrices')?.addEventListener('input',e=>{
+    const field=e.target.closest('[data-weekly-price]');if(!field)return;
+    const card=field.closest('[data-weekly-config]'),v=weeklySelected.get(String(card?.dataset.weeklyConfig));if(!v)return;
+    v[`${field.dataset.weeklyPrice}_before`]=Number(field.value||0);
+    const d=Math.max(0,Math.min(100,Number($('weeklyDiscount')?.value||0)));
+    const line=field.parentElement.nextElementSibling;if(line)line.textContent='Oferta: '+weeklyMoney(Number(field.value||0)*(1-d/100));
+  });
+  const weeklyLocalDate=value=>{const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+  async function loadWeeklyAdminOffers(){
+    if(!client||!authorized)return;
+    const {data,error}=await client.from('weekly_offers').select('*');
+    if(error){$('weeklyAdminStatus').textContent='Ejecuta OFERTAS_SEMANALES.sql en Supabase. '+error.message;drawWeeklyPicker();return;}
+    weeklySelected.clear();
+    for(const o of data||[]){if(!o.active)continue;const p=rows.find(x=>String(x.id)===String(o.product_id));if(p)weeklySelected.set(String(p.id),{id:p.id,name:p.name,retail_before:Number(o.retail_before||0),live_before:Number(o.live_before||0),wholesale_before:Number(o.wholesale_before||0)});}
+    const first=(data||[]).find(x=>x.active);
+    if(first){$('weeklyDiscount').value=first.discount_percent||15;if(first.start_at)$('weeklyStart').value=weeklyLocalDate(first.start_at);if(first.end_at)$('weeklyEnd').value=weeklyLocalDate(first.end_at);}
+    drawWeeklyPicker();
+  }
+  $('clearWeeklySelection')?.addEventListener('click',()=>{weeklySelected.clear();drawWeeklyPicker();});
+  $('saveWeeklyOffers')?.addEventListener('click',async()=>{
+    const status=$('weeklyAdminStatus');if(!authorized||!client){status.textContent='Inicia sesión como administrador.';return;}
+    if(!weeklySelected.size){status.textContent='Desactivando ofertas…';const {error}=await client.from('weekly_offers').update({active:false}).eq('active',true);status.textContent=error?'No se pudieron desactivar: '+error.message:'Todas las ofertas semanales fueron desactivadas.';return;}
+    const discount=Math.max(1,Math.min(100,Math.round(Number($('weeklyDiscount').value||0))));
+    const start=$('weeklyStart').value,end=$('weeklyEnd').value;
+    if(start&&end&&new Date(end)<=new Date(start)){status.textContent='La fecha de finalización debe ser posterior al inicio.';return;}
+    const records=[...weeklySelected.values()].map(v=>({product_id:v.id,discount_percent:discount,retail_before:Number(v.retail_before),live_before:Number(v.live_before),wholesale_before:Number(v.wholesale_before),start_at:start?new Date(start).toISOString():null,end_at:end?new Date(end).toISOString():null,active:true,updated_at:new Date().toISOString()}));
+    if(records.some(v=>![v.retail_before,v.live_before,v.wholesale_before].every(n=>Number.isFinite(n)&&n>0))){status.textContent='Completa los tres precios anteriores con valores mayores que cero para cada producto.';return;}
+    status.textContent='Guardando ofertas…';
+    const off=await client.from('weekly_offers').update({active:false}).eq('active',true);
+    if(off.error){status.textContent='No se pudieron actualizar las ofertas: '+off.error.message;return;}
+    const {error}=await client.from('weekly_offers').upsert(records,{onConflict:'product_id'});
+    if(error){status.textContent='Error al guardar: '+error.message;return;}
+    status.textContent=`¡Listo! ${records.length} producto(s) guardados en Ofertas semanales. Los precios originales del catálogo no se modificaron.`;
+  });
+
 
   let extraBrands=[];
   async function refreshBrands(){
@@ -725,32 +795,5 @@
     if(error){reviewStatus.textContent='No se pudo eliminar la opinión. Revisa los permisos de Supabase.';button.disabled=false;return;}
     await refreshReviews();
   }
-
-  async function refreshWeeklyAdmin(){
-    if(!client)return;
-    const select=$("weeklyOfferProducts"); if(select)select.innerHTML=rows.map(p=>`<option value="${safe(p.id)}">${safe(p.name)} · ${safe(p.brand||"JIMPORT")} · ${money(p.price)}</option>`).join("");
-    const {data,error}=await client.from("weekly_offers").select("*").order("created_at",{ascending:false});
-    const list=$("adminWeeklyOffers"); if(!list)return;
-    if(error){list.innerHTML=`<div class="notice">No se pudieron cargar las ofertas semanales: ${safe(error.message)}. Ejecuta el archivo SQL incluido en el ZIP.</div>`;return;}
-    const productsById=new Map(rows.map(p=>[String(p.id),p]));
-    list.innerHTML=(data||[]).length?(data||[]).map(o=>{const p=productsById.get(String(o.product_id));return `<article class="admin-row"><div class="mini-img">${p?.image_url?`<img src="${safe(p.image_url)}" alt="">`:"⚡"}</div><div class="admin-row-info"><b>${safe(p?.name||"Producto eliminado")}</b><strong>-${Number(o.discount_percent)}% · ${safe(o.campaign_name||"Oferta semanal")} · ${o.active?"Activa":"Pausada"}</strong><small class="campaign-meta">Desde ${new Date(o.start_at).toLocaleString("es-EC")} · Hasta ${new Date(o.end_at).toLocaleString("es-EC")}</small></div><button class="button button-outline weekly-toggle" data-id="${safe(o.id)}" type="button">${o.active?"Pausar":"Activar"}</button><button class="button button-danger weekly-delete" data-id="${safe(o.id)}" type="button">Eliminar</button></article>`;}).join(""):'<div class="empty">Todavía no has programado ofertas semanales.</div>';
-    list.querySelectorAll(".weekly-toggle").forEach(b=>b.onclick=async()=>{const {error}=await client.from("weekly_offers").update({active:b.textContent.trim()==="Pausar"?false:true}).eq("id",b.dataset.id);if(error)note("No se pudo actualizar: "+error.message);else refreshWeeklyAdmin();});
-    list.querySelectorAll(".weekly-delete").forEach(b=>b.onclick=async()=>{if(!confirm("¿Eliminar esta oferta semanal?"))return;const {error}=await client.from("weekly_offers").delete().eq("id",b.dataset.id);if(error)note("No se pudo eliminar: "+error.message);else refreshWeeklyAdmin();});
-  }
-  $("weeklyOfferForm")?.addEventListener("submit",async e=>{
-    e.preventDefault();if(!client||!authorized)return;
-    const ids=Array.from($("weeklyOfferProducts").selectedOptions).map(o=>o.value);
-    const percent=Number($("weeklyOfferPercent").value),start=$("weeklyOfferStart").value,end=$("weeklyOfferEnd").value;
-    const status=$("weeklyOfferStatus");
-    if(!ids.length){status.textContent="Selecciona al menos un producto.";return;}
-    if(!(percent>=1&&percent<=90)){status.textContent="El descuento debe estar entre 1% y 90%.";return;}
-    if(!start||!end||new Date(end)<=new Date(start)){status.textContent="La fecha final debe ser posterior al inicio.";return;}
-    status.textContent="Guardando ofertas…";
-    const payload=ids.map(product_id=>({product_id,discount_percent:percent,campaign_name:$("weeklyOfferName").value.trim()||"Ofertas semanales",start_at:new Date(start).toISOString(),end_at:new Date(end).toISOString(),active:$("weeklyOfferActive").checked}));
-    const {error}=await client.from("weekly_offers").insert(payload);
-    if(error){status.textContent="No se pudo guardar: "+error.message;return;}
-    status.textContent=`Se programaron ${payload.length} oferta(s).`; $("weeklyOfferForm").reset();$("weeklyOfferPercent").value="15";$("weeklyOfferActive").checked=true;await refreshWeeklyAdmin();
-  });
-  $("weeklyOfferClear")?.addEventListener("click",()=>{Array.from($("weeklyOfferProducts").options).forEach(o=>o.selected=false);});
   // No mostrar el panel hasta que checkAdmin confirme la autorización.
 })();

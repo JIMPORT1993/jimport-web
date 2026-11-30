@@ -88,3 +88,14 @@ No borres `config.js`: conserva la configuración de Supabase y WhatsApp de tu t
 4. El producto original no se modifica. Puedes editar, activar, ocultar o eliminar la promoción.
 5. Si el producto no tiene imagen, añade su URL o pega una imagen pública en la promoción.
 6. Si sigue fallando, el panel muestra el mensaje exacto de Supabase para diagnosticar el problema.
+
+
+## Ofertas semanales (nueva función)
+1. En Supabase > SQL Editor, ejecuta una sola vez `OFERTAS_SEMANALES.sql`.
+2. Publica los archivos actualizados del proyecto.
+3. Entra al panel `admin.html`, baja a **Ofertas semanales**, busca y marca los productos que quieras destacar.
+4. Define el porcentaje, fecha/hora de inicio y finalización.
+5. Para cada producto configura los tres precios anteriores: Público, LIVE y Por mayor. La tienda calcula el precio de oferta con el porcentaje elegido.
+6. Pulsa **Guardar ofertas semanales**.
+
+La tabla `weekly_offers` mantiene estos valores separados de `products`; los precios originales del catálogo no se alteran. La tienda muestra el precio correspondiente al modo global que esté activo. Al guardar una nueva selección, las ofertas anteriores dejan de estar activas.

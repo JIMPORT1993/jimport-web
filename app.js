@@ -85,10 +85,8 @@
   function productDialogPriceMarkup(p){
     const sale=blackFridayPrice(p), regular=blackFridayRegularPrice(p), discount=blackFridayEnabled?blackFridayDiscount(p):0;
     const live=livePrice(p), livePct=liveDiscount(p);
-    const weekly=weeklyOfferMap.get(String(p.id)), weeklyBase=displayPrice(p), weeklySale=weekly?Math.round(weeklyBase*(1-Number(weekly.discount_percent)/100)*100)/100:weeklyBase;
-    return blackFridayEnabled&&discount>0&&!weekly
+    return blackFridayEnabled&&discount>0
       ? `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">BLACK FRIDAY</span><p class="jimport-dialog-model">Precio anterior <del>${money(regular)}</del></p><strong class="jimport-dialog-price">Precio especial ${money(sale)}</strong><small class="jimport-dialog-save">-${discount}% BLACK FRIDAY</small></div>`
-      : weekly ? `<div class="jimport-dialog-bf weekly-dialog-offer"><span class="jimport-dialog-bf-tag">OFERTA SEMANAL</span><p class="jimport-dialog-model">Precio normal <del>${money(weeklyBase)}</del></p><strong class="jimport-dialog-price">Precio especial ${money(weeklySale)}</strong><small class="jimport-dialog-save">-${Number(weekly.discount_percent)}% · ${esc(weekly.campaign_name||'Por tiempo limitado')}</small></div>`
       : displayPriceMode==='live' ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
       : `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong>`;
   }
@@ -98,8 +96,7 @@
   function whatsappProductPrice(p){
     const price=displayPrice(p);
     const modeLabel=displayPriceMode==='wholesale'?'PRECIO POR MAYOR':displayPriceMode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
-    const weekly=weeklyOfferMap.get(String(p.id)); const finalPrice=weekly?Math.round(price*(1-Number(weekly.discount_percent)/100)*100)/100:price;
-    return `Modalidad vigente: ${modeLabel}${blackFridayEnabled?' + BLACK FRIDAY':''}${weekly?` + OFERTA SEMANAL ${weekly.discount_percent}%`:''}\nPrecio del producto: ${money(finalPrice)}`;
+    return `Modalidad vigente: ${modeLabel}${blackFridayEnabled?' + BLACK FRIDAY':''}\nPrecio del producto: ${money(price)}`;
   }
   function productWhatsappHref(p){
     return wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p));
@@ -114,11 +111,8 @@
       ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`
       : `<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`;
     const tagLabel = blackFridayEnabled && discount > 0 ? '🔥 BLACK FRIDAY' : '📦 CATÁLOGO';
-    const weekly = weeklyOfferMap.get(String(p.id));
-    const weeklyBase = displayPrice(p), weeklySale = weekly ? Math.round(weeklyBase*(1-Number(weekly.discount_percent)/100)*100)/100 : weeklyBase;
-    const priceMarkup = blackFridayEnabled && discount > 0 && !weekly
+    const priceMarkup = blackFridayEnabled && discount > 0
       ? `<div class="catalog-card-price-row"><span class="catalog-card-discount">-${discount}% BLACK FRIDAY</span><del class="teaser-old-price">${money(regular)}</del><strong class="teaser-price">${money(sale)}</strong></div>`
-      : weekly ? `<div class="catalog-card-price-row"><span class="catalog-card-discount weekly-discount">-${Number(weekly.discount_percent)}% OFERTA SEMANAL</span><del class="teaser-old-price">${money(weeklyBase)}</del><strong class="teaser-price weekly-sale-price">${money(weeklySale)}</strong></div>`
       : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}</div>`;
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
@@ -470,22 +464,32 @@ function render() {
   function restartHero(){if(heroTimer)clearInterval(heroTimer);heroTimer=null;}
   document.getElementById('heroPrev')?.addEventListener('click',()=>stepHero(-1));document.getElementById('heroNext')?.addEventListener('click',()=>stepHero(1));
 
-  let promotions = [], promoIndex = 0, promoTimer = null, weeklyOffers = [], weeklyOfferMap = new Map();
+
+  // OFERTAS SEMANALES: capa promocional independiente; nunca modifica los precios del catálogo.
   async function loadWeeklyOffers(){
-    const section=document.getElementById('ofertas-semanales'), grid=document.getElementById('weeklyOffersGrid');
-    if(!client||!section||!grid)return;
-    const {data,error}=await client.from('weekly_offers').select('*').eq('active',true).order('end_at',{ascending:true});
-    if(error){console.warn('No se pudieron cargar las ofertas semanales:',error.message);return;}
+    const host=document.getElementById('weeklyOffersGrid'); if(!host||!client)return;
+    const {data,error}=await client.from('weekly_offers').select('*').eq('active',true).order('created_at',{ascending:false});
+    if(error){console.warn('Ofertas semanales no disponibles. Ejecuta OFERTAS_SEMANALES.sql:',error.message);host.innerHTML='<div class="jp-weekly-empty">Estamos preparando nuestras próximas ofertas semanales.</div>';return;}
     const now=Date.now();
-    weeklyOffers=(data||[]).filter(o=>new Date(o.start_at).getTime()<=now&&new Date(o.end_at).getTime()>=now);
-    weeklyOfferMap=new Map(weeklyOffers.map(o=>[String(o.product_id),o]));
-    const activeProducts=weeklyOffers.map(o=>products.find(p=>String(p.id)===String(o.product_id))).filter(Boolean);
-    section.hidden=!activeProducts.length;
-    if(!activeProducts.length)return;
-    grid.innerHTML=activeProducts.map(p=>productCardMarkup(p)).join('');
-    grid.querySelectorAll('[data-catalog-product]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('a,button'))return;const product=activeProducts.find(x=>String(x.id)===card.dataset.catalogProduct);if(product)openProductInfo(product,false);}));
-    grid.querySelectorAll('[data-product-wa]').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()));
+    const active=(data||[]).filter(o=>(!o.start_at||new Date(o.start_at).getTime()<=now)&&(!o.end_at||new Date(o.end_at).getTime()>=now));
+    const visible=active.map(o=>({offer:o,product:products.find(p=>String(p.id)===String(o.product_id))})).filter(x=>x.product);
+    if(!visible.length){host.innerHTML='<div class="jp-weekly-empty"><strong>Muy pronto encontrarás nuevas ofertas.</strong><br>Vuelve a visitarnos para descubrir productos seleccionados con precios especiales.</div>';return;}
+    const mode=['retail','wholesale','live'].includes(displayPriceMode)?displayPriceMode:'retail';
+    const modeLabel=mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
+    host.innerHTML=visible.map(({offer:o,product:p},i)=>{
+      const before=Number(mode==='wholesale'?o.wholesale_before:mode==='live'?o.live_before:o.retail_before);
+      if(!(before>0))return '';
+      const percent=Math.max(0,Math.min(100,Number(o.discount_percent)||0));
+      const sale=Math.round((before*(1-percent/100)+Number.EPSILON)*100)/100;
+      const image=p.image_url&&/^https?:\/\//i.test(p.image_url)?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>';
+      const msg=encodeURIComponent(`Hola JIMPORT, deseo comprar ${p.name} de Ofertas Semanales. ${modeLabel}: ${money(sale)} (antes ${money(before)}).`);
+      const phone=(window.JIMPORT_CONFIG?.WHATSAPP_NUMBER||'593992649832').replace(/\D/g,'');
+      return `<article class="catalog-teaser jp-weekly-card" style="animation-delay:${Math.min(i,8)*65}ms"><span class="jp-weekly-ribbon">-${percent}% OFF</span><div class="catalog-card-media">${image}</div><div class="catalog-card-content"><span class="jp-weekly-caption">OFERTA SEMANAL · ${modeLabel}</span><h3 class="catalog-card-title">${esc(p.name)}</h3><small class="catalog-card-brand">${esc(p.brand||'JIMPORT')}</small><div class="jp-weekly-prices"><del>${money(before)}</del><strong>${money(sale)}</strong></div><a class="button" style="display:block;text-align:center;margin-top:13px" href="https://wa.me/${phone}?text=${msg}" target="_blank" rel="noopener noreferrer">Aprovechar oferta ↗</a></div></article>`;
+    }).filter(Boolean).join('');
+    if(!host.innerHTML)host.innerHTML='<div class="jp-weekly-empty">No hay ofertas configuradas para esta modalidad de precio.</div>';
   }
+
+  let promotions = [], promoIndex = 0, promoTimer = null;
   async function loadPromotions(){
     if(!client){ initPromoControls(); return; }
     const {data,error}=await client.from("promotions").select("*").eq("active",true).order("created_at",{ascending:false});
@@ -640,11 +644,10 @@ function render() {
   });
   search.addEventListener("input",render); brandFilter.addEventListener("change",render); categoryFilter?.addEventListener("change",render);
   load().then(()=>{
+    loadWeeklyOffers();
     restartHero();
     const productId=new URLSearchParams(location.search).get('producto');
     if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
   });
   loadPromotions();
-  const weeklyRetry=setInterval(()=>{if(products.length){loadWeeklyOffers();clearInterval(weeklyRetry);}},700);
-  document.getElementById('servientregaTrackingForm')?.addEventListener('submit',e=>{e.preventDefault();const guide=document.getElementById('servientregaGuide').value.trim().replace(/[^a-zA-Z0-9]/g,'');if(!guide)return;const tab=window.open('https://www.servientrega.com.ec/Tracking/','_blank','noopener');const help=document.getElementById('trackingHelp');if(navigator.clipboard?.writeText){navigator.clipboard.writeText(guide).then(()=>{if(help)help.textContent='Tu guía se copió. Pégala en el campo de rastreo de Servientrega.';}).catch(()=>{if(help)help.textContent='Pega este número de guía en el campo de rastreo de Servientrega: '+guide;});}else if(help)help.textContent='Ingresa este número en Servientrega: '+guide;if(!tab&&help)help.textContent='Permite las ventanas emergentes y abre Servientrega para consultar tu guía.';});
 })();

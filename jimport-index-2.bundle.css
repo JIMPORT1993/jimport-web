@@ -913,33 +913,3 @@ body img{object-position:center center}
 .jp-cat-grid img,.jp-feature-tile img,.jp-extra-grid img,.jp-product{object-fit:contain!important;object-position:center!important}
 .jp-feature-tile img{bottom:0!important;max-height:100%!important}
 @media(max-width:650px){#productos :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media img{padding:7px!important}#jxCombos .jx-combo-photo-grid{padding:5px!important;gap:3px!important}.jp-showcase-card .jp-showcase-visual{height:100px!important}.promo-art img{max-height:160px!important}}
-
-
-/* Ofertas semanales JIMPORT */
-.weekly-offers-section{position:relative;overflow:hidden;padding:clamp(28px,4vw,54px);border-radius:26px;background:radial-gradient(circle at 90% 5%,rgba(255,0,126,.18),transparent 34%),linear-gradient(125deg,#101323,#19172a 58%,#24142c);color:#fff;margin-block:30px}
-.weekly-offers-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
-.weekly-offers-heading h2{font-size:clamp(1.7rem,3vw,2.5rem);margin:5px 0;color:#fff}
-.weekly-offers-heading p:not(.eyebrow){color:#d6d3e1;margin:0}
-.weekly-live-pill{white-space:nowrap;padding:9px 14px;border:1px solid #ff4eae;border-radius:30px;color:#ff91cb;font-size:.72rem;font-weight:900;letter-spacing:.08em;animation:weeklyPulse 1.8s infinite}
-.weekly-offers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
-.weekly-offers-grid .catalog-teaser{background:#fff;color:#171827}
-.weekly-discount{display:inline-flex!important;background:#fff0f7;color:#c90068;padding:5px 8px;border-radius:7px;font-size:.68rem;font-weight:900}
-.weekly-sale-price{color:#d00070!important}
-.weekly-offers-grid .catalog-teaser{animation:weeklyRise .55s both}
-@keyframes weeklyPulse{50%{box-shadow:0 0 0 7px rgba(255,78,174,.08);opacity:.78}}
-@keyframes weeklyRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-.weekly-dialog-offer{border:1px solid #ff8ac7;border-radius:14px;padding:15px;background:#fff4fa}
-.tracking-section{margin:32px auto}
-.tracking-card{display:grid;grid-template-columns:auto minmax(220px,1fr) minmax(280px,1.2fr);gap:22px;align-items:center;padding:clamp(22px,3vw,36px);border:1px solid #e4e7ef;border-radius:22px;background:linear-gradient(120deg,#f8fbff,#fff)}
-.tracking-icon{width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#e8f3ff;font-size:2rem}
-.tracking-copy h2{margin:4px 0 8px;font-size:clamp(1.35rem,2.5vw,2rem)}
-.tracking-copy p:last-child{margin:0;color:#626b7a}
-.tracking-form label{display:block;font-weight:800;margin-bottom:8px}
-.tracking-input-row{display:flex;gap:8px}
-.tracking-input-row input{min-width:0;flex:1;border:1px solid #cbd3df;border-radius:10px;padding:12px 14px;font:inherit}
-.tracking-form small{display:block;margin-top:8px;color:#697386}
-.weekly-admin-panel{margin:26px 0}
-.weekly-admin-panel .admin-toolbar{align-items:flex-start}
-.weekly-admin-panel .admin-toolbar p{margin:5px 0;color:#687386}
-.weekly-admin-panel select[multiple]{min-height:150px}
-@media(max-width:760px){.tracking-card{grid-template-columns:auto 1fr}.tracking-form{grid-column:1/-1}.weekly-offers-heading{align-items:flex-start;flex-direction:column}.tracking-input-row{flex-direction:column}.tracking-input-row .button{width:100%}}
