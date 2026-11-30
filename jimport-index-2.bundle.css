@@ -988,3 +988,27 @@ body img{object-position:center center}
 .weekly-flyer-card .weekly-card-image>img{position:absolute;inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);max-width:calc(100% - 36px);max-height:calc(100% - 36px);min-width:0;min-height:0;object-fit:contain;object-position:center;z-index:0}
 .weekly-flyer-card:hover .weekly-card-image>img{transform:scale(1.025)}
 .weekly-flyer-card .weekly-card-image>span{z-index:1}
+
+/* Cyber Monday theme */
+body.cyber-monday-active .jp-hero-blackfriday{background:
+ radial-gradient(circle at 16% 20%,rgba(0,238,255,.20) 0,rgba(0,0,0,0) 32%),
+ radial-gradient(circle at 84% 18%,rgba(189,0,255,.18) 0,rgba(0,0,0,0) 28%),
+ linear-gradient(120deg,#050b18 0%,#08152b 40%,#13103a 100%)!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-hero-glow{background:
+ radial-gradient(circle at center,rgba(0,245,255,.26) 0,rgba(0,245,255,0) 55%),
+ radial-gradient(circle at 30% 40%,rgba(130,44,255,.22) 0,rgba(130,44,255,0) 48%)!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-bf-badge{
+ background:linear-gradient(135deg,#00e6ff 0%,#4aa3ff 48%,#a23dff 100%)!important;
+ box-shadow:0 14px 40px rgba(0,230,255,.28)!important;
+ color:#081122!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-secondary-cta,
+body.cyber-monday-active .jp-hero-blackfriday .jp-primary-cta{
+ border-color:rgba(90,220,255,.45)!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-primary-cta{
+ background:linear-gradient(120deg,#00c2ff,#7d4dff)!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-bf-stat{
+ border-color:rgba(93,202,255,.24)!important;
+ background:rgba(10,24,40,.6)!important}
+body.cyber-monday-active .jp-hero-blackfriday .jp-brand-pill{
+ background:rgba(8,20,45,.65)!important;
+ border-color:rgba(0,229,255,.30)!important}
