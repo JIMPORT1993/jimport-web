@@ -313,21 +313,41 @@
     generateProductDescriptionWithAI(p,dlg,smart);
   }
   
-function renderWeekly(){
+let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
+  function renderWeekly(){
     const section=document.getElementById('ofertas-semana'), host=document.getElementById('weeklyProducts');
+    const showcase=document.querySelector('.jp-desktop-showcase');
     if(!section||!host)return;
     const list=products.filter(p=>weeklyOffer(p)&&!String(p.stock||'').toLowerCase().includes('agot'));
-    section.hidden=!list.length;
+    const weeklyStatus=p=>{const raw=String(p.stock||'').toLowerCase().trim();if(raw.includes('agot')||raw.includes('sin stock'))return ['Agotado','out'];if(raw.includes('lleg')||raw.includes('próxim')||raw.includes('proxim')||raw.includes('pedido'))return ['Llegando','coming'];if(raw.includes('stock')||raw.includes('disponib'))return ['En stock','available'];return ['Consultar','unknown'];};
+    const showWeekly=list.length>0;
+    section.hidden=!showWeekly;
+    if(showcase)showcase.hidden=showWeekly;
     document.getElementById("weeklyTitlePublic").textContent=window.JIMPORT_WEEKLY.get().title||"Ofertas de la semana";
+    if(weeklyCarouselTimer){clearInterval(weeklyCarouselTimer);weeklyCarouselTimer=null;}
     host.replaceChildren();
-    for(const p of list){const w=weeklyOffer(p);const card=document.createElement('article');card.className='weekly-card';
-      const media=document.createElement('div');media.className='weekly-card-media';
-      if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.loading='lazy';media.append(img);}else{const placeholder=document.createElement('span');placeholder.textContent='JIMPORT';media.append(placeholder);}card.append(media);
-      const title=document.createElement('h3');title.textContent=p.name;card.append(title);
-      const prices=document.createElement('p');prices.innerHTML=`<span class="weekly-tag">OFERTA SEMANAL</span>${weeklyMarkup(w)}`;card.append(prices);
-      const b=document.createElement('button');b.className='button';b.textContent='Ver oferta';b.onclick=()=>openProductInfo(p);card.append(b);host.append(card);
+    if(!showWeekly)return;
+    weeklyCarouselPosition=0;
+    host.innerHTML=`<div class="teaser-carousel weekly-teaser-carousel"><button class="teaser-arrow" type="button" data-weekly-dir="-1" aria-label="Ofertas anteriores">&#10094;</button><div class="catalog-teaser-row weekly-catalog-row" aria-live="off"></div><button class="teaser-arrow" type="button" data-weekly-dir="1" aria-label="Siguientes ofertas">&#10095;</button></div><div class="teaser-progress weekly-teaser-progress" aria-hidden="true"><span></span></div>`;
+    const row=host.querySelector('.weekly-catalog-row');
+    const visibleCount=()=>12;
+    const maxPosition=()=>Math.max(0,Math.ceil(list.length/visibleCount())-1)*visibleCount();
+    function paint(){
+      weeklyCarouselPosition=Math.min(weeklyCarouselPosition,maxPosition());
+      const page=list.slice(weeklyCarouselPosition,weeklyCarouselPosition+visibleCount());
+      row.innerHTML=page.map(p=>productCardMarkup(p,{statusFn:weeklyStatus,productDataAttr:'data-weekly-product',cartAttr:'data-weekly-cart',whatsAttr:'data-weekly-wa'})).join('');
+      const totalPages=Math.max(1,Math.ceil(list.length/visibleCount()));
+      const currentPage=Math.floor(weeklyCarouselPosition/visibleCount())+1;
+      host.querySelector('.weekly-teaser-progress span').style.width=`${100*currentPage/totalPages}%`;
+      row.querySelectorAll('[data-weekly-product]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('[data-weekly-cart], [data-weekly-wa]'))return;const p=list.find(x=>String(x.id)===card.dataset.weeklyProduct);if(p)openProductInfo(p);}));
+      row.querySelectorAll('[data-weekly-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.weeklyCart);b.textContent='✓ Añadido al pedido';setTimeout(()=>b.textContent='Añadir al pedido',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));
     }
+    function move(dir){const max=maxPosition();weeklyCarouselPosition=dir>0?(weeklyCarouselPosition>=max?0:weeklyCarouselPosition+visibleCount()):(weeklyCarouselPosition<=0?max:Math.max(0,weeklyCarouselPosition-visibleCount()));paint();}
+    host.querySelectorAll('[data-weekly-dir]').forEach(b=>b.addEventListener('click',()=>move(Number(b.dataset.weeklyDir))));
+    paint();
+    if(list.length>visibleCount()&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){weeklyCarouselTimer=setInterval(()=>move(1),6500);}
   }
+
   setInterval(()=>{const el=document.getElementById("weeklyCountdown");if(!el)return;const ms=Math.max(0,Date.parse(window.JIMPORT_WEEKLY.get().end)-Date.now());if(!Number.isFinite(ms)||!ms){el.textContent="";return;}const t=Math.floor(ms/1000);el.textContent=`Termina en ${Math.floor(t/86400)}d ${String(Math.floor(t/3600)%24).padStart(2,"0")}h ${String(Math.floor(t/60)%60).padStart(2,"0")}m ${String(t%60).padStart(2,"0")}s`;},1000);
   function render() {
     const q=norm(search.value), currentBrand=brandFilter.value, currentCategory=categoryFilter?.value||"";

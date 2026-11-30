@@ -33,3 +33,14 @@ tres valores (Público, LIVE y Mayorista) siguen siendo editables de forma
 independiente para cada producto. La selección semanal se guarda dentro del JSON
 `weekly_offer` en `jimport_store_settings`; no requiere una nueva columna ni una
 migración adicional.
+
+
+## V5 — Carrusel semanal y sustitución del showcase
+
+Cuando existen ofertas semanales activas y dentro de su periodo programado:
+- Se oculta el bloque superior «PRODUCTOS DEL CATÁLOGO» (`.jp-desktop-showcase`).
+- Se muestra la sección «Ofertas de la semana» en su lugar funcional, usando el mismo componente de tarjeta del carrusel del catálogo (`productCardMarkup`), con imágenes, precio vigente, botón de pedido y acceso a WhatsApp.
+- Se incorporan controles anterior/siguiente, paginación visual y avance automático cuando hay más de 12 productos.
+
+Cuando no hay campaña semanal activa o no hay productos elegibles, la sección semanal se oculta y vuelve a mostrarse «PRODUCTOS DEL CATÁLOGO».
+No se requiere una migración SQL adicional.
