@@ -44,3 +44,16 @@ Cuando existen ofertas semanales activas y dentro de su periodo programado:
 
 Cuando no hay campaña semanal activa o no hay productos elegibles, la sección semanal se oculta y vuelve a mostrarse «PRODUCTOS DEL CATÁLOGO».
 No se requiere una migración SQL adicional.
+
+
+## Versión V6 – Corrección del carrusel y ubicación
+
+- Se corrigió el contenedor `#weeklyProducts`: ya no aplica el `grid-auto-flow: column`
+  del antiguo diseño de tarjetas semanales, que comprimía el carrusel en columnas
+  verticales estrechas.
+- El carrusel interno usa ahora el ancho disponible y conserva la presentación de
+  tarjetas del catálogo: cuatro columnas en escritorio, dos en tablet y una en móvil.
+- La sección «Ofertas de la semana» se movió inmediatamente después del encabezado
+  principal. Cuando la campaña está activa y hay productos semanales disponibles,
+  aparece como la primera sección de contenido. Cuando está inactiva, permanece oculta.
+- No se modifica la base de datos ni se requiere ejecutar SQL nuevamente.

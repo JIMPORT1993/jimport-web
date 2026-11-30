@@ -35,3 +35,51 @@
 #ofertas-semana[hidden],.jp-desktop-showcase[hidden]{display:none!important;}
 @media(max-width:900px){#ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:560px){#ofertas-semana .weekly-teaser-carousel{grid-template-columns:30px minmax(0,1fr) 30px;gap:5px;}#ofertas-semana .weekly-catalog-row{grid-template-columns:minmax(0,1fr);}}
+
+
+/* V6: el contenedor de ofertas no debe comportarse como una cuadrícula.
+   El carrusel interno utiliza el mismo diseño de tarjetas del catálogo. */
+#weeklyProducts.weekly-grid {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  grid-auto-flow: initial;
+  grid-auto-columns: initial;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+}
+#ofertas-semana {
+  width: min(100% - 32px, 1440px);
+  max-width: 1440px;
+  margin: 24px auto;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#ofertas-semana .weekly-teaser-carousel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#ofertas-semana .weekly-catalog-row {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+#ofertas-semana .weekly-catalog-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  #ofertas-semana .weekly-catalog-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  #ofertas-semana .weekly-catalog-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
