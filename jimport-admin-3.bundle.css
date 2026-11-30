@@ -137,3 +137,18 @@
 .weekly-edit-row input{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #53647d;border-radius:8px;background:#111927;color:#fff}
 .weekly-current-row button{white-space:nowrap}
 @media(max-width:650px){.weekly-edit-row{grid-template-columns:42px 1fr;}.weekly-edit-row label{grid-column:1/-1}.weekly-edit-row button{grid-column:2}}
+
+/* Panel de administración: acordeones para todas las secciones */
+.admin-accordion{margin:14px 0;border:1px solid #35465d;border-radius:20px;background:#101923;overflow:hidden}
+.admin-accordion-summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:19px 22px;cursor:pointer;position:relative;min-height:78px}
+.admin-accordion-summary::-webkit-details-marker{display:none}
+.admin-accordion-summary:after{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;transition:box-shadow .2s}
+.admin-accordion-summary:hover:after{box-shadow:inset 0 0 0 1px #69c6df}
+.admin-accordion-title{font-size:19px;font-weight:850;color:#edf3fb;grid-column:1}
+.admin-accordion-description{font-size:14px;color:#aab8c9;grid-column:1;line-height:1.4}
+.admin-accordion-chevron{grid-column:2;grid-row:1/3;color:#79d2e5;font-size:25px;font-weight:800;transition:transform .2s}
+.admin-accordion[open]>.admin-accordion-summary .admin-accordion-chevron{transform:rotate(180deg)}
+.admin-accordion-content{padding:0 16px 16px}
+.admin-accordion-content>section.panel{margin:0!important;border:0!important;border-top:1px solid #29394e!important;border-radius:0!important;padding:20px 4px 4px!important;background:transparent!important}
+.admin-accordion-content>section.panel>.admin-toolbar:first-child{margin-top:0}
+@media(max-width:650px){.admin-accordion-summary{padding:16px}.admin-accordion-title{font-size:16px}.admin-accordion-description{font-size:12px}.admin-accordion-content{padding:0 10px 12px}}

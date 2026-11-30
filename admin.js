@@ -782,3 +782,42 @@ $('weeklySearch').addEventListener('input',draw);$('weeklyBrand').addEventListen
 $('weeklySave').onclick=async()=>{const pct=Math.round(Number($('weeklyPercent').value)),start=$('weeklyStart').value,end=$('weeklyEnd').value,active=$('weeklyActive').checked;if(!Number.isInteger(pct)||pct<1||pct>90){say('El descuento debe estar entre 1% y 90%.');return;}if(start&&end&&new Date(end)<=new Date(start)){say('La fecha final debe ser posterior a la inicial.');return;}const invalid=[...selected].map(id=>products.find(p=>String(p.id)===id)).filter(p=>!p||(!customPrices.has(String(p.id))&&price(p)===null));if(invalid.length){say('Hay productos seleccionados sin precio '+modeLabel()+'. Cambia la modalidad o configura esos precios en el catálogo.');return;}say('Guardando ofertas…');const payload=[...selected].map(id=>({product_id:id,price_mode:mode,custom_price:customPrices.has(id)?Number(customPrices.get(id)):price(products.find(p=>String(p.id)===id)),discount_percent:pct,active,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null,updated_at:new Date().toISOString()}));const remove=offers.filter(o=>!selected.has(String(o.product_id))).map(o=>o.id);if(payload.length){const {error}=await db.from('jimport_weekly_offers').upsert(payload,{onConflict:'product_id'});if(error){say('No se pudo guardar: '+error.message+'. Comprueba que ejecutaste la actualización SQL de Ofertas de la Semana.');return;}}if(remove.length){const {error}=await db.from('jimport_weekly_offers').delete().in('id',remove);if(error){say('Se guardaron las seleccionadas, pero no se pudieron retirar algunas anteriores: '+error.message);return;}}say('¡Ofertas de la semana guardadas! '+payload.length+' producto(s) con precio '+modeLabel()+'.');await load();};
 $('weeklyDeactivate').onclick=async()=>{if(!confirm('¿Desactivar todas las Ofertas de la semana?'))return;const {error}=await db.from('jimport_weekly_offers').update({active:false,updated_at:new Date().toISOString()}).eq('active',true);say(error?'No se pudo desactivar: '+error.message:'Todas las ofertas quedaron desactivadas.');if(!error)await load();};
 load();})();
+
+
+/* JIMPORT ADMIN · paneles desplegables consistentes */
+(()=>{
+ 'use strict';
+ const init=()=>{
+  const dashboard=document.getElementById('dashboard');
+  if(!dashboard||dashboard.dataset.accordionsReady==='1')return;
+  dashboard.dataset.accordionsReady='1';
+  const convert=section=>{
+   if(!(section instanceof HTMLElement)||section.tagName!=='SECTION'||!section.classList.contains('panel')||section.closest('details.admin-accordion'))return;
+   const heading=section.querySelector(':scope > h2, :scope > .admin-toolbar h2, :scope > div > h2');
+   if(!heading)return;
+   const title=heading.textContent.trim();
+   const paragraph=section.querySelector(':scope > p');
+   const description=paragraph?.textContent.trim()||'Administrar y configurar esta sección';
+   const details=document.createElement('details');
+   details.className='admin-accordion';
+   details.open=false;
+   const summary=document.createElement('summary');
+   summary.className='admin-accordion-summary';
+   summary.innerHTML=`<span class="admin-accordion-title">${title.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span><span class="admin-accordion-description">${description.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span><span class="admin-accordion-chevron" aria-hidden="true">⌄</span>`;
+   const content=document.createElement('div');
+   content.className='admin-accordion-content';
+   section.parentNode.insertBefore(details,section);
+   details.append(summary,content);
+   content.appendChild(section);
+  };
+  dashboard.querySelectorAll(':scope > section.panel').forEach(convert);
+  const observer=new MutationObserver(records=>{
+   for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){
+    if(node.matches?.('section.panel')&&node.parentElement===dashboard)convert(node);
+    node.querySelectorAll?.(':scope > section.panel').forEach(convert);
+   }
+  });
+  observer.observe(dashboard,{childList:true});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

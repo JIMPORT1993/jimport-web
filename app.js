@@ -305,6 +305,8 @@
     generateProductDescriptionWithAI(p,dlg,smart);
   }
   
+  window.JIMPORT_OPEN_PRODUCT_INFO=openProductInfo;
+
 function render() {
     const q=norm(search.value), currentBrand=brandFilter.value, currentCategory=categoryFilter?.value||"";
     const brands=[...new Map(products.map(p=>String(p.brand||"").trim()).filter(Boolean).map(b=>[norm(b),b.toLocaleUpperCase("es")])).values()].sort((a,b)=>a.localeCompare(b,"es"));
@@ -650,7 +652,7 @@ function render() {
     const value=mode==='wholesale'?wholesalePrice(p):mode==='live'?livePrice(p):retailPrice(p);
     return Number.isFinite(value)&&value>0?value:null;
   };
-  const modeLabel=mode=>mode==='live'?'PRECIO LIVE':mode==='wholesale'?'PRECIO POR MAYOR':'PRECIO AL PÚBLICO';
+  const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':'PRECIO AL PÚBLICO';
   let loading=false;
 
   async function loadWeeklyOffers(){
@@ -689,16 +691,16 @@ function render() {
           ?`<img src="${esc(product.image_url)}" alt="${esc(product.name)}" loading="lazy">`
           :'<span class="weekly-image-fallback">J</span>';
         const wa=String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,'');
-        const message=`Hola JIMPORT, deseo comprar ${product.name} de Ofertas de la Semana. ${modeLabel(mode)}: ${money(basePrice)}. ¿Me confirman disponibilidad?`;
+        const message=`Hola JIMPORT, deseo comprar ${product.name} de Ofertas de la Semana. Precio especial: ${money(basePrice)}. ¿Me confirman disponibilidad?`;
         const href=wa?`https://wa.me/${wa}?text=${encodeURIComponent(message)}`:'#contacto';
-        return `<article class="weekly-offer-card weekly-flyer-card" style="--weekly-card-order:${index}">
+        return `<article class="weekly-offer-card weekly-flyer-card weekly-carousel-card" data-weekly-product="${esc(product.id)}" tabindex="0" role="button" aria-label="Ver características de ${esc(product.name)}" style="--weekly-card-order:${index}">
           <div class="weekly-card-image">${image}
             <span class="weekly-card-badge">-${discount}%</span>
             <span class="weekly-card-ribbon">OFERTA SEMANAL</span>
             <span class="weekly-card-index">${String(index+1).padStart(2,'0')}</span>
           </div>
           <div class="weekly-card-content">
-            <small>${esc(product.brand||'JIMPORT')} · ${modeLabel(mode)}</small>
+            <small>${esc(product.brand||'JIMPORT')}</small>
             <h3>${esc(product.name)}</h3>
             <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
             <div class="weekly-card-prices"><del>${money(previousPrice)}</del><strong>${money(basePrice)}</strong></div>
@@ -712,7 +714,19 @@ function render() {
         grid.innerHTML='';
         return;
       }
-      grid.innerHTML=cards.join('');
+      const loopCards=cards.join('');
+      grid.classList.add('weekly-carousel-track');
+      grid.innerHTML=`<div class="weekly-carousel-run">${loopCards}${loopCards}</div>`;
+      const run=grid.querySelector('.weekly-carousel-run');
+      run?.querySelectorAll('[data-weekly-product]').forEach(card=>{
+        const open=()=>{
+          const product=productById.get(String(card.dataset.weeklyProduct));
+          if(product&&typeof window.JIMPORT_OPEN_PRODUCT_INFO==='function')window.JIMPORT_OPEN_PRODUCT_INFO(product);
+          else document.getElementById('productos')?.scrollIntoView({behavior:'smooth'});
+        };
+        card.addEventListener('click',e=>{if(e.target.closest('a'))return;open();});
+        card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+      });
       section.hidden=false;
     }catch(error){
       console.error('JIMPORT: no se pudieron cargar Ofertas de la Semana',error);
