@@ -10,11 +10,7 @@
   ["headerWhatsapp","contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); el.href=wa(); });
   document.getElementById("year").textContent = new Date().getFullYear();
   let products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
-  const basePrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
-  const weeklyMoney = n => "$"+String(n);
-  const weeklyMarkup = w => `${w.regular?`<del class="bf-regular-price">${weeklyMoney(w.regular)}</del><span class="bf-discount-badge">-${w.percent}%</span>`:""}<strong class="teaser-price bf-sale-price">${weeklyMoney(w.sale)}</strong>`;
-  const weeklyOffer = p => window.JIMPORT_WEEKLY.offer(p,basePrice(p),blackFridayEnabled,displayPriceMode);
-  const displayPrice = p => weeklyOffer(p)?.sale ?? basePrice(p);
+  const displayPrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
   const displayPriceText = p => money(displayPrice(p));
   const retailPrice = p => Number(p?.price || 0);
   const livePrice = p => { const r=retailPrice(p), w=Number(p?.wholesale_price ?? p?.price ?? 0); return r>0 && w>0 ? Math.floor((r+w)/2) : (r||w||0); };
@@ -28,7 +24,6 @@
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
   const blackFridayProductPrice = p => {
-    const w=weeklyOffer(p); if(w) return `<span class="weekly-tag">OFERTA SEMANAL</span>${weeklyMarkup(w)}`;
     if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
     const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
     return d>0 ? `${blackFridayBadge(d)}<del class="bf-regular-price">${money(regular)}</del><strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>`;
@@ -54,7 +49,6 @@
     blackFridayEnabled=data.black_friday_enabled===true;
     blackFridayPercent=Number(data.black_friday_percent??6);
     liveShowDiscount=data.live_show_discount!==false;
-    await window.JIMPORT_WEEKLY.load(client);
     document.body.classList.toggle('black-friday-active',blackFridayEnabled);
     document.body.classList.toggle('live-price-active',displayPriceMode==='live'&&!blackFridayEnabled);
   }
@@ -66,7 +60,7 @@
     priceSyncBusy = true;
     try {
       await refreshPriceSettings();
-      const settings = {display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount,weekly:window.JIMPORT_WEEKLY.signature()};
+      const settings = {display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount};
       const signature = JSON.stringify(settings);
       if(lastSettingsSignature !== null && signature !== lastSettingsSignature){
         render();
@@ -89,11 +83,12 @@
     if(link)link.href=wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p));
   }
   function productDialogPriceMarkup(p){
-    const w=weeklyOffer(p);if(w)return `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">OFERTA SEMANAL</span>${weeklyMarkup(w)}</div>`;
     const sale=blackFridayPrice(p), regular=blackFridayRegularPrice(p), discount=blackFridayEnabled?blackFridayDiscount(p):0;
     const live=livePrice(p), livePct=liveDiscount(p);
-    return blackFridayEnabled&&discount>0
+    const weekly=weeklyOfferMap.get(String(p.id)), weeklyBase=displayPrice(p), weeklySale=weekly?Math.round(weeklyBase*(1-Number(weekly.discount_percent)/100)*100)/100:weeklyBase;
+    return blackFridayEnabled&&discount>0&&!weekly
       ? `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">BLACK FRIDAY</span><p class="jimport-dialog-model">Precio anterior <del>${money(regular)}</del></p><strong class="jimport-dialog-price">Precio especial ${money(sale)}</strong><small class="jimport-dialog-save">-${discount}% BLACK FRIDAY</small></div>`
+      : weekly ? `<div class="jimport-dialog-bf weekly-dialog-offer"><span class="jimport-dialog-bf-tag">OFERTA SEMANAL</span><p class="jimport-dialog-model">Precio normal <del>${money(weeklyBase)}</del></p><strong class="jimport-dialog-price">Precio especial ${money(weeklySale)}</strong><small class="jimport-dialog-save">-${Number(weekly.discount_percent)}% · ${esc(weekly.campaign_name||'Por tiempo limitado')}</small></div>`
       : displayPriceMode==='live' ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
       : `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong>`;
   }
@@ -103,7 +98,8 @@
   function whatsappProductPrice(p){
     const price=displayPrice(p);
     const modeLabel=displayPriceMode==='wholesale'?'PRECIO POR MAYOR':displayPriceMode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
-    return `Modalidad vigente: ${modeLabel}${blackFridayEnabled?' + BLACK FRIDAY':weeklyOffer(p)?' + OFERTA SEMANAL':''}\nPrecio del producto: ${money(price)}`;
+    const weekly=weeklyOfferMap.get(String(p.id)); const finalPrice=weekly?Math.round(price*(1-Number(weekly.discount_percent)/100)*100)/100:price;
+    return `Modalidad vigente: ${modeLabel}${blackFridayEnabled?' + BLACK FRIDAY':''}${weekly?` + OFERTA SEMANAL ${weekly.discount_percent}%`:''}\nPrecio del producto: ${money(finalPrice)}`;
   }
   function productWhatsappHref(p){
     return wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p));
@@ -117,10 +113,12 @@
     const imageMarkup = p.image_url && /^https?:\/\//i.test(p.image_url)
       ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`
       : `<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`;
-    const w=weeklyOffer(p);
     const tagLabel = blackFridayEnabled && discount > 0 ? '🔥 BLACK FRIDAY' : '📦 CATÁLOGO';
-    const priceMarkup = w ? `<div class="catalog-card-price-row"><span class="weekly-tag">OFERTA SEMANAL</span>${weeklyMarkup(w)}</div>` : blackFridayEnabled && discount > 0
+    const weekly = weeklyOfferMap.get(String(p.id));
+    const weeklyBase = displayPrice(p), weeklySale = weekly ? Math.round(weeklyBase*(1-Number(weekly.discount_percent)/100)*100)/100 : weeklyBase;
+    const priceMarkup = blackFridayEnabled && discount > 0 && !weekly
       ? `<div class="catalog-card-price-row"><span class="catalog-card-discount">-${discount}% BLACK FRIDAY</span><del class="teaser-old-price">${money(regular)}</del><strong class="teaser-price">${money(sale)}</strong></div>`
+      : weekly ? `<div class="catalog-card-price-row"><span class="catalog-card-discount weekly-discount">-${Number(weekly.discount_percent)}% OFERTA SEMANAL</span><del class="teaser-old-price">${money(weeklyBase)}</del><strong class="teaser-price weekly-sale-price">${money(weeklySale)}</strong></div>`
       : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}</div>`;
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
@@ -133,7 +131,7 @@
     if (!client) { products=[]; status.textContent="No se pudo conectar con el catálogo. Comprueba config.js."; render(); return; }
     try {
       await refreshPriceSettings();
-      lastSettingsSignature=JSON.stringify({display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount,weekly:window.JIMPORT_WEEKLY.signature()});
+      lastSettingsSignature=JSON.stringify({display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount});
       const all=[]; const batchSize=500;
       for(let offset=0;offset<50000;offset+=batchSize){
         const {data,error}=await client.from("products").select("*").order("created_at",{ascending:false}).range(offset,offset+batchSize-1);
@@ -313,59 +311,7 @@
     generateProductDescriptionWithAI(p,dlg,smart);
   }
   
-let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
-  function renderWeekly(){
-    const section=document.getElementById('ofertas-semana'), host=document.getElementById('weeklyProducts');
-    const showcase=document.querySelector('.jp-desktop-showcase');
-    if(!section||!host)return;
-    const list=products.filter(p=>weeklyOffer(p)&&!String(p.stock||'').toLowerCase().includes('agot'));
-    const weeklyStatus=p=>{const raw=String(p.stock||'').toLowerCase().trim();if(raw.includes('agot')||raw.includes('sin stock'))return ['Agotado','out'];if(raw.includes('lleg')||raw.includes('próxim')||raw.includes('proxim')||raw.includes('pedido'))return ['Llegando','coming'];if(raw.includes('stock')||raw.includes('disponib'))return ['En stock','available'];return ['Consultar','unknown'];};
-    const showWeekly=list.length>0;
-    section.hidden=!showWeekly;
-    if(showcase)showcase.hidden=showWeekly;
-    document.getElementById("weeklyTitlePublic").textContent=window.JIMPORT_WEEKLY.get().title||"Ofertas de la semana";
-    if(weeklyCarouselTimer){clearInterval(weeklyCarouselTimer);weeklyCarouselTimer=null;}
-    host.replaceChildren();
-    if(!showWeekly)return;
-    weeklyCarouselPosition=0;
-    host.innerHTML=`<div class="teaser-carousel weekly-teaser-carousel"><button class="teaser-arrow" type="button" data-weekly-dir="-1" aria-label="Ofertas anteriores">&#10094;</button><div class="catalog-teaser-row weekly-catalog-row" aria-live="off"></div><button class="teaser-arrow" type="button" data-weekly-dir="1" aria-label="Siguientes ofertas">&#10095;</button></div><div class="teaser-progress weekly-teaser-progress" aria-hidden="true"><span></span></div>`;
-    const row=host.querySelector('.weekly-catalog-row');
-    const visibleCount=()=>12;
-    const maxPosition=()=>Math.max(0,Math.ceil(list.length/visibleCount())-1)*visibleCount();
-    let turning=false;
-    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-    function paint(){
-      weeklyCarouselPosition=Math.min(weeklyCarouselPosition,maxPosition());
-      const page=list.slice(weeklyCarouselPosition,weeklyCarouselPosition+visibleCount());
-      row.innerHTML=page.map(p=>productCardMarkup(p,{statusFn:weeklyStatus,productDataAttr:'data-weekly-product',cartAttr:'data-weekly-cart',whatsAttr:'data-weekly-wa'})).join('');
-      const totalPages=Math.max(1,Math.ceil(list.length/visibleCount()));
-      const currentPage=Math.floor(weeklyCarouselPosition/visibleCount())+1;
-      host.querySelector('.weekly-teaser-progress span').style.width=`${100*currentPage/totalPages}%`;
-      row.querySelectorAll('[data-weekly-product]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('[data-weekly-cart], [data-weekly-wa]'))return;const p=list.find(x=>String(x.id)===card.dataset.weeklyProduct);if(p)openProductInfo(p);}));
-      row.querySelectorAll('[data-weekly-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){window.JIMPORT_CART_ADD(b.dataset.weeklyCart);b.textContent='✓ Añadido al pedido';setTimeout(()=>b.textContent='Añadir al pedido',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));
-    }
-    function move(dir){
-      if(turning)return;
-      turning=true;
-      const max=maxPosition();
-      const nextPosition=dir>0?(weeklyCarouselPosition+visibleCount()>max?0:weeklyCarouselPosition+visibleCount()):(weeklyCarouselPosition===0?max:Math.max(0,weeklyCarouselPosition-visibleCount()));
-      if(reduceMotion.matches){weeklyCarouselPosition=nextPosition;paint();turning=false;return;}
-      row.classList.remove('wave-out','wave-in');
-      row.classList.add('wave-out');
-      setTimeout(()=>{
-        weeklyCarouselPosition=nextPosition;
-        paint();
-        row.classList.remove('wave-out');
-        row.classList.add('wave-in');
-        setTimeout(()=>{row.classList.remove('wave-in');turning=false;},320);
-      },220);
-    }
-    host.querySelectorAll('[data-weekly-dir]').forEach(b=>b.addEventListener('click',()=>move(Number(b.dataset.weeklyDir))));
-    paint();
-  }
-
-  setInterval(()=>{const el=document.getElementById("weeklyCountdown");if(!el)return;const ms=Math.max(0,Date.parse(window.JIMPORT_WEEKLY.get().end)-Date.now());if(!Number.isFinite(ms)||!ms){el.textContent="";return;}const t=Math.floor(ms/1000);el.textContent=`Termina en ${Math.floor(t/86400)}d ${String(Math.floor(t/3600)%24).padStart(2,"0")}h ${String(Math.floor(t/60)%60).padStart(2,"0")}m ${String(t%60).padStart(2,"0")}s`;},1000);
-  function render() {
+function render() {
     const q=norm(search.value), currentBrand=brandFilter.value, currentCategory=categoryFilter?.value||"";
     const brands=[...new Map(products.map(p=>String(p.brand||"").trim()).filter(Boolean).map(b=>[norm(b),b.toLocaleUpperCase("es")])).values()].sort((a,b)=>a.localeCompare(b,"es"));
     brandFilter.innerHTML='<option value="">Todas las marcas</option>'+brands.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join("");
@@ -377,7 +323,6 @@ let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
     }
     const brand=brandFilter.value, category=categoryFilter?.value||"";
     const list=uniqueProducts(products.filter(p=>!promotedProductIds.has(String(p.id))&&(!q||matchesSearch(p,q))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category))));
-    renderWeekly();
     renderCatalogTeasers();
     renderShowcaseProducts();
     if(!brand && !category && !q){
@@ -525,7 +470,22 @@ let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
   function restartHero(){if(heroTimer)clearInterval(heroTimer);heroTimer=null;}
   document.getElementById('heroPrev')?.addEventListener('click',()=>stepHero(-1));document.getElementById('heroNext')?.addEventListener('click',()=>stepHero(1));
 
-  let promotions = [], promoIndex = 0, promoTimer = null;
+  let promotions = [], promoIndex = 0, promoTimer = null, weeklyOffers = [], weeklyOfferMap = new Map();
+  async function loadWeeklyOffers(){
+    const section=document.getElementById('ofertas-semanales'), grid=document.getElementById('weeklyOffersGrid');
+    if(!client||!section||!grid)return;
+    const {data,error}=await client.from('weekly_offers').select('*').eq('active',true).order('end_at',{ascending:true});
+    if(error){console.warn('No se pudieron cargar las ofertas semanales:',error.message);return;}
+    const now=Date.now();
+    weeklyOffers=(data||[]).filter(o=>new Date(o.start_at).getTime()<=now&&new Date(o.end_at).getTime()>=now);
+    weeklyOfferMap=new Map(weeklyOffers.map(o=>[String(o.product_id),o]));
+    const activeProducts=weeklyOffers.map(o=>products.find(p=>String(p.id)===String(o.product_id))).filter(Boolean);
+    section.hidden=!activeProducts.length;
+    if(!activeProducts.length)return;
+    grid.innerHTML=activeProducts.map(p=>productCardMarkup(p)).join('');
+    grid.querySelectorAll('[data-catalog-product]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('a,button'))return;const product=activeProducts.find(x=>String(x.id)===card.dataset.catalogProduct);if(product)openProductInfo(product,false);}));
+    grid.querySelectorAll('[data-product-wa]').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()));
+  }
   async function loadPromotions(){
     if(!client){ initPromoControls(); return; }
     const {data,error}=await client.from("promotions").select("*").eq("active",true).order("created_at",{ascending:false});
@@ -685,4 +645,6 @@ let weeklyCarouselPosition=0, weeklyCarouselTimer=null;
     if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
   });
   loadPromotions();
+  const weeklyRetry=setInterval(()=>{if(products.length){loadWeeklyOffers();clearInterval(weeklyRetry);}},700);
+  document.getElementById('servientregaTrackingForm')?.addEventListener('submit',e=>{e.preventDefault();const guide=document.getElementById('servientregaGuide').value.trim().replace(/[^a-zA-Z0-9]/g,'');if(!guide)return;const tab=window.open('https://www.servientrega.com.ec/Tracking/','_blank','noopener');const help=document.getElementById('trackingHelp');if(navigator.clipboard?.writeText){navigator.clipboard.writeText(guide).then(()=>{if(help)help.textContent='Tu guía se copió. Pégala en el campo de rastreo de Servientrega.';}).catch(()=>{if(help)help.textContent='Pega este número de guía en el campo de rastreo de Servientrega: '+guide;});}else if(help)help.textContent='Ingresa este número en Servientrega: '+guide;if(!tab&&help)help.textContent='Permite las ventanas emergentes y abre Servientrega para consultar tu guía.';});
 })();
