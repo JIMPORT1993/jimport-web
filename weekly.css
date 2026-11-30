@@ -189,3 +189,160 @@
 @media(max-width:560px){#ofertas-semana .weekly-teaser-carousel{grid-template-columns:30px minmax(0,1fr) 30px;gap:5px;}#ofertas-semana .weekly-catalog-row{grid-template-columns:minmax(0,1fr);}}
 
 
+
+
+/* V11 – Cabecera premium animada para Ofertas semanales.
+   Deliberadamente no se modifican las dimensiones ni estilos internos de las tarjetas. */
+#ofertas-semana{
+  position:relative;
+  isolation:isolate;
+  margin:clamp(24px,3vw,42px) auto;
+  padding:clamp(18px,2.5vw,30px);
+  overflow:hidden;
+  border:1px solid rgba(112,174,235,.30);
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 8% 5%,rgba(41,128,255,.20),transparent 42%),
+    radial-gradient(ellipse at 92% 0%,rgba(164,99,255,.20),transparent 38%),
+    linear-gradient(118deg,#101a2a 0%,#17243a 52%,#171a35 100%);
+  box-shadow:0 18px 52px rgba(2,9,24,.28),inset 0 1px rgba(255,255,255,.06);
+}
+#ofertas-semana::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:420px;height:420px;
+  top:-260px;right:-100px;
+  border-radius:50%;
+  border:1px solid rgba(119,199,255,.16);
+  box-shadow:0 0 0 28px rgba(119,199,255,.025),0 0 0 58px rgba(119,199,255,.02),0 0 90px rgba(96,156,255,.14);
+  animation:weeklyOrbit 18s linear infinite;
+  pointer-events:none;
+}
+#ofertas-semana .weekly-premium-heading{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:22px;
+  min-height:118px;
+  padding:2px 4px 18px;
+}
+#ofertas-semana .weekly-heading-copy{min-width:0}
+#ofertas-semana .weekly-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:10px;
+  color:#ffdc9b;
+  font-size:.70rem;
+  font-weight:900;
+  letter-spacing:.18em;
+}
+#ofertas-semana .weekly-kicker-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#ffbf57;
+  box-shadow:0 0 0 5px rgba(255,191,87,.13),0 0 16px rgba(255,191,87,.65);
+  animation:weeklyPulse 1.8s ease-in-out infinite;
+}
+#ofertas-semana h2#weeklyTitlePublic{
+  margin:0;
+  color:#fff;
+  font-size:clamp(1.65rem,3.2vw,2.65rem);
+  line-height:1.05;
+  font-weight:900;
+  letter-spacing:-.045em;
+  text-wrap:balance;
+}
+#ofertas-semana .weekly-title-spark{
+  display:inline-block;
+  margin-right:7px;
+  color:#ffd27c;
+  text-shadow:0 0 20px rgba(255,196,92,.55);
+  animation:weeklySpark 2.5s ease-in-out infinite;
+}
+#ofertas-semana .weekly-subtitle{
+  margin:9px 0 0;
+  color:#c5d3e6;
+  font-size:clamp(.86rem,1.25vw,1rem);
+  letter-spacing:.01em;
+}
+#ofertas-semana .weekly-countdown{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  width:max-content;
+  max-width:100%;
+  margin:13px 0 0;
+  padding:8px 13px;
+  color:#ffe1aa;
+  background:linear-gradient(100deg,rgba(255,190,83,.16),rgba(255,190,83,.06));
+  border:1px solid rgba(255,207,126,.30);
+  border-radius:999px;
+  font-size:.83rem;
+  font-weight:850;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 5px 18px rgba(255,177,70,.07);
+}
+#ofertas-semana .weekly-heading-stamp{
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:116px;height:116px;
+  border:1px solid rgba(255,213,142,.42);
+  border-radius:50%;
+  color:#ffe1aa;
+  background:radial-gradient(circle at 35% 25%,rgba(255,220,160,.18),rgba(255,220,160,.035) 68%);
+  box-shadow:0 0 0 7px rgba(255,211,145,.035),0 0 34px rgba(255,197,112,.12);
+  transform:rotate(8deg);
+  animation:weeklyStampFloat 4.5s ease-in-out infinite;
+}
+#ofertas-semana .weekly-stamp-top,#ofertas-semana .weekly-stamp-bottom{
+  font-size:7px;font-weight:900;letter-spacing:.16em;
+}
+#ofertas-semana .weekly-heading-stamp strong{
+  margin:5px 0;
+  color:#fff;
+  font-size:17px;
+  line-height:.94;
+  letter-spacing:.04em;
+  text-align:center;
+}
+#ofertas-semana .weekly-light-sweep{
+  position:absolute;
+  left:-35%;top:0;
+  width:24%;height:2px;
+  background:linear-gradient(90deg,transparent,#8be4ff,#ffe0a0,transparent);
+  filter:drop-shadow(0 0 7px rgba(122,218,255,.8));
+  animation:weeklySweep 6s ease-in-out infinite;
+  pointer-events:none;
+}
+#ofertas-semana .weekly-teaser-carousel{position:relative;margin-top:2px}
+#ofertas-semana .weekly-teaser-progress{
+  height:3px;
+  margin-top:18px;
+  background:rgba(195,215,242,.17);
+}
+#ofertas-semana .weekly-teaser-progress span{
+  background:linear-gradient(90deg,#64dfff,#a28aff,#ffd38a);
+  box-shadow:0 0 13px rgba(100,220,255,.5);
+}
+@keyframes weeklyOrbit{to{transform:rotate(360deg)}}
+@keyframes weeklyPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.78);opacity:.65}}
+@keyframes weeklySpark{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(18deg)}}
+@keyframes weeklyStampFloat{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+@keyframes weeklySweep{0%{left:-35%;opacity:0}12%{opacity:1}65%{opacity:.8}100%{left:115%;opacity:0}}
+@media(max-width:600px){
+  #ofertas-semana .weekly-premium-heading{min-height:0;gap:10px;padding-bottom:16px}
+  #ofertas-semana .weekly-heading-stamp{width:78px;height:78px}
+  #ofertas-semana .weekly-heading-stamp strong{font-size:12px}
+  #ofertas-semana .weekly-stamp-top,#ofertas-semana .weekly-stamp-bottom{font-size:5px}
+  #ofertas-semana .weekly-kicker{font-size:.58rem;letter-spacing:.12em}
+}
+@media(prefers-reduced-motion:reduce){
+  #ofertas-semana::before,#ofertas-semana .weekly-kicker-dot,
+  #ofertas-semana .weekly-title-spark,#ofertas-semana .weekly-heading-stamp,
+  #ofertas-semana .weekly-light-sweep{animation:none!important}
+}

@@ -112,3 +112,15 @@ No requiere ejecutar SQL.
 - El carrusel conserva el avance por páginas y la transición wave.
 - El catálogo, el administrador, los precios y las demás secciones no se modifican.
 - No requiere ejecutar SQL.
+
+
+## Versión V11 – Bajo la pantalla principal y diseño más dinámico
+
+- La sección se coloca inmediatamente después del bloque principal de portada
+  (incluyendo el showcase superior) y antes del resto del contenido de la página.
+- Se diseñó una cabecera premium con sello WEEKLY DEALS, acentos dorados, brillos,
+  órbitas luminosas y animaciones sutiles.
+- El contador conserva su función y recibe un tratamiento visual más destacado.
+- Las animaciones respetan la preferencia del navegador por movimiento reducido.
+- No se modificó el tamaño, estructura ni estilo interno de las tarjetas de producto.
+- No se alteraron precios, administrador, catálogo ni base de datos. No requiere SQL.
