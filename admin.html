@@ -13,35 +13,6 @@
 <div class="admin-live-toggle" style="margin:14px 0;padding:14px 16px;border:1px solid #31c5d8;border-radius:14px;background:#eefaff;color:#123047"><label for="liveShowDiscount"><input id="liveShowDiscount" type="checkbox" checked> Mostrar porcentaje de ahorro en Precio LIVE</label><small>El precio LIVE se calcula automáticamente entre el precio público y el mayorista. Ejemplo: público $62 y mayorista $58 = LIVE $60. Si público $30 y mayorista $27 = LIVE $28. El porcentaje se calcula frente al precio público.</small></div>
 <div class="admin-bf-toggle"><label for="blackFridayEnabled"><input id="blackFridayEnabled" type="checkbox"> Activar portada y modo Black Friday</label><small>Black Friday se aplica al modo que selecciones arriba: Público, Por mayor o LIVE. El precio de ese modo se mantiene como precio especial, sin cambiar los valores guardados. La presentación Black Friday calcula un precio anterior de referencia sumando el porcentaje y redondeando hacia arriba. Los Súper Combos y las promociones conservan sus propios precios. Al desactivarlo, se muestra el modo seleccionado normalmente.</small><label for="blackFridayPercent">Porcentaje Black Friday (%)<input id="blackFridayPercent" type="number" min="0" max="100" step="1" value="6" inputmode="numeric"><small>Ejemplo: si seleccionas LIVE de $28 y configuras 6%, Black Friday muestra $28 como precio especial y $30 como precio anterior de referencia. No modifica el precio público, el mayorista ni el LIVE.</small></label></div>
 <button type="button" class="button" id="saveStorePriceMode">Guardar configuración</button><span id="storePriceModeStatus" role="status"></span></section>
-<section class="panel jp-weekly-admin" id="weeklyOffersAdmin">
-<h2>⚡ Ofertas semanales</h2>
-<p>Escoge productos específicos, define el porcentaje y configura por separado el precio anterior de Público, LIVE y Por mayor. El precio de oferta se calcula automáticamente y <b>no modifica el catálogo ni los precios originales</b>.</p>
-<div class="form-grid">
-<label>Buscar productos<input id="weeklyProductSearch" type="search" placeholder="Buscar por nombre, marca o modelo…"></label>
-<label>Descuento (%)<input id="weeklyDiscount" type="number" min="1" max="100" step="1" value="15"></label>
-<label>Inicia<input id="weeklyStart" type="datetime-local"></label>
-<label>Termina<input id="weeklyEnd" type="datetime-local"></label>
-</div>
-<div class="weekly-picker-title"><strong>Selecciona los productos</strong><span id="weeklySelectedCount">0 seleccionados</span></div>
-<div id="weeklyProductPicker" class="weekly-product-picker"><p>Inicia sesión para cargar productos.</p></div>
-<div class="weekly-selected-title"><strong>Precios anteriores por modalidad</strong><small>El precio rebajado se calcula con el porcentaje elegido.</small></div>
-<div id="weeklySelectedPrices" class="weekly-selected-prices"><p>Selecciona uno o más productos para configurar sus precios.</p></div>
-<div class="admin-toolbar"><button type="button" class="button" id="saveWeeklyOffers">Guardar ofertas semanales</button><button type="button" class="button button-outline" id="clearWeeklySelection">Limpiar selección</button><span id="weeklyAdminStatus" role="status"></span></div>
-</section>
-<style>
-.jp-weekly-admin{margin:24px 0;border:1px solid #e5a0c4;background:linear-gradient(135deg,rgba(255,66,142,.07),rgba(0,170,220,.06))}
-.weekly-picker-title,.weekly-selected-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 10px}
-.weekly-product-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:9px;max-height:300px;overflow:auto;padding:10px;border:1px solid #8884;border-radius:12px}
-.weekly-pick-card{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #8884;border-radius:10px;background:var(--surface,#fff);font-size:12px;cursor:pointer}
-.weekly-pick-card img{width:42px;height:42px;object-fit:contain;border-radius:7px}
-.weekly-pick-card input{width:auto;min-height:0}
-.weekly-selected-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.weekly-price-config{padding:13px;border:1px solid #8885;border-radius:12px;background:var(--surface,#fff)}
-.weekly-price-config h4{margin:0 0 9px}
-.weekly-price-config label{display:block;font-size:12px;margin:7px 0}
-.weekly-price-config input{width:100%;min-height:36px;padding:7px;border:1px solid #8886;border-radius:8px}
-.weekly-calculated{font-size:12px;color:#d83c80;font-weight:800;margin-top:8px}
-</style>
 <div class="admin-toolbar"><h2>Catálogo</h2><div><button class="button" id="newProduct">+ Añadir producto</button> <button class="button button-outline" id="importProducts" type="button">Importar Excel</button><input id="productImportFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="button button-outline" id="logout">Cerrar sesión</button></div></div>
   <form id="productForm" class="panel product-form" hidden>
     <h3 id="formTitle">Nuevo producto</h3><p id="autosaveStatus" role="status">Edita el producto y pulsa «Guardar producto» para confirmar los cambios.</p><section id="saveDiagnostic" class="save-diagnostic" hidden aria-live="polite"><strong>Diagnóstico del guardado</strong><pre id="saveDiagnosticText"></pre><button type="button" class="button button-outline" id="copySaveDiagnostic">Copiar diagnóstico</button></section><input type="hidden" id="productId">

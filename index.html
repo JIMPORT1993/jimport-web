@@ -52,24 +52,6 @@
   ]
 }
 </script>
-<style>
-.jp-weekly-section{position:relative;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,rgba(255,73,157,.16),transparent 42%),radial-gradient(ellipse at 95% 100%,rgba(0,190,255,.13),transparent 45%);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:clamp(18px,3vw,34px);margin:28px auto}
-.jp-weekly-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-.jp-weekly-live{display:inline-flex;align-items:center;gap:9px;border-radius:99px;padding:9px 14px;background:#122a38;color:#9ef4dc;font-size:11px;font-weight:900;letter-spacing:.12em}
-.jp-weekly-live i{width:8px;height:8px;border-radius:50%;background:#36e6a5;box-shadow:0 0 0 5px #36e6a522;animation:jpPulse 1.5s infinite}
-.jp-weekly-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:20px}
-.jp-weekly-card{position:relative;animation:jpWeeklyIn .55s both;transition:transform .25s,box-shadow .25s;min-width:0}
-.jp-weekly-card:hover{transform:translateY(-7px);box-shadow:0 18px 38px #0003}
-.jp-weekly-ribbon{position:absolute;z-index:2;top:12px;left:10px;background:linear-gradient(110deg,#ff3b88,#ff8b38);color:white;border-radius:7px;padding:6px 9px;font-size:12px;font-weight:900;box-shadow:0 5px 16px #ff3b8844}
-.jp-weekly-prices{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:8px}
-.jp-weekly-prices del{color:#9298a3;font-size:13px}
-.jp-weekly-prices strong{font-size:21px;color:#ff4b91}
-.jp-weekly-caption{font-size:10px;font-weight:800;letter-spacing:.1em;color:#87909d}
-.jp-weekly-empty{grid-column:1/-1;padding:28px;text-align:center;border:1px dashed #9aa3ad66;border-radius:16px;color:inherit}
-@keyframes jpPulse{50%{opacity:.45;transform:scale(.8)}}
-@keyframes jpWeeklyIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.jp-weekly-live i,.jp-weekly-card{animation:none}.jp-weekly-card{transition:none}}
-</style>
 </head>
 <body>
 <a class="skip-link" href="#productos">Ir al catálogo</a>
@@ -88,7 +70,7 @@
     </div>
   </div>
   <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menú">☰ <span>Menú</span></button>
-  <nav id="mainNav"><a href="#productos">Productos</a><a href="#ofertas-semanales">Ofertas semanales</a><a href="#promociones">Promociones</a><a href="#opiniones">Opiniones</a><a href="#nosotros">Nosotros</a><a href="#ubicacion">Cómo llegar</a><a href="#contacto">Contacto</a></nav>
+  <nav id="mainNav"><a href="#productos">Productos</a><a href="#promociones">Promociones</a><a href="#opiniones">Opiniones</a><a href="#nosotros">Nosotros</a><a href="#ubicacion">Cómo llegar</a><a href="#contacto">Contacto</a></nav>
   <a class="button button-small" id="headerWhatsapp" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
 </header>
 <section class="jp-hero" id="jpStandardHero" aria-label="Tecnología premium JIMPORT">
@@ -181,10 +163,6 @@
   <div class="jm-read-all-wrap"><button type="button" id="jmReadAllReviews" class="jm-read-all">Leer todos los comentarios <span aria-hidden="true">→</span></button></div>
   <dialog id="jmAllReviewsDialog" class="jm-all-reviews-dialog" aria-labelledby="jmAllReviewsTitle"><div class="jm-all-reviews-header"><h2 id="jmAllReviewsTitle">Opiniones de nuestros clientes</h2><button type="button" data-close-reviews aria-label="Cerrar comentarios">✕</button></div><div class="jm-all-review-list" aria-live="polite"></div></dialog>
   <div class="jm-reviews-bottom"><span>Las opiniones se publican después de ser aprobadas por JIMPORT.</span><a href="calificar.html">¿Ya compraste? Califica tu experiencia →</a></div>
-</section>
-<section class="section jp-weekly-section" id="ofertas-semanales" aria-label="Ofertas semanales JIMPORT">
-  <div class="section-heading jp-weekly-heading"><div><p class="eyebrow">OFERTAS POR TIEMPO LIMITADO</p><h2>⚡ Ofertas semanales</h2><p>Productos seleccionados con precios especiales durante esta semana.</p></div><span class="jp-weekly-live"><i></i> OFERTAS ACTIVAS</span></div>
-  <div id="weeklyOffersGrid" class="catalog-teasers jp-weekly-grid"><p class="weekly-loading">Preparando las ofertas especiales…</p></div>
 </section>
 <section class="section" id="productos">
     <div class="section-heading"><div><p class="eyebrow">NUESTRO CATÁLOGO</p><h2>Descubre tus próximos favoritos</h2></div><p>Selecciona una categoría para que veas nuestros productos.</p></div>

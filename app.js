@@ -464,31 +464,6 @@ function render() {
   function restartHero(){if(heroTimer)clearInterval(heroTimer);heroTimer=null;}
   document.getElementById('heroPrev')?.addEventListener('click',()=>stepHero(-1));document.getElementById('heroNext')?.addEventListener('click',()=>stepHero(1));
 
-
-  // OFERTAS SEMANALES: capa promocional independiente; nunca modifica los precios del catálogo.
-  async function loadWeeklyOffers(){
-    const host=document.getElementById('weeklyOffersGrid'); if(!host||!client)return;
-    const {data,error}=await client.from('weekly_offers').select('*').eq('active',true).order('created_at',{ascending:false});
-    if(error){console.warn('Ofertas semanales no disponibles. Ejecuta OFERTAS_SEMANALES.sql:',error.message);host.innerHTML='<div class="jp-weekly-empty">Estamos preparando nuestras próximas ofertas semanales.</div>';return;}
-    const now=Date.now();
-    const active=(data||[]).filter(o=>(!o.start_at||new Date(o.start_at).getTime()<=now)&&(!o.end_at||new Date(o.end_at).getTime()>=now));
-    const visible=active.map(o=>({offer:o,product:products.find(p=>String(p.id)===String(o.product_id))})).filter(x=>x.product);
-    if(!visible.length){host.innerHTML='<div class="jp-weekly-empty"><strong>Muy pronto encontrarás nuevas ofertas.</strong><br>Vuelve a visitarnos para descubrir productos seleccionados con precios especiales.</div>';return;}
-    const mode=['retail','wholesale','live'].includes(displayPriceMode)?displayPriceMode:'retail';
-    const modeLabel=mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
-    host.innerHTML=visible.map(({offer:o,product:p},i)=>{
-      const before=Number(mode==='wholesale'?o.wholesale_before:mode==='live'?o.live_before:o.retail_before);
-      if(!(before>0))return '';
-      const percent=Math.max(0,Math.min(100,Number(o.discount_percent)||0));
-      const sale=Math.round((before*(1-percent/100)+Number.EPSILON)*100)/100;
-      const image=p.image_url&&/^https?:\/\//i.test(p.image_url)?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>';
-      const msg=encodeURIComponent(`Hola JIMPORT, deseo comprar ${p.name} de Ofertas Semanales. ${modeLabel}: ${money(sale)} (antes ${money(before)}).`);
-      const phone=(window.JIMPORT_CONFIG?.WHATSAPP_NUMBER||'593992649832').replace(/\D/g,'');
-      return `<article class="catalog-teaser jp-weekly-card" style="animation-delay:${Math.min(i,8)*65}ms"><span class="jp-weekly-ribbon">-${percent}% OFF</span><div class="catalog-card-media">${image}</div><div class="catalog-card-content"><span class="jp-weekly-caption">OFERTA SEMANAL · ${modeLabel}</span><h3 class="catalog-card-title">${esc(p.name)}</h3><small class="catalog-card-brand">${esc(p.brand||'JIMPORT')}</small><div class="jp-weekly-prices"><del>${money(before)}</del><strong>${money(sale)}</strong></div><a class="button" style="display:block;text-align:center;margin-top:13px" href="https://wa.me/${phone}?text=${msg}" target="_blank" rel="noopener noreferrer">Aprovechar oferta ↗</a></div></article>`;
-    }).filter(Boolean).join('');
-    if(!host.innerHTML)host.innerHTML='<div class="jp-weekly-empty">No hay ofertas configuradas para esta modalidad de precio.</div>';
-  }
-
   let promotions = [], promoIndex = 0, promoTimer = null;
   async function loadPromotions(){
     if(!client){ initPromoControls(); return; }
@@ -644,7 +619,6 @@ function render() {
   });
   search.addEventListener("input",render); brandFilter.addEventListener("change",render); categoryFilter?.addEventListener("change",render);
   load().then(()=>{
-    loadWeeklyOffers();
     restartHero();
     const productId=new URLSearchParams(location.search).get('producto');
     if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
