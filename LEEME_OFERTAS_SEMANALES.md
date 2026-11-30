@@ -19,3 +19,17 @@
 - El precio semanal configurado para cada modalidad se usa en catálogo, ficha, carrito y consulta de compra a través de la lógica existente.
 - No se modifican los precios base del catálogo.
 - Antes de publicar, prueba una campaña con un producto y verifica las tres modalidades.
+
+
+## Selector de modalidad de precio semanal (V4)
+
+En el administrador, dentro de «Ofertas de la semana», existe ahora el selector
+«Precio base para Ofertas de la semana», con las mismas tres opciones que la
+configuración general: Precio al público, Precio al por mayor y Precio LIVE.
+
+La selección controla cuál de los tres precios semanales configurados por producto
+se publica en el catálogo y se usa en el carrito y el mensaje de WhatsApp. Los
+tres valores (Público, LIVE y Mayorista) siguen siendo editables de forma
+independiente para cada producto. La selección semanal se guarda dentro del JSON
+`weekly_offer` en `jimport_store_settings`; no requiere una nueva columna ni una
+migración adicional.
