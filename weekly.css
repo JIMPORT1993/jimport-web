@@ -151,3 +151,42 @@
 #ofertas-semana .weekly-catalog-row .catalog-teaser{min-width:0!important;width:auto!important;max-width:none!important}
 @media(max-width:800px){#ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}
 @media(max-width:560px){#ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}}
+
+
+/* V8: ofertas semanales hereda el mismo tamaño y distribución del catálogo.
+   No se alteran los estilos del catálogo ni los demás componentes de la página. */
+#ofertas-semana #weeklyProducts .teaser-carousel{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important}
+#ofertas-semana #weeklyProducts .teaser-arrow{width:42px!important;min-width:42px!important;height:42px!important;border-radius:999px!important;border:1px solid #35526a!important;background:#142133!important;color:#f5f9ff!important;font-size:26px!important;display:grid!important;place-items:center!important}
+#ofertas-semana #weeklyProducts .weekly-catalog-row,#productGrid.catalog-same-design{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;align-items:stretch!important}
+#ofertas-semana #weeklyProducts .catalog-teaser{position:relative!important;background:#142133!important;border:1px solid #35526a!important;color:#f5f9ff!important;box-shadow:none!important;border-radius:18px!important;padding:10px!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;min-width:0!important;min-height:0!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media{position:relative!important}
+#ofertas-semana #weeklyProducts .catalog-teaser :is(img,.catalog-teaser-image){width:100%!important;height:auto!important;aspect-ratio:1/1!important;object-fit:contain!important;background:#fff!important;border-radius:10px!important;padding:6px!important;display:block!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-teaser-image{display:grid!important;place-items:center!important;color:#64748b!important;font-size:1.5rem!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-fab{position:absolute!important;top:10px!important;right:10px!important;width:36px!important;height:36px!important;border-radius:999px!important;background:#16a34a!important;display:grid!important;place-items:center!important;color:#fff!important;text-decoration:none!important;box-shadow:0 8px 20px rgba(0,0,0,.24)!important;z-index:4!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-fab svg{width:18px!important;height:18px!important;fill:currentColor!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-content{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex:1!important;min-width:0!important;padding-top:10px!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-tag{align-self:flex-start!important;display:inline-flex!important;align-items:center!important;padding:4px 10px!important;background:#c9f9e2!important;color:#064d31!important;border-radius:999px!important;font-size:11px!important;font-weight:800!important;letter-spacing:.02em!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-title{font-size:clamp(.88rem,1.15vw,1.05rem)!important;line-height:1.35!important;margin:10px 0 4px!important;color:#f5f9ff!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.7em!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-brand{display:block!important;color:#b8c8da!important;font-size:.78rem!important;line-height:1.15!important;margin:0 0 6px!important;text-transform:uppercase!important;font-weight:700!important;letter-spacing:.03em!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .teaser-pricing{margin:0 0 10px!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-price-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-discount{display:inline-flex!important;align-items:center!important;padding:5px 10px!important;border-radius:999px!important;background:linear-gradient(135deg,#ffd24a,#ff9800)!important;color:#1f1300!important;font-size:.78rem!important;font-weight:800!important;line-height:1!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .teaser-price{color:#86e3b2!important;font-size:1.2rem!important;font-weight:850!important;line-height:1.1!important;margin:0!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .teaser-old-price,#ofertas-semana #weeklyProducts .catalog-teaser del{color:#b8c8da!important;font-size:.8rem!important;line-height:1.1!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .teaser-stock{align-self:flex-start!important;min-width:0!important;max-width:100%!important;margin:0 0 12px!important;padding:6px 10px!important;border-radius:10px!important;font-size:.76rem!important;line-height:1.15!important;box-shadow:none!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin-top:auto!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-button,#ofertas-semana #weeklyProducts .catalog-teaser .card-cart-button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:42px!important;border-radius:12px!important;text-decoration:none!important;font-size:.84rem!important;font-weight:800!important;padding:10px 8px!important;white-space:normal!important;line-height:1.2!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-button{background:#16a34a!important;color:#fff!important}
+#ofertas-semana #weeklyProducts .catalog-teaser .card-cart-button{background:linear-gradient(135deg,#3b82f6,#60a5fa)!important;color:#fff!important;border:0!important}
+#ofertas-semana #weeklyProducts .catalog-teaser > span,#ofertas-semana #weeklyProducts .catalog-teaser > small{display:none!important}
+.jp-showcase-card{position:relative!important}
+.jp-showcase-card .jp-showcase-wa{position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;border-radius:999px!important;background:#16a34a!important;display:grid!important;place-items:center!important;color:#fff!important;z-index:3!important;box-shadow:0 8px 18px rgba(0,0,0,.25)!important;text-decoration:none!important}
+.jp-showcase-card .jp-showcase-wa svg{width:17px!important;height:17px!important;fill:currentColor!important}
+
+@media(max-width:800px){
+  #ofertas-semana #weeklyProducts .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #ofertas-semana #weeklyProducts .catalog-teaser{padding:10px!important}
+  #ofertas-semana #weeklyProducts .catalog-teaser img{height:125px!important}
+  #ofertas-semana #weeklyProducts .catalog-teaser span{font-size:12px!important}
+  #ofertas-semana #weeklyProducts .catalog-teaser .teaser-price{font-size:17px!important}
+}

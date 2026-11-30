@@ -70,3 +70,16 @@ No se requiere una migración SQL adicional.
   distribución de la tarjeta.
 - Se mantienen la ubicación como primera sección activa, el carrusel y los controles.
 - No se requiere SQL adicional.
+
+
+## Versión V8 – Mismo tamaño exacto que Productos del catálogo
+
+Se ajustó únicamente la presentación de las tarjetas y del carrusel dentro de
+«Ofertas de la semana» para que utilicen las mismas reglas visuales del catálogo
+original: cuatro columnas en escritorio, dos en móvil/tablet según los puntos de
+corte originales, mismas medidas de tarjeta, imagen, títulos, marca, precios,
+etiquetas, botón de WhatsApp y botón de pedido.
+
+No se modificaron la sección del catálogo, la configuración de precios, el
+administrador, la lógica de ofertas, la base de datos ni el resto del sitio.
+No requiere ejecutar SQL.
