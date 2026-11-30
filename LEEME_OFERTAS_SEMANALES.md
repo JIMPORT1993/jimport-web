@@ -97,3 +97,18 @@ No requiere ejecutar SQL.
 - Se conserva la tarjeta, precio, botón de pedido, WhatsApp, etiqueta semanal y
   demás secciones sin modificaciones.
 - No requiere ejecutar SQL.
+
+
+## Versión V10 – Ubicación y presentación premium semanal
+
+- La sección «Ofertas de la semana» se ubica ahora dentro del contenido principal,
+  inmediatamente antes de «Lo que opinan nuestros clientes».
+- Se conserva el mismo marcado de tarjetas `catalog-teaser` generado por la
+  función compartida del catálogo, sin cambiar dimensiones, imagen, texto, precio,
+  disponibilidad ni botones de cada producto.
+- Se renovó únicamente el marco de la sección: fondo premium azul noche, brillos
+  sutiles, línea luminosa animada, cuenta regresiva destacada, entradas suaves de
+  tarjetas, flechas y barra de progreso.
+- El carrusel conserva el avance por páginas y la transición wave.
+- El catálogo, el administrador, los precios y las demás secciones no se modifican.
+- No requiere ejecutar SQL.

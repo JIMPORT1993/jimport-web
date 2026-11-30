@@ -1,5 +1,157 @@
-#ofertas-semana[hidden]{display:none!important}.weekly-section,.weekly-tracking{margin:24px auto;padding:clamp(18px,4vw,40px);border:1px solid #7183a344;border-radius:22px}.weekly-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}.weekly-card{border:1px solid #7183a344;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}.weekly-card img{width:100%;height:155px;object-fit:contain}.weekly-card h3{font-size:1rem;margin:0}.weekly-card p{margin:auto 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.weekly-card strong{font-size:1.25rem}.weekly-card del{opacity:.7}.weekly-admin-row{display:grid;grid-template-columns:25px minmax(0,1fr) minmax(90px,125px);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #7183a344}.weekly-admin-row input[type=checkbox]{width:auto}.weekly-admin-row input[type=number]{width:100%;min-width:0}.weekly-admin-row span{overflow-wrap:anywhere}#weeklyAdmin summary{cursor:pointer;padding:15px;font-weight:700}#weeklyAdmin .panel{margin:0}
-.weekly-section{background:linear-gradient(125deg,#101827,#242044);color:#fff;border:1px solid #8c78dc;box-shadow:0 12px 35px #14132b35}.weekly-section h2{color:#fff;font-size:clamp(1.8rem,4vw,3rem)}.weekly-countdown{font-variant-numeric:tabular-nums;color:#ffe09a;font-weight:800}.weekly-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,25%);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 16px}.weekly-card{background:#fff;color:#171a2c;scroll-snap-align:start;box-shadow:0 8px 18px #0002;transition:transform .2s}.weekly-card:hover{transform:translateY(-4px)}.weekly-card strong{color:#08744f;font-size:1.8rem}.weekly-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#9b4900;background:#ffedc9;padding:4px 8px;border-radius:8px}.weekly-admin-row{grid-template-columns:25px 1fr}.weekly-fields{grid-column:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.weekly-fields label{font-size:.8rem}.weekly-fields small{grid-column:1/-1;color:inherit}.weekly-fields input{max-width:100%}@media(max-width:600px){.weekly-grid{grid-auto-columns:75%}.weekly-fields{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.weekly-card{transition:none}}
+
+#ofertas-semana[hidden]{display:none!important}
+#ofertas-semana{
+  position:relative;
+  isolation:isolate;
+  width:min(100% - 32px,1440px);
+  max-width:1440px;
+  margin:clamp(28px,4vw,54px) auto;
+  padding:clamp(18px,2.4vw,30px);
+  box-sizing:border-box;
+  overflow:hidden;
+  color:#f7faff;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(44,116,255,.20),transparent 42%),
+    radial-gradient(ellipse at 94% 12%,rgba(177,90,255,.18),transparent 38%),
+    linear-gradient(125deg,#101a2a 0%,#17243a 52%,#171b35 100%);
+  border:1px solid rgba(130,170,220,.30);
+  border-radius:22px;
+  box-shadow:0 18px 48px rgba(5,12,28,.22);
+}
+#ofertas-semana::before{
+  content:"";
+  position:absolute;inset:-45% -20%;
+  z-index:-1;
+  pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 68%,rgba(91,178,255,.10) 74%,transparent 82% 100%);
+  animation:weeklyAuraRotate 18s linear infinite;
+}
+#ofertas-semana::after{
+  content:"";
+  position:absolute;left:5%;right:5%;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,#64d7ff,#b88cff,#ffd98a,transparent);
+  background-size:200% 100%;
+  animation:weeklyShine 5s ease-in-out infinite;
+}
+#ofertas-semana .eyebrow{
+  margin:0 0 8px;
+  color:#ffda91;
+  font-size:.72rem;
+  font-weight:900;
+  letter-spacing:.19em;
+  text-transform:uppercase;
+}
+#ofertas-semana h2{
+  margin:0;
+  color:#fff;
+  font-size:clamp(1.65rem,3vw,2.45rem);
+  line-height:1.08;
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+#ofertas-semana>p:not(.eyebrow):not(.weekly-countdown){
+  margin:9px 0 0;
+  color:#c6d3e5;
+  font-size:clamp(.88rem,1.3vw,1rem);
+}
+#ofertas-semana .weekly-countdown{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  width:max-content;
+  max-width:100%;
+  margin:13px 0 0;
+  padding:8px 13px;
+  color:#ffdf9c;
+  background:rgba(255,211,123,.10);
+  border:1px solid rgba(255,211,123,.32);
+  border-radius:999px;
+  font-size:.85rem;
+  font-weight:850;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 0 24px rgba(255,196,90,.08);
+}
+#ofertas-semana .weekly-teaser-carousel{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 42px;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  margin-top:22px;
+}
+#ofertas-semana .weekly-catalog-row{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch;
+  gap:16px!important;
+  width:100%;
+  min-width:0;
+}
+#ofertas-semana .weekly-catalog-row .catalog-teaser{
+  /* inherit the same exact card dimensions and typography as catalogue cards */
+  min-width:0!important;
+  width:auto!important;
+  max-width:none!important;
+  animation:weeklyCardEnter .55s cubic-bezier(.2,.75,.25,1) both;
+}
+#ofertas-semana .weekly-catalog-row .catalog-teaser:nth-child(2){animation-delay:.05s}
+#ofertas-semana .weekly-catalog-row .catalog-teaser:nth-child(3){animation-delay:.10s}
+#ofertas-semana .weekly-catalog-row .catalog-teaser:nth-child(4){animation-delay:.15s}
+#ofertas-semana .weekly-teaser-carousel .teaser-arrow{
+  display:grid;
+  place-items:center;
+  width:42px;height:42px;
+  border:1px solid rgba(125,190,235,.45);
+  border-radius:50%;
+  color:#eaf6ff;
+  background:rgba(18,42,67,.82);
+  box-shadow:0 8px 22px rgba(0,0,0,.18);
+  cursor:pointer;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease;
+}
+#ofertas-semana .weekly-teaser-carousel .teaser-arrow:hover{
+  transform:scale(1.08);
+  background:#2365a5;
+  border-color:#8bdcff;
+}
+#ofertas-semana .weekly-teaser-progress{
+  width:min(260px,45%);
+  height:4px;
+  margin:20px auto 0;
+  overflow:hidden;
+  border-radius:99px;
+  background:rgba(190,210,235,.18);
+}
+#ofertas-semana .weekly-teaser-progress span{
+  display:block;
+  height:100%;
+  width:0;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#5bd7ff,#9c8bff,#ffd58c);
+  box-shadow:0 0 12px rgba(103,201,255,.45);
+  transition:width .35s ease;
+}
+#ofertas-semana .weekly-catalog-row.wave-out{animation:weeklyWaveOut .20s ease both}
+#ofertas-semana .weekly-catalog-row.wave-in{animation:weeklyWaveIn .38s cubic-bezier(.2,.75,.25,1) both}
+@keyframes weeklyAuraRotate{to{transform:rotate(360deg)}}
+@keyframes weeklyShine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@keyframes weeklyCardEnter{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes weeklyWaveOut{to{opacity:0;transform:translateY(8px)}}
+@keyframes weeklyWaveIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){
+  #ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+}
+@media(max-width:560px){
+  #ofertas-semana{width:calc(100% - 20px);padding:15px;border-radius:17px}
+  #ofertas-semana .weekly-teaser-carousel{grid-template-columns:30px minmax(0,1fr) 30px;gap:5px}
+  #ofertas-semana .weekly-teaser-carousel .teaser-arrow{width:30px;height:36px;border-radius:11px}
+  #ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #ofertas-semana::before,#ofertas-semana::after{animation:none}
+  #ofertas-semana .weekly-catalog-row .catalog-teaser{animation:none}
+  #ofertas-semana .weekly-catalog-row.wave-out,#ofertas-semana .weekly-catalog-row.wave-in{animation:none}
+}
 
 /* Selector visual de productos semanales en el administrador */
 #weeklyAdminProducts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px;padding:8px 2px}
@@ -37,206 +189,3 @@
 @media(max-width:560px){#ofertas-semana .weekly-teaser-carousel{grid-template-columns:30px minmax(0,1fr) 30px;gap:5px;}#ofertas-semana .weekly-catalog-row{grid-template-columns:minmax(0,1fr);}}
 
 
-/* V6: el contenedor de ofertas no debe comportarse como una cuadrícula.
-   El carrusel interno utiliza el mismo diseño de tarjetas del catálogo. */
-#weeklyProducts.weekly-grid {
-  display: block !important;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow: visible;
-  grid-auto-flow: initial;
-  grid-auto-columns: initial;
-  grid-template-columns: minmax(0, 1fr);
-  box-sizing: border-box;
-}
-#ofertas-semana {
-  width: min(100% - 32px, 1440px);
-  max-width: 1440px;
-  margin: 24px auto;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-#ofertas-semana .weekly-teaser-carousel {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-#ofertas-semana .weekly-catalog-row {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-}
-#ofertas-semana .weekly-catalog-row > * {
-  min-width: 0;
-  max-width: 100%;
-}
-@media (max-width: 900px) {
-  #ofertas-semana .weekly-catalog-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  #ofertas-semana .weekly-catalog-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-
-/* V7: aplicar a Ofertas semanales exactamente el estilo visual del catálogo.
-   Incluye tarjeta, imagen 4:3, botón flotante de WhatsApp, contenido, precios y acciones. */
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .catalog-teaser{background:#142133!important;border:1px solid #35526a!important;color:#f5f9ff!important;box-shadow:none!important;padding:10px!important;border-radius:14px!important;gap:7px!important;min-width:0!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .catalog-teaser>img,
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .catalog-teaser>.catalog-teaser-image{height:auto!important;aspect-ratio:1/1!important;width:100%!important;background:#fff!important;border-radius:10px!important;padding:6px!important;object-fit:contain!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .catalog-teaser>span{font-size:clamp(.84rem,1.15vw,1rem)!important;line-height:1.35!important;color:#f5f9ff!important;min-height:2.7em!important;max-height:2.7em!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .catalog-teaser>small{color:#b8c8da!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .teaser-pricing .teaser-price{color:#86e3b2!important;font-size:1.2rem!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .teaser-pricing del{color:#b8c8da!important;}
-#ofertas-semana :is(#productGrid.catalog-same-design,#catalogTeasers) .teaser-brand-button{background:linear-gradient(135deg,#48d9ff,#80f4ce)!important;color:#062238!important;font-size:.79rem!important;padding:9px 5px!important;width:100%!important;white-space:normal!important;}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser){position:relative!important;background:#142133!important;border:1px solid #35526a!important;color:#f5f9ff!important;box-shadow:none!important;border-radius:18px!important;padding:10px!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;min-width:0!important;min-height:0!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-media{position:relative!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) :is(img,.catalog-teaser-image){width:100%!important;height:auto!important;aspect-ratio:1/1!important;object-fit:contain!important;background:#fff!important;border-radius:10px!important;padding:6px!important;display:block!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-teaser-image{display:grid!important;place-items:center!important;color:#64748b!important;font-size:1.5rem!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-whatsapp-fab{position:absolute!important;top:10px!important;right:10px!important;width:36px!important;height:36px!important;border-radius:999px!important;background:#16a34a!important;display:grid!important;place-items:center!important;color:#fff!important;text-decoration:none!important;box-shadow:0 8px 20px rgba(0,0,0,.24)!important;z-index:4!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-whatsapp-fab svg{width:18px!important;height:18px!important;fill:currentColor!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-content{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex:1!important;min-width:0!important;padding-top:10px!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-tag{align-self:flex-start!important;display:inline-flex!important;align-items:center!important;padding:4px 10px!important;background:#c9f9e2!important;color:#064d31!important;border-radius:999px!important;font-size:11px!important;font-weight:800!important;letter-spacing:.02em!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-title{font-size:clamp(.88rem,1.15vw,1.05rem)!important;line-height:1.35!important;margin:10px 0 4px!important;color:#f5f9ff!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.7em!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-brand{display:block!important;color:#b8c8da!important;font-size:.78rem!important;line-height:1.15!important;margin:0 0 6px!important;text-transform:uppercase!important;font-weight:700!important;letter-spacing:.03em!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .teaser-pricing{margin:0 0 10px!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-price-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-discount{display:inline-flex!important;align-items:center!important;padding:5px 10px!important;border-radius:999px!important;background:linear-gradient(135deg,#ffd24a,#ff9800)!important;color:#1f1300!important;font-size:.78rem!important;font-weight:800!important;line-height:1!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .teaser-price{color:#86e3b2!important;font-size:1.2rem!important;font-weight:850!important;line-height:1.1!important;margin:0!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .teaser-old-price,#ofertas-semana :is(#catalogTeasers .catalog-teaser) del{color:#b8c8da!important;font-size:.8rem!important;line-height:1.1!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .teaser-stock{align-self:flex-start!important;min-width:0!important;max-width:100%!important;margin:0 0 12px!important;padding:6px 10px!important;border-radius:10px!important;font-size:.76rem!important;line-height:1.15!important;box-shadow:none!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .catalog-card-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin-top:auto!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-whatsapp-button,#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-cart-button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:42px!important;border-radius:12px!important;text-decoration:none!important;font-size:.84rem!important;font-weight:800!important;padding:10px 8px!important;white-space:normal!important;line-height:1.2!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-whatsapp-button{background:#16a34a!important;color:#fff!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) .card-cart-button{background:linear-gradient(135deg,#3b82f6,#60a5fa)!important;color:#fff!important;border:0!important}
-#ofertas-semana :is(#catalogTeasers .catalog-teaser) > span,#ofertas-semana :is(#catalogTeasers .catalog-teaser) > small{display:none!important}
-/* Compact cards, aligned media and one WhatsApp action per catalogue item / combo */
-#ofertas-semana #catalogTeasers{max-width:none!important;width:100%!important;text-align:left!important}
-#ofertas-semana #catalogTeasers .catalog-teaser-title{color:#c5d5e8!important;font-size:13px!important;line-height:1.45!important;text-align:center!important;margin:0 0 12px!important}
-#ofertas-semana #catalogTeasers .teaser-carousel{position:relative!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important}
-#ofertas-semana #catalogTeasers .catalog-teaser-row{order:-1!important;width:100%!important;flex:0 0 100%!important;min-width:0!important;max-width:none!important;align-items:stretch!important}
-#ofertas-semana #catalogTeasers .teaser-arrow{width:40px!important;height:36px!important;min-width:40px!important;flex:0 0 40px!important;font-size:20px!important;margin:0!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-teaser,#jxCombos .jx-combo-compact{box-sizing:border-box!important;padding:9px!important;border-radius:14px!important;min-height:0!important;height:auto!important;max-height:none!important;gap:0!important;align-items:stretch!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media,#jxCombos .jx-combo-photo-grid{box-sizing:border-box!important;width:100%!important;aspect-ratio:4/3!important;height:auto!important;min-height:0!important;max-height:210px!important;background:#fff!important;border-radius:10px!important;position:relative!important;overflow:hidden!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media img,#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media .catalog-teaser-image{box-sizing:border-box!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;max-height:none!important;object-fit:contain!important;object-position:center center!important;padding:5px!important;margin:0!important;display:block!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-content,#jxCombos .jx-combo-content{padding-top:7px!important;gap:4px!important;text-align:left!important;min-width:0!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-title,#jxCombos .jx-combo-compact h3{font-size:clamp(12px,1.1vw,15px)!important;line-height:1.25!important;min-height:2.5em!important;max-height:2.5em!important;margin:0!important;overflow:hidden!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-brand{font-size:10px!important;margin:0!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .teaser-pricing,#jxCombos .jx-combo-compact .jx-price{margin:2px 0!important;min-height:0!important;gap:4px!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-price-row{display:flex!important;gap:4px 6px!important;align-items:center!important;flex-wrap:wrap!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-discount,#jxCombos .jx-combo-compact .bf-discount-badge{font-size:10px!important;padding:4px 6px!important;line-height:1.15!important;min-height:0!important;height:auto!important;white-space:normal!important;order:3!important;max-width:100%!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .teaser-price,#jxCombos .jx-combo-compact .jx-price strong{font-size:clamp(16px,1.5vw,21px)!important;line-height:1.2!important;margin:0!important;order:-2!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .teaser-old-price,#jxCombos .jx-combo-compact .jx-price del{font-size:11px!important;margin:0!important;order:-1!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-teaser .teaser-stock{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;padding:3px 6px!important;margin:2px 0!important;font-size:10px!important;line-height:1.2!important;border-radius:6px!important;align-self:flex-start!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .teaser-stock>span{display:inline!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;font-size:inherit!important;line-height:inherit!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-actions,#jxCombos .jx-combo-actions{margin-top:auto!important;padding-top:4px!important;gap:0!important}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .card-cart-button,#jxCombos .jx-combo-compact .jx-combo-add{font-size:12px!important;min-height:36px!important;height:auto!important;padding:7px 4px!important;margin:0!important;line-height:1.2!important;border-radius:9px!important}
-/* Las cajas tienen medidas estables y las fotos se ajustan dentro de ellas. */
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media{display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;isolation:isolate}
-#ofertas-semana :is(#catalogTeasers,#productGrid.catalog-same-design) .catalog-card-media img{box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;padding:clamp(7px,1vw,14px)!important;object-fit:contain!important;object-position:50% 50%!important;margin:0!important;transform:none!important}
-
-/* Ajustes de seguridad para que los iconos y botones nunca se expandan. */
-#ofertas-semana .catalog-card-media{position:relative!important;width:100%!important;aspect-ratio:4/3!important;max-height:210px!important;overflow:hidden!important;border-radius:10px!important;background:#fff!important;box-sizing:border-box!important}
-#ofertas-semana .catalog-card-media img{display:block!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;padding:5px!important;box-sizing:border-box!important}
-#ofertas-semana .catalog-card-media .card-whatsapp-fab{position:absolute!important;top:10px!important;right:10px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#16a34a!important;color:#fff!important;z-index:5!important}
-#ofertas-semana .catalog-card-media .card-whatsapp-fab svg{display:block!important;width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;fill:currentColor!important}
-#ofertas-semana .weekly-tag{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:max-content!important;max-width:100%!important;background:#ffedc9!important;color:#8b4700!important;border-radius:8px!important;padding:5px 9px!important;font-size:11px!important;font-weight:850!important;line-height:1.2!important;white-space:normal!important}
-#ofertas-semana .weekly-catalog-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important}
-#ofertas-semana .weekly-catalog-row .catalog-teaser{min-width:0!important;width:auto!important;max-width:none!important}
-@media(max-width:800px){#ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}
-@media(max-width:560px){#ofertas-semana .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}}
-
-
-/* V8: ofertas semanales hereda el mismo tamaño y distribución del catálogo.
-   No se alteran los estilos del catálogo ni los demás componentes de la página. */
-#ofertas-semana #weeklyProducts .teaser-carousel{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important}
-#ofertas-semana #weeklyProducts .teaser-arrow{width:42px!important;min-width:42px!important;height:42px!important;border-radius:999px!important;border:1px solid #35526a!important;background:#142133!important;color:#f5f9ff!important;font-size:26px!important;display:grid!important;place-items:center!important}
-#ofertas-semana #weeklyProducts .weekly-catalog-row,#productGrid.catalog-same-design{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;align-items:stretch!important}
-#ofertas-semana #weeklyProducts .catalog-teaser{position:relative!important;background:#142133!important;border:1px solid #35526a!important;color:#f5f9ff!important;box-shadow:none!important;border-radius:18px!important;padding:10px!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;min-width:0!important;min-height:0!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media{position:relative!important}
-#ofertas-semana #weeklyProducts .catalog-teaser :is(img,.catalog-teaser-image){width:100%!important;height:auto!important;aspect-ratio:1/1!important;object-fit:contain!important;background:#fff!important;border-radius:10px!important;padding:6px!important;display:block!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-teaser-image{display:grid!important;place-items:center!important;color:#64748b!important;font-size:1.5rem!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-fab{position:absolute!important;top:10px!important;right:10px!important;width:36px!important;height:36px!important;border-radius:999px!important;background:#16a34a!important;display:grid!important;place-items:center!important;color:#fff!important;text-decoration:none!important;box-shadow:0 8px 20px rgba(0,0,0,.24)!important;z-index:4!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-fab svg{width:18px!important;height:18px!important;fill:currentColor!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-content{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex:1!important;min-width:0!important;padding-top:10px!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-tag{align-self:flex-start!important;display:inline-flex!important;align-items:center!important;padding:4px 10px!important;background:#c9f9e2!important;color:#064d31!important;border-radius:999px!important;font-size:11px!important;font-weight:800!important;letter-spacing:.02em!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-title{font-size:clamp(.88rem,1.15vw,1.05rem)!important;line-height:1.35!important;margin:10px 0 4px!important;color:#f5f9ff!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.7em!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-brand{display:block!important;color:#b8c8da!important;font-size:.78rem!important;line-height:1.15!important;margin:0 0 6px!important;text-transform:uppercase!important;font-weight:700!important;letter-spacing:.03em!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .teaser-pricing{margin:0 0 10px!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-price-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-discount{display:inline-flex!important;align-items:center!important;padding:5px 10px!important;border-radius:999px!important;background:linear-gradient(135deg,#ffd24a,#ff9800)!important;color:#1f1300!important;font-size:.78rem!important;font-weight:800!important;line-height:1!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .teaser-price{color:#86e3b2!important;font-size:1.2rem!important;font-weight:850!important;line-height:1.1!important;margin:0!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .teaser-old-price,#ofertas-semana #weeklyProducts .catalog-teaser del{color:#b8c8da!important;font-size:.8rem!important;line-height:1.1!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .teaser-stock{align-self:flex-start!important;min-width:0!important;max-width:100%!important;margin:0 0 12px!important;padding:6px 10px!important;border-radius:10px!important;font-size:.76rem!important;line-height:1.15!important;box-shadow:none!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin-top:auto!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-button,#ofertas-semana #weeklyProducts .catalog-teaser .card-cart-button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:42px!important;border-radius:12px!important;text-decoration:none!important;font-size:.84rem!important;font-weight:800!important;padding:10px 8px!important;white-space:normal!important;line-height:1.2!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .card-whatsapp-button{background:#16a34a!important;color:#fff!important}
-#ofertas-semana #weeklyProducts .catalog-teaser .card-cart-button{background:linear-gradient(135deg,#3b82f6,#60a5fa)!important;color:#fff!important;border:0!important}
-#ofertas-semana #weeklyProducts .catalog-teaser > span,#ofertas-semana #weeklyProducts .catalog-teaser > small{display:none!important}
-.jp-showcase-card{position:relative!important}
-.jp-showcase-card .jp-showcase-wa{position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;border-radius:999px!important;background:#16a34a!important;display:grid!important;place-items:center!important;color:#fff!important;z-index:3!important;box-shadow:0 8px 18px rgba(0,0,0,.25)!important;text-decoration:none!important}
-.jp-showcase-card .jp-showcase-wa svg{width:17px!important;height:17px!important;fill:currentColor!important}
-
-@media(max-width:800px){
-  #ofertas-semana #weeklyProducts .weekly-catalog-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
-  #ofertas-semana #weeklyProducts .catalog-teaser{padding:10px!important}
-  #ofertas-semana #weeklyProducts .catalog-teaser img{height:125px!important}
-  #ofertas-semana #weeklyProducts .catalog-teaser span{font-size:12px!important}
-  #ofertas-semana #weeklyProducts .catalog-teaser .teaser-price{font-size:17px!important}
-}
-
-
-/* V9: igualar el tamaño de imagen del catálogo original.
-   El archivo de imagen ocupa una caja cuadrada compacta, con el producto centrado
-   y contenido mediante object-fit, sin recortes ni ampliaciones. */
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media{
-  position:relative!important;
-  display:block!important;
-  width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  aspect-ratio:auto!important;
-  overflow:hidden!important;
-  border-radius:10px!important;
-  background:transparent!important;
-}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > img,
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > .catalog-teaser-image{
-  display:block!important;
-  width:100%!important;
-  height:clamp(90px,12vw,170px)!important;
-  min-height:0!important;
-  max-height:170px!important;
-  aspect-ratio:auto!important;
-  object-fit:contain!important;
-  object-position:center center!important;
-  padding:3px!important;
-  margin:0!important;
-  box-sizing:border-box!important;
-  border-radius:9px!important;
-  background:#fff!important;
-}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media .card-whatsapp-fab{
-  position:absolute!important;top:10px!important;right:10px!important;
-  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
-  display:grid!important;place-items:center!important;border-radius:999px!important;
-  background:#16a34a!important;color:#fff!important;z-index:4!important;
-}
-#ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media .card-whatsapp-fab svg{
-  width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;
-}
-@media(max-width:650px){
-  #ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > img,
-  #ofertas-semana #weeklyProducts .catalog-teaser .catalog-card-media > .catalog-teaser-image{
-    height:clamp(90px,29vw,140px)!important;max-height:140px!important;
-  }
-}
-#ofertas-semana #weeklyProducts .weekly-catalog-row.wave-out{animation:catalogWaveOut .22s ease both}
-#ofertas-semana #weeklyProducts .weekly-catalog-row.wave-in{animation:catalogWaveIn .32s ease both}
