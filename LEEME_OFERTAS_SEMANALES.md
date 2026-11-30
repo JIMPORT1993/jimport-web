@@ -57,3 +57,16 @@ No se requiere una migración SQL adicional.
   principal. Cuando la campaña está activa y hay productos semanales disponibles,
   aparece como la primera sección de contenido. Cuando está inactiva, permanece oculta.
 - No se modifica la base de datos ni se requiere ejecutar SQL nuevamente.
+
+
+## Versión V7 – Diseño igual al catálogo
+
+- Se replicaron en la sección semanal los estilos de las tarjetas del catálogo original:
+  fondo oscuro, borde, imagen centrada, título, marca, precio, disponibilidad y botón
+  «Añadir al pedido».
+- Se aplicaron los estilos del botón flotante de WhatsApp también dentro de Ofertas
+  semanales. El icono queda limitado a 18 × 18 px dentro de un botón circular de 36 px.
+- La etiqueta «OFERTA SEMANAL» usa un distintivo ámbar pequeño, sin alterar la
+  distribución de la tarjeta.
+- Se mantienen la ubicación como primera sección activa, el carrusel y los controles.
+- No se requiere SQL adicional.
