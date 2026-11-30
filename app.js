@@ -678,8 +678,9 @@ function render() {
 
       const cards=activeOffers.map(({offer,product},index)=>{
         const mode=['retail','wholesale','live'].includes(offer.price_mode)?offer.price_mode:fallbackMode;
-        const basePrice=getPrice(product,mode);
-        if(basePrice===null)return '';
+        const catalogPrice=getPrice(product,mode);
+        const basePrice=Number(offer.custom_price??catalogPrice);
+        if(!Number.isFinite(basePrice)||basePrice<=0)return '';
         const discount=Math.max(1,Math.min(90,Number(offer.discount_percent)||15));
         // Igual que Black Friday: el precio seleccionado del catálogo es el precio especial;
         // el precio anterior se reconstruye sumando el porcentaje y redondeando hacia arriba.

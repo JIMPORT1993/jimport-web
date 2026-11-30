@@ -128,3 +128,12 @@
 
 
 .weekly-admin-settings select{min-height:42px;width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#17263e}.weekly-pick-card.is-unavailable{opacity:.62;background:#f1f3f6;cursor:not-allowed}.weekly-pick-copy em{font-size:10px;color:#a13b3b;font-style:normal;font-weight:700}
+
+/* Ofertas de la semana: edición de precios y eliminación individual */
+.weekly-selected-prices{margin:20px 0;padding:18px;border:1px solid var(--border-color,#344154);border-radius:14px;background:rgba(255,255,255,.025)}
+.weekly-selected-prices h3{margin:0 0 12px}
+.weekly-edit-row{display:grid!important;grid-template-columns:48px minmax(160px,1fr) minmax(150px,190px) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(150,170,200,.2)}
+.weekly-edit-row label{font-size:12px;color:var(--muted,#aab4c5)}
+.weekly-edit-row input{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #53647d;border-radius:8px;background:#111927;color:#fff}
+.weekly-current-row button{white-space:nowrap}
+@media(max-width:650px){.weekly-edit-row{grid-template-columns:42px 1fr;}.weekly-edit-row label{grid-column:1/-1}.weekly-edit-row button{grid-column:2}}
