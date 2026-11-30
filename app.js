@@ -321,7 +321,8 @@ function renderWeekly(){
     document.getElementById("weeklyTitlePublic").textContent=window.JIMPORT_WEEKLY.get().title||"Ofertas de la semana";
     host.replaceChildren();
     for(const p of list){const w=weeklyOffer(p);const card=document.createElement('article');card.className='weekly-card';
-      if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.loading='lazy';card.append(img);}
+      const media=document.createElement('div');media.className='weekly-card-media';
+      if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.loading='lazy';media.append(img);}else{const placeholder=document.createElement('span');placeholder.textContent='JIMPORT';media.append(placeholder);}card.append(media);
       const title=document.createElement('h3');title.textContent=p.name;card.append(title);
       const prices=document.createElement('p');prices.innerHTML=`<span class="weekly-tag">OFERTA SEMANAL</span>${weeklyMarkup(w)}`;card.append(prices);
       const b=document.createElement('button');b.className='button';b.textContent='Ver oferta';b.onclick=()=>openProductInfo(p);card.append(b);host.append(card);

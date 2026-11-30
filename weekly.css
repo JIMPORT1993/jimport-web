@@ -1,2 +1,27 @@
 #ofertas-semana[hidden]{display:none!important}.weekly-section,.weekly-tracking{margin:24px auto;padding:clamp(18px,4vw,40px);border:1px solid #7183a344;border-radius:22px}.weekly-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}.weekly-card{border:1px solid #7183a344;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}.weekly-card img{width:100%;height:155px;object-fit:contain}.weekly-card h3{font-size:1rem;margin:0}.weekly-card p{margin:auto 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.weekly-card strong{font-size:1.25rem}.weekly-card del{opacity:.7}.weekly-admin-row{display:grid;grid-template-columns:25px minmax(0,1fr) minmax(90px,125px);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #7183a344}.weekly-admin-row input[type=checkbox]{width:auto}.weekly-admin-row input[type=number]{width:100%;min-width:0}.weekly-admin-row span{overflow-wrap:anywhere}#weeklyAdmin summary{cursor:pointer;padding:15px;font-weight:700}#weeklyAdmin .panel{margin:0}
 .weekly-section{background:linear-gradient(125deg,#101827,#242044);color:#fff;border:1px solid #8c78dc;box-shadow:0 12px 35px #14132b35}.weekly-section h2{color:#fff;font-size:clamp(1.8rem,4vw,3rem)}.weekly-countdown{font-variant-numeric:tabular-nums;color:#ffe09a;font-weight:800}.weekly-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,25%);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 16px}.weekly-card{background:#fff;color:#171a2c;scroll-snap-align:start;box-shadow:0 8px 18px #0002;transition:transform .2s}.weekly-card:hover{transform:translateY(-4px)}.weekly-card strong{color:#08744f;font-size:1.8rem}.weekly-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#9b4900;background:#ffedc9;padding:4px 8px;border-radius:8px}.weekly-admin-row{grid-template-columns:25px 1fr}.weekly-fields{grid-column:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.weekly-fields label{font-size:.8rem}.weekly-fields small{grid-column:1/-1;color:inherit}.weekly-fields input{max-width:100%}@media(max-width:600px){.weekly-grid{grid-auto-columns:75%}.weekly-fields{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.weekly-card{transition:none}}
+
+/* Selector visual de productos semanales en el administrador */
+#weeklyAdminProducts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px;padding:8px 2px}
+.weekly-admin-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:14px;border:1px solid #7183a355;border-radius:16px;background:var(--surface,#fff);color:var(--text,#171a2c);min-width:0}
+.weekly-admin-select{width:100%;display:flex;justify-content:flex-start}
+.weekly-admin-select label{display:flex;align-items:center;gap:7px;font-weight:700;font-size:.85rem}
+.weekly-admin-select input{width:auto!important}
+.weekly-admin-media{height:150px;width:100%;display:flex;align-items:center;justify-content:center;background:#f7f8fb;border-radius:12px;overflow:hidden}
+.weekly-admin-media img{width:100%;height:100%;object-fit:contain;display:block}
+.weekly-admin-media span{color:#73798a;font-size:.8rem}
+.weekly-admin-name{font-size:1rem;line-height:1.3}
+.weekly-admin-meta{min-height:1em;opacity:.7}
+.weekly-fields{width:100%;display:grid;grid-template-columns:1fr;gap:10px;text-align:left}
+.weekly-mode-group{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px;border:1px solid #7183a344;border-radius:11px}
+.weekly-mode-group>strong,.weekly-mode-group>.weekly-preview{grid-column:1/-1}
+.weekly-mode-group label{display:flex;flex-direction:column;gap:4px;font-size:.76rem}
+.weekly-mode-group input{width:100%;min-width:0}
+.weekly-mode-group .weekly-preview{font-size:.78rem;color:#08744f;font-weight:700}
+.weekly-grid{justify-content:center}
+.weekly-card{align-items:center;text-align:center}
+.weekly-card img{height:175px;max-width:100%;object-fit:contain;align-self:center}
+.weekly-card h3{text-align:center}
+.weekly-card p{justify-content:center;width:100%}
+.weekly-card>.button{align-self:center}
+@media(max-width:520px){.weekly-mode-group{grid-template-columns:1fr}}

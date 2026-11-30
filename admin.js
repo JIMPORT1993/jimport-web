@@ -86,16 +86,22 @@
   function drawWeeklyAdmin(){
     const host=$('weeklyAdminProducts');host.replaceChildren();const q=$('weeklySearch').value.toLowerCase();
     for(const p of rows.filter(p=>p.active!==false&&[p.name,p.brand,p.model].join(' ').toLowerCase().includes(q))){
-      const id=String(p.id),line=document.createElement('div');line.className='weekly-admin-row';
-      const check=document.createElement('input');check.type='checkbox';check.checked=Object.hasOwn(weeklyDraft,id);
-      const name=document.createElement('strong');name.textContent=p.name;line.append(check,name);
-      const fields=document.createElement('div');fields.className='weekly-fields';line.append(fields);
+      const id=String(p.id),line=document.createElement('article');line.className='weekly-admin-card';
+      const select=document.createElement('div');select.className='weekly-admin-select';
+      const check=document.createElement('input');check.type='checkbox';check.checked=Object.hasOwn(weeklyDraft,id);check.setAttribute('aria-label','Incluir '+p.name+' en ofertas semanales');
+      const choose=document.createElement('label');choose.append(check,document.createTextNode(' Incluir en oferta semanal'));select.append(choose);
+      const media=document.createElement('div');media.className='weekly-admin-media';
+      if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.loading='lazy';media.append(img);}else{const empty=document.createElement('span');empty.textContent='Sin imagen';media.append(empty);}
+      const name=document.createElement('strong');name.className='weekly-admin-name';name.textContent=p.name;
+      const meta=document.createElement('small');meta.className='weekly-admin-meta';meta.textContent=[p.brand,p.model].filter(Boolean).join(' · ');
+      const fields=document.createElement('div');fields.className='weekly-fields';
+      line.append(select,media,name,meta,fields);
       const item=weeklyDraft[id]&&typeof weeklyDraft[id]==='object'?weeklyDraft[id]:{prices:{},references:{}};
       item.prices??={};item.references??={};if(check.checked)weeklyDraft[id]=item;
       const input=(label,value,placeholder,change)=>{const l=document.createElement('label');l.textContent=label;const e=document.createElement('input');e.type='number';e.min='0';e.step='1';e.placeholder=placeholder;e.value=value??'';e.disabled=!check.checked;e.oninput=()=>{change(e.value===''?null:Number(e.value));preview();};l.append(e);fields.append(l);return e;};
       const rate=input('Incremento individual %',item.percent,'General',v=>item.percent=v);rate.max='99';
       const previews=[];
-      for(const [m,label] of weeklyModes){const base=weeklyBase(p,m);input(label+' · precio semanal',item.prices[m],String(Math.ceil(base)),v=>item.prices[m]=v);input(label+' · referencia real (opcional)',item.references[m],'Sin precio tachado',v=>item.references[m]=v);const out=document.createElement('small');fields.append(out);previews.push([m,label,base,out]);}
+      for(const [m,label] of weeklyModes){const group=document.createElement('div');group.className='weekly-mode-group';const heading=document.createElement('strong');heading.textContent='Precio '+label;group.append(heading);fields.append(group);const base=weeklyBase(p,m);const priceInput=input(label+' · precio semanal',item.prices[m],String(Math.ceil(base)),v=>item.prices[m]=v);group.append(priceInput.parentElement);const refInput=input(label+' · referencia real (opcional)',item.references[m],'No mostrar tachado',v=>item.references[m]=v);group.append(refInput.parentElement);const out=document.createElement('small');out.className='weekly-preview';group.append(out);previews.push([m,label,base,out]);}
       function preview(){for(const [m,label,base,out] of previews){const v=window.JIMPORT_WEEKLY.calculate(base,item,Number($('weeklyPercent').value),m);out.textContent=v?`${label}: $${v.sale} · referencia calculada $${v.target}`:'Revisa el precio';}}
       check.onchange=()=>{if(check.checked)weeklyDraft[id]=item;else delete weeklyDraft[id];drawWeeklyAdmin();};preview();host.append(line);
     }
