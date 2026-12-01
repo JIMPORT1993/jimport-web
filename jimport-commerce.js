@@ -1,24 +1,25 @@
 (()=>{'use strict';
 const cfg=window.JIMPORT_CONFIG||{},db=window.supabase?.createClient?.(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let products=[],combos=[],cart=[],compare=[],displayPriceMode="retail",blackFridayEnabled=false,blackFridayPercent=6,blackFridayCampaign="black_friday";
-const campaignLabel=()=>blackFridayCampaign==="cyber_monday"?"CYBER MONDAY":"BLACK FRIDAY";
-const displayPrice=p=>displayPriceMode==="wholesale"?Number(p?.wholesale_price??p?.price??0):displayPriceMode==="live"?Math.floor((Number(p?.price||0)+Number(p?.wholesale_price??p?.price??0))/2):Number(p?.price||0);
-const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>Math.ceil(bfPrice(p)*(1+blackFridayPercent/100)-1e-9),bfDiscount=()=>blackFridayPercent;
+const campaignLabel=()=>JCampaign.label(blackFridayCampaign);
+const basePrice=p=>displayPriceMode==="wholesale"?Number(p?.wholesale_price??p?.price??0):displayPriceMode==="live"?Math.floor((Number(p?.price||0)+Number(p?.wholesale_price??p?.price??0))/2):Number(p?.price||0);
+const displayPrice=p=>blackFridayEnabled?Math.round(basePrice(p)*(1-blackFridayPercent/100)*100)/100:basePrice(p);
+const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>basePrice(p),bfDiscount=()=>blackFridayPercent;
 const bfProductDiscount=p=>blackFridayEnabled&&bfPrice(p)>0?blackFridayPercent:0;
-const bfComboDiscount=c=>blackFridayEnabled&&Number(c.combo_price||0)>0?blackFridayPercent:0;
+const bfComboDiscount=c=>0;
 const bfComboRegular=c=>Math.ceil(Number(c.combo_price||0)*(1+blackFridayPercent/100)-1e-9);
 const photo=p=>p?.image_url?'\n📷 '+p.image_url:'';
 const wa=msg=>'https://wa.me/'+String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
 function comboWhatsappHref(c, ps=[]){return wa('Hola JIMPORT, quiero consultar el Súper Combo '+c.name+'\n💵 Precio del combo: '+money(c.combo_price)+'\n'+ps.map(p=>p.name+photo(p)).join('\n'));}
 function visible(p){return p.active!==false;}
-async function start(){if(!db)return;const [a,b,c]=await Promise.all([db.from('products').select('*').limit(3000),db.from('jimport_super_combos').select('*').eq('active',true).order('created_at',{ascending:false}),db.from('jimport_store_settings').select('display_price_mode,black_friday_enabled,black_friday_percent,black_friday_campaign').eq('id','main').maybeSingle()]);if(!c.error){displayPriceMode=c.data?.display_price_mode||'retail';blackFridayEnabled=c.data?.black_friday_enabled===true;blackFridayPercent=Number(c.data?.black_friday_percent??6);blackFridayCampaign=c.data?.black_friday_campaign||"black_friday";document.body.classList.toggle('black-friday-active',blackFridayEnabled);}if(!a.error)products=(a.data||[]).filter(visible);if(!b.error)combos=b.data||[];else $('jxCombos').textContent='Los Súper Combos estarán disponibles próximamente. Activa su tabla en Supabase.';drawCombos();drawCompare();enhanceCards();new MutationObserver(()=>enhanceCards()).observe($('productGrid'),{childList:true,subtree:false});}
+async function start(){if(!db)return;const [a,b,c]=await Promise.all([db.from('products').select('*').limit(3000),db.from('jimport_super_combos').select('*').eq('active',true).order('created_at',{ascending:false}),db.from('jimport_store_settings').select('*').eq('id','main').maybeSingle()]);if(!c.error){displayPriceMode=c.data?.display_price_mode||'retail';blackFridayEnabled=JCampaign.active(c.data);blackFridayPercent=Math.max(0,Math.min(90,Number(c.data?.black_friday_percent??6)));blackFridayCampaign=c.data?.black_friday_campaign||"black_friday";document.body.classList.toggle('black-friday-active',blackFridayEnabled);}if(!a.error)products=(a.data||[]).filter(visible);if(!b.error)combos=b.data||[];else $('jxCombos').textContent='Los Súper Combos estarán disponibles próximamente. Activa su tabla en Supabase.';drawCombos();drawCompare();enhanceCards();new MutationObserver(()=>enhanceCards()).observe($('productGrid'),{childList:true,subtree:false});}
 async function refreshPriceSettings(){
  if(!db)throw new Error('Sin conexión');
- const {data,error}=await db.from('jimport_store_settings').select('display_price_mode,black_friday_enabled,black_friday_percent,black_friday_campaign').eq('id','main').maybeSingle();
+ const {data,error}=await db.from('jimport_store_settings').select('*').eq('id','main').maybeSingle();
  if(error||!data)throw new Error(error?.message||'Configuración no disponible');
  displayPriceMode=['retail','wholesale','live'].includes(data.display_price_mode)?data.display_price_mode:'retail';
- blackFridayEnabled=data.black_friday_enabled===true;
- blackFridayPercent=Number(data.black_friday_percent??6);blackFridayCampaign=data.black_friday_campaign||"black_friday";
+ blackFridayEnabled=JCampaign.active(data);
+ blackFridayPercent=Math.max(0,Math.min(90,Number(data.black_friday_percent??6)));blackFridayCampaign=data.black_friday_campaign||"black_friday";
 }
 const modeLabel=()=>displayPriceMode==='wholesale'?'PRECIO POR MAYOR':displayPriceMode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
 function get(id){return products.find(p=>String(p.id)===String(id));}
