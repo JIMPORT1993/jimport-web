@@ -21,14 +21,13 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayReference = p => JCampaign.reference(basePrice(p),blackFridayPercent);
   const blackFridayRegularPrice = p => JCampaign.verified(p,basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => JCampaign.saving(basePrice(p),blackFridayRegularPrice(p));
-  const campaignReferenceMarkup = p => blackFridayEnabled && blackFridayPercent>0 && blackFridayReference(p)>basePrice(p) ? `<small class="jc-reference">Referencia calculada: ${money(blackFridayReference(p))} (+${blackFridayPercent}% sobre precio especial; no es precio anterior)</small>` : '';
+  const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">OFERTA ESPECIAL</span>` : "";
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
   const blackFridayProductPrice = p => {
-    if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
+    if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&JCampaign.saving(basePrice(p),JCampaign.verified(p,basePrice(p)))>0?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
     const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
     return d>0 ? `${blackFridayBadge(d)}<del class="bf-regular-price">${money(regular)}</del><strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
   };
@@ -115,10 +114,10 @@
     const imageMarkup = p.image_url && /^https?:\/\//i.test(p.image_url)
       ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`
       : `<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`;
-    const tagLabel = blackFridayEnabled && discount > 0 ? '🔥 '+campaignLabel() : '📦 CATÁLOGO';
+    const tagLabel = blackFridayEnabled ? '🔥 '+campaignLabel() : '📦 CATÁLOGO';
     const priceMarkup = blackFridayEnabled && discount > 0
       ? `<div class="catalog-card-price-row"><span class="jc-clock" data-jc-global></span><span class="catalog-card-discount">-${discount}% ${esc(campaignLabel())}</span><del class="teaser-old-price">${money(regular)}</del><strong class="teaser-price">${money(sale)}</strong></div>`
-      : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}${campaignReferenceMarkup(p)}</div>`;
+      : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&JCampaign.saving(basePrice(p),JCampaign.verified(p,basePrice(p)))>0?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}${campaignReferenceMarkup(p)}</div>`;
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
     const whatsappAttr = options.whatsAttr || 'data-product-wa';
@@ -312,23 +311,7 @@
   
   window.JIMPORT_OPEN_PRODUCT_INFO=openProductInfo;
 
-function smartResults(){
- const form=document.getElementById('jsaForm'), target=document.getElementById('jsaResults'), hint=document.getElementById('jsaHint');
- if(!form || !form.dataset.searched || !window.JIMPORT_SMART_RANK)return;
- const device=document.getElementById('jsaDevice').value, model=document.getElementById('jsaModel').value.trim(), type=document.getElementById('jsaType').value, budget=Number(document.getElementById('jsaBudget').value);
- if(!Number.isFinite(budget)||budget<=0){target.innerHTML='';hint.textContent='Ingresa un presupuesto válido.';return;}
- const ranked=products.filter(p=>!p.demo&&displayPrice(p)>0&&displayPrice(p)<=budget).map(p=>({p,r:window.JIMPORT_SMART_RANK(p,type,device,model)})).filter(x=>x.r).sort((a,b)=>b.r.score-a.r.score||displayPrice(a.p)-displayPrice(b.p)).slice(0,3);
- hint.textContent=ranked.length?'Opciones dentro de tu presupuesto. Confirma compatibilidad y stock antes de comprar. '+(device==='samsung'&&type==='charger'?'Para carga de 45 W, verifica modelo, PPS y cable de 5 A.':''):'No encontramos opciones dentro de tu presupuesto. Cambia los filtros o consulta por WhatsApp.';
- target.innerHTML=ranked.map(({p,r})=>`<article class="jsa-result">${p.image_url&&/^https?:\/\//i.test(p.image_url)?`<img loading="lazy" src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<div><strong>${esc(p.name)}</strong><div class="jsa-price">${blackFridayProductPrice(p)}</div><small>${esc(r.notes)} · ${esc(p.stock||'Consultar stock')}</small><div class="jsa-actions"><button type="button" data-jsa-id="${esc(p.id)}">Ver detalles</button><a target="_blank" rel="noopener noreferrer" href="${esc(wa('Hola JIMPORT, quisiera confirmar compatibilidad con '+device+' '+model+' del producto '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p)))}">WhatsApp</a></div></div></article>`).join('');
- if(!ranked.length)target.innerHTML=`<a target="_blank" rel="noopener noreferrer" href="${esc(wa('Hola JIMPORT, busco '+type+' para '+device+' '+model+' con presupuesto de $'+budget))}">Solicitar asesoría por WhatsApp</a>`;
- target.querySelectorAll('[data-jsa-id]').forEach(b=>b.addEventListener('click',()=>{const p=products.find(p=>String(p.id)===b.dataset.jsaId);if(p)openProductInfo(p);}));
- }
- const smartForm=document.getElementById('jsaForm');
- if(smartForm){smartForm.addEventListener('submit',e=>{e.preventDefault();smartForm.dataset.searched='1';smartResults();});document.getElementById('jsaToggle').addEventListener('click',e=>{const body=document.getElementById('jsaBody');body.hidden=!body.hidden;e.currentTarget.setAttribute('aria-expanded',String(!body.hidden));e.currentTarget.textContent=body.hidden?'Buscar mi accesorio →':'Cerrar asistente';});}
- const smartNav=document.getElementById('jsaNav');
- if(smartNav&&smartForm){smartNav.addEventListener('click',()=>{const body=document.getElementById('jsaBody');if(body.hidden)document.getElementById('jsaToggle').click();});}
  function render() {
-    smartResults();
     const q=norm(search.value), currentBrand=brandFilter.value, currentCategory=categoryFilter?.value||"";
     const brands=[...new Map(products.map(p=>String(p.brand||"").trim()).filter(Boolean).map(b=>[norm(b),b.toLocaleUpperCase("es")])).values()].sort((a,b)=>a.localeCompare(b,"es"));
     brandFilter.innerHTML='<option value="">Todas las marcas</option>'+brands.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join("");
@@ -718,7 +701,7 @@ function renderHero(){
         if(!Number.isFinite(basePrice)||basePrice<=0)return '';
         const discount=Math.max(1,Math.min(90,Number(offer.discount_percent)||15));
         // Igual que Black Friday: el precio seleccionado del catálogo es el precio especial;
-        // el precio anterior se reconstruye sumando el porcentaje y redondeando hacia arriba.
+        // el precio anterior procede exclusivamente del campo old_price registrado.
         const previousPrice=JCampaign.verified(product,basePrice,discount);
         const actualDiscount=JCampaign.saving(basePrice,previousPrice);
         const image=product.image_url

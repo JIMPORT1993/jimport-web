@@ -257,7 +257,7 @@
     finally{button.disabled=false;}
   });
   $('filterLowStock').addEventListener('click',()=>{onlyLowStock=!onlyLowStock;$('filterLowStock').textContent=onlyLowStock?'Mostrar todos los productos':'🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed',String(onlyLowStock));draw();});
-  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";$("pGalleryImages").value=(Array.isArray(p?.gallery_images)?p.gallery_images:[]).join("\n");$("pDescription").value=p?.description||"";updateCategoryChoices();form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}
+  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pOldPrice").value=p?.old_price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";$("pGalleryImages").value=(Array.isArray(p?.gallery_images)?p.gallery_images:[]).join("\n");$("pDescription").value=p?.description||"";updateCategoryChoices();form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}
   let autosaving=false;
   const autoStatus=$('autosaveStatus');
   const diagnosticPanel=$('saveDiagnostic');
@@ -321,7 +321,13 @@
       if(submitButton){submitButton.disabled=false;submitButton.textContent='Guardar producto';}
       return;
     }
-    if(!id)item.old_price=null;
+    const oldInput=$("pOldPrice").value.trim();
+    item.old_price=oldInput===""?null:Number(oldInput);
+    if(item.old_price!==null&&(!Number.isFinite(item.old_price)||item.old_price<=publicPrice)){
+      note('El precio anterior real debe ser superior al precio público actual, o quedar vacío.');
+      autoStatus.textContent='Revisa el precio anterior.';autosaving=false;
+      if(submitButton){submitButton.disabled=false;submitButton.textContent='Guardar producto';}return;
+    }
     const operation=id?'UPDATE':'INSERT';
     const save=payload=>id
       ?client.from("products").update(payload).eq("id",id).select("id,name,price,wholesale_price,stock,category,active").maybeSingle()
@@ -757,7 +763,7 @@ function draw(){
  $('weeklyProductPicker').innerHTML=list.map(p=>{const id=String(p.id),on=selected.has(id),v=price(p),unavailable=v===null;return `<label class="weekly-pick-card ${on?'is-picked':''} ${unavailable?'is-unavailable':''}"><input type="checkbox" data-weekly-id="${esc(id)}" ${on?'checked':''} ${unavailable&&!on?'disabled':''}><span class="weekly-pick-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<b>J</b>'}</span><span class="weekly-pick-copy"><small>${esc(p.brand||'JIMPORT')} · ${esc(p.model||'')}</small><strong>${esc(p.name)}</strong><span>${unavailable?`<em>No tiene precio ${modeLabel().toLowerCase()} configurado</em>`:`${money(v)} <i>precio ${modeLabel().toLowerCase()}</i>`}</span></span><span class="weekly-checkmark">${on?'✓':unavailable?'—':'+'}</span></label>`}).join('')||'<p>No se encontraron productos con esa búsqueda.</p>';
  $('weeklyProductPicker').querySelectorAll('[data-weekly-id]').forEach(ch=>ch.addEventListener('change',()=>{ch.checked?selected.add(ch.dataset.weeklyId):selected.delete(ch.dataset.weeklyId);draw();drawSelectedPrices();}));preview();
 }
-function preview(){const pct=Math.max(1,Math.min(90,Number($('weeklyPercent').value)||15)),p=products.find(x=>selected.has(String(x.id))),v=p?(customPrices.has(String(p.id))?Number(customPrices.get(String(p.id))):price(p)):null;$('weeklyPreview').innerHTML=p&&v!==null?`<strong>VISTA PREVIA · ${esc(p.name)}</strong><div><del>${money(Math.ceil(v*(1+pct/100)-1e-9))}</del><b>${money(v)}</b><span>-${pct}% · precio especial ${modeLabel()}</span></div>`:`<strong>Vista previa del precio</strong><span>${p?'Este producto no tiene configurado el precio '+modeLabel()+'.':'Selecciona productos para ver el cálculo.'}</span>`;}
+function preview(){const pct=Math.max(1,Math.min(90,Number($('weeklyPercent').value)||15)),p=products.find(x=>selected.has(String(x.id))),v=p?(customPrices.has(String(p.id))?Number(customPrices.get(String(p.id))):price(p)):null;$('weeklyPreview').innerHTML=p&&v!==null?`<strong>VISTA PREVIA · ${esc(p.name)}</strong><div>${JCampaign.saving(v,JCampaign.verified(p,v,pct))>0?`<del>${money(JCampaign.verified(p,v,pct))}</del><span>-${JCampaign.saving(v,JCampaign.verified(p,v,pct))}%</span>`:`<span>OFERTA ESPECIAL</span>`}<b>${money(v)}</b><span>Precio especial ${modeLabel()}</span></div>`:`<strong>Vista previa del precio</strong><span>${p?'Este producto no tiene configurado el precio '+modeLabel()+'.':'Selecciona productos para ver el cálculo.'}</span>`;}
 function drawSelectedPrices(){
  const host=$('weeklySelectedPrices');if(!host)return;
  const ids=[...selected];
@@ -775,7 +781,7 @@ function drawSelectedPrices(){
   const id=btn.dataset.weeklyRemove;selected.delete(id);customPrices.delete(id);draw();drawSelectedPrices();drawCurrent();
  }));
 }
-function drawCurrent(){const active=offers.filter(o=>o.active);$('weeklyCurrent').innerHTML='<h3>Ofertas guardadas</h3>'+(offers.length?offers.map(o=>{const p=products.find(x=>String(x.id)===String(o.product_id));const m=o.price_mode||mode;const base=p?price({...p,price:p.price,wholesale_price:p.wholesale_price}):null;const special=o.custom_price??base;return `<div class="weekly-current-row"><span>${p?.image_url?`<img src="${esc(p.image_url)}" alt="">`:'✦'}</span><strong>${esc(p?.name||'Producto eliminado')}</strong><b>-${o.discount_percent}%</b><small>${m==='live'?'LIVE':m==='wholesale'?'Al por mayor':'Público'} · ${o.active?'Activa':'Pausada'} · ${special===null?'Sin precio':money(special)}</small><button type="button" class="button button-outline" data-weekly-delete-saved="${esc(o.id)}">Eliminar</button></div>`}).join(''):'<p>Aún no hay ofertas guardadas.</p>')+'<p>'+active.length+' oferta(s) activas</p>';
+function drawCurrent(){const active=offers.filter(o=>o.active);$('weeklyCurrent').innerHTML='<h3>Ofertas guardadas</h3>'+(offers.length?offers.map(o=>{const p=products.find(x=>String(x.id)===String(o.product_id));const m=o.price_mode||mode;const base=p?price({...p,price:p.price,wholesale_price:p.wholesale_price}):null;const special=o.custom_price??base;return `<div class="weekly-current-row"><span>${p?.image_url?`<img src="${esc(p.image_url)}" alt="">`:'✦'}</span><strong>${esc(p?.name||'Producto eliminado')}</strong><b>${p&&special>0?JCampaign.saving(special,JCampaign.verified(p,special,o.discount_percent)):0}% de ahorro real</b><small>${m==='live'?'LIVE':m==='wholesale'?'Al por mayor':'Público'} · ${o.active?'Activa':'Pausada'} · ${special===null?'Sin precio':money(special)}</small><button type="button" class="button button-outline" data-weekly-delete-saved="${esc(o.id)}">Eliminar</button></div>`}).join(''):'<p>Aún no hay ofertas guardadas.</p>')+'<p>'+active.length+' oferta(s) activas</p>';
  $('weeklyCurrent').querySelectorAll('[data-weekly-delete-saved]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('¿Eliminar este producto de Ofertas de la Semana?'))return;const {error}=await db.from('jimport_weekly_offers').delete().eq('id',btn.dataset.weeklyDeleteSaved);if(error){say('No se pudo eliminar: '+error.message);return;}say('Producto eliminado de las ofertas.');await load();}));
 }
 $('weeklyPriceMode').addEventListener('change',()=>{mode=$('weeklyPriceMode').value;draw();});
