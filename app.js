@@ -25,10 +25,15 @@
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
   const promoPriceLabel = (p, sale, reference) => {
-    return `<small>Ref. calculada ${money(reference)}</small>`;
+    const previous = Number(p?.old_price);
+    return Number.isFinite(previous) && previous > sale
+      ? `<del class="teaser-old-price">${money(previous)}</del>`
+      : `<small>Ref. ${money(reference)}</small>`;
   };
   const promoPercentLabel = (p, sale, target) => {
-    return `Meta ${target}%`;
+    const previous = Number(p?.old_price);
+    const saving = previous > sale && sale > 0 ? (1-sale/previous)*100 : 0;
+    return saving + 1e-9 >= target ? `-${target}%` : `Meta ${target}%`;
   };
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = (discount,p,sale) => discount>0 ? `<span class="bf-discount-badge">${promoPercentLabel(p,sale,discount)}</span>` : '';
@@ -677,10 +682,15 @@ function renderHero(){
   };
   // Helpers locales: el carrusel semanal tiene un ámbito independiente.
   const promoPriceLabel = (p, sale, reference) => {
-    return `<small>Ref. calculada ${money(reference)}</small>`;
+    const previous = Number(p?.old_price);
+    return Number.isFinite(previous) && previous > sale
+      ? `<del class="teaser-old-price">${money(previous)}</del>`
+      : `<small>Ref. ${money(reference)}</small>`;
   };
   const promoPercentLabel = (p, sale, target) => {
-    return `Meta ${target}%`;
+    const previous = Number(p?.old_price);
+    const saving = previous > sale && sale > 0 ? (1-sale/previous)*100 : 0;
+    return saving + 1e-9 >= target ? `-${target}%` : `Meta ${target}%`;
   };
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
