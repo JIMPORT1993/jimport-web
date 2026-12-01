@@ -1012,3 +1012,23 @@ body.cyber-monday-active .jp-hero-blackfriday .jp-bf-stat{
 body.cyber-monday-active .jp-hero-blackfriday .jp-brand-pill{
  background:rgba(8,20,45,.65)!important;
  border-color:rgba(0,229,255,.30)!important}
+
+/* JIMPORT · Rastreo Servientrega */
+.tracking-section{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(210px,.7fr);align-items:center;gap:clamp(24px,5vw,70px);padding:clamp(30px,5vw,64px)!important;background:radial-gradient(circle at 90% 20%,rgba(0,213,117,.12),transparent 32%),linear-gradient(120deg,#07172a,#102a45 58%,#101c31)!important;border:1px solid rgba(93,177,220,.24)}
+.tracking-copy{max-width:720px}
+.tracking-copy h2{margin:7px 0 12px;color:#fff}
+.tracking-copy>p:not(.eyebrow){max-width:650px;color:#c4d2e2;line-height:1.65}
+.tracking-form{margin-top:24px;max-width:720px}
+.tracking-form>label{display:block;color:#e8f1fb;font-weight:750;margin-bottom:9px}
+.tracking-input-row{display:flex;gap:10px;align-items:stretch}
+.tracking-input-row input{flex:1;min-width:0;min-height:54px;padding:0 17px;border:1px solid #516780;border-radius:12px;background:#f8fbff;color:#102033;font-size:16px;font-weight:650;outline:none}
+.tracking-input-row input:focus{border-color:#53c7e8;box-shadow:0 0 0 3px rgba(83,199,232,.18)}
+.tracking-submit{min-height:54px;border:0!important;border-radius:12px!important;background:linear-gradient(115deg,#05a95d,#00d36b)!important;color:#fff!important;box-shadow:0 8px 25px rgba(0,211,107,.22);white-space:nowrap}
+.tracking-help{display:block;margin-top:10px;color:#aebed0;line-height:1.55}
+.tracking-feedback{min-height:20px;margin:8px 0 0;color:#91e8bc;font-size:13px}
+.tracking-mark{justify-self:center;width:min(100%,250px);aspect-ratio:1/1;border:1px solid rgba(0,214,116,.35);border-radius:28px;background:linear-gradient(145deg,rgba(0,214,116,.12),rgba(255,255,255,.035));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 0 55px rgba(0,214,116,.08),inset 0 0 35px rgba(0,214,116,.04);color:#fff;text-align:center}
+.tracking-mark-icon{font-size:48px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.25))}
+.tracking-mark strong{font-size:23px;letter-spacing:.16em;color:#76f2b0}
+.tracking-mark>span:not(.tracking-mark-icon){font-weight:750}
+.tracking-mark small{color:#aebed0}
+@media(max-width:720px){.tracking-section{grid-template-columns:1fr!important}.tracking-mark{width:150px;aspect-ratio:1/1;justify-self:start}.tracking-mark-icon{font-size:32px}.tracking-mark strong{font-size:18px}.tracking-input-row{flex-direction:column}.tracking-submit{width:100%}}

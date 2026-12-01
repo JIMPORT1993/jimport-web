@@ -771,3 +771,44 @@ function renderHero(){
   window.addEventListener('focus',loadWeeklyOffers);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWeeklyOffers();});
 })();
+
+/* JIMPORT · Rastreo oficial Servientrega Ecuador */
+(()=>{
+  const init=()=>{
+    const form=document.getElementById('servientregaTrackingForm');
+    if(!form||form.dataset.ready==='1')return;
+    form.dataset.ready='1';
+    const input=document.getElementById('servientregaGuide');
+    const feedback=document.getElementById('trackingFeedback');
+    const officialUrl='https://www.servientrega.com.ec/Tracking';
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const guide=(input.value||'').trim().replace(/[\s-]+/g,'');
+      if(!/^\d{6,20}$/.test(guide)){
+        feedback.textContent='Ingresa un número de guía válido (entre 6 y 20 dígitos).';
+        input.focus();
+        return;
+      }
+      const tab=window.open(officialUrl,'_blank','noopener,noreferrer');
+      if(!tab){
+        feedback.textContent='Tu navegador bloqueó la nueva pestaña. Permite ventanas emergentes para continuar.';
+        return;
+      }
+      let copied=false;
+      try{
+        if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(guide);
+          copied=true;
+        }
+      }catch(_){}
+      if(!copied){
+        try{input.focus();input.select();copied=document.execCommand('copy');}catch(_){}
+      }
+      feedback.textContent=copied
+        ?'Tu guía está copiada. En Servientrega, pégala en el campo “Rastree su envío” y consulta el estado.'
+        :'Se abrió Servientrega. Copia tu número de guía y pégalo en el campo “Rastree su envío”.';
+    });
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
