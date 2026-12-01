@@ -24,17 +24,8 @@
   const blackFridayRegularPrice = p => JCampaign.targetReference(basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
-  const promoPriceLabel = (p, sale, reference) => {
-    const previous = Number(p?.old_price);
-    return Number.isFinite(previous) && previous > sale
-      ? `<del class="teaser-old-price">${money(previous)}</del>`
-      : `<small>Ref. ${money(reference)}</small>`;
-  };
-  const promoPercentLabel = (p, sale, target) => {
-    const previous = Number(p?.old_price);
-    const saving = previous > sale && sale > 0 ? (1-sale/previous)*100 : 0;
-    return saving + 1e-9 >= target ? `-${target}%` : `Meta ${target}%`;
-  };
+  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">Ref. calculada: ${money(reference)}</small>`;
+  const promoPercentLabel = (p, sale, target) => `Ref. +${target}%`;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = (discount,p,sale) => discount>0 ? `<span class="bf-discount-badge">${promoPercentLabel(p,sale,discount)}</span>` : '';
   const blackFridayProductPrice = p => {
@@ -43,10 +34,10 @@
     return d>0 ? `${blackFridayBadge(d,p,sale)}${promoPriceLabel(p,sale,regular)}<strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
   };
   const blackFridayComboSale = c => Number(c.combo_price||0);
-  const blackFridayComboRegular = c => Math.round(blackFridayComboSale(c)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
+  const blackFridayComboRegular = c => JCampaign.reference(blackFridayComboSale(c),blackFridayPercent);
   const blackFridayComboDiscount = c => 0;
   const blackFridayPromoSale = p => Number(p.sale_price||0);
-  const blackFridayPromoRegular = p => Math.round(blackFridayPromoSale(p)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
+  const blackFridayPromoRegular = p => JCampaign.reference(blackFridayPromoSale(p),blackFridayPercent);
   const blackFridayPromoDiscount = p => 0;
   const knownBrands=[]; // Las marcas se obtienen de los productos reales, no de una lista fija.
   const demo = [
@@ -681,17 +672,8 @@ function renderHero(){
     return Number.isFinite(value)&&value>0?value:null;
   };
   // Helpers locales: el carrusel semanal tiene un ámbito independiente.
-  const promoPriceLabel = (p, sale, reference) => {
-    const previous = Number(p?.old_price);
-    return Number.isFinite(previous) && previous > sale
-      ? `<span class="weekly-before">Antes <del>${money(previous)}</del></span>`
-      : `<small>Ref. ${money(reference)}</small>`;
-  };
-  const promoPercentLabel = (p, sale, target) => {
-    const previous = Number(p?.old_price);
-    const saving = previous > sale && sale > 0 ? (1-sale/previous)*100 : 0;
-    return saving + 1e-9 >= target ? `-${target}%` : `Meta ${target}%`;
-  };
+  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">Ref. calculada: ${money(reference)}</small>`;
+  const promoPercentLabel = (p, sale, target) => `Ref. +${target}%`;
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
   const timer=document.getElementById('weeklyMainClock');
