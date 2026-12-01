@@ -684,7 +684,7 @@ function renderHero(){
   const promoPriceLabel = (p, sale, reference) => {
     const previous = Number(p?.old_price);
     return Number.isFinite(previous) && previous > sale
-      ? `<del class="teaser-old-price">${money(previous)}</del>`
+      ? `<span class="weekly-before">Antes <del>${money(previous)}</del></span>`
       : `<small>Ref. ${money(reference)}</small>`;
   };
   const promoPercentLabel = (p, sale, target) => {
@@ -694,6 +694,24 @@ function renderHero(){
   };
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
+  const timer=document.getElementById('weeklyMainClock');
+  let weeklyEnd=0;
+  function tickWeekly(){
+    if(!timer)return;
+    timer.hidden=!weeklyEnd||section.hidden;
+    if(timer.hidden)return;
+    const n=Math.max(0,Math.ceil((weeklyEnd-Date.now())/1000));
+    const parts=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60];
+    timer.dataset.urgency=n<=3600?'final':n<=86400?'soon':'normal';
+    const heading=timer.querySelector('.weekly-clock-heading');
+    if(heading)heading.textContent=n<=3600?'¡ÚLTIMA HORA!':n<=86400?'¡ÚLTIMAS 24 HORAS!':'APROVECHA ANTES DE QUE TERMINEN LAS OFERTAS';
+    timer.querySelectorAll('[data-weekly-part]').forEach(el=>{
+      const value=String(parts[Number(el.dataset.weeklyPart)]).padStart(2,'0');
+      if(el.textContent!==value){el.textContent=value;el.classList.remove('weekly-digit-change');void el.offsetWidth;el.classList.add('weekly-digit-change');}
+    });
+    if(!n){weeklyEnd=0;timer.hidden=true;loadWeeklyOffers();}
+  }
+  setInterval(tickWeekly,1000);
 
   async function loadWeeklyOffers(){
     if(loading){pending=true;return;}
@@ -710,7 +728,7 @@ function renderHero(){
 
       const now=Date.now();
       const fallbackMode=JCampaign.mode(settingsResult.data);
-      if(JCampaign.active(settingsResult.data)){section.hidden=true;return;}
+      if(JCampaign.active(settingsResult.data)){section.hidden=true;weeklyEnd=0;tickWeekly();return;}
       const products=(productsResult.data||[]).filter(p=>p.active!==false);
       const productById=new Map(products.map(p=>[String(p.id),p]));
       const activeOffers=(offersResult.data||[])
@@ -718,11 +736,13 @@ function renderHero(){
         .map(o=>({offer:o,product:productById.get(String(o.product_id))}))
         .filter(x=>x.product);
 
+      const visibleEnds=[];
       const cards=activeOffers.map(({offer,product},index)=>{
         const mode=['retail','wholesale','live'].includes(offer.price_mode)?offer.price_mode:fallbackMode;
         const catalogPrice=getPrice(product,mode);
         const basePrice=Number(offer.custom_price??catalogPrice);
         if(!Number.isFinite(basePrice)||basePrice<=0)return '';
+        if(offer.ends_at&&Number.isFinite(Date.parse(offer.ends_at)))visibleEnds.push(Date.parse(offer.ends_at));
         const discount=Math.max(1,Math.min(90,Number(offer.discount_percent)||15));
         // Igual que Black Friday: el precio seleccionado del catálogo es el precio especial;
         // referencia matemática, no precio histórico.
@@ -741,7 +761,7 @@ function renderHero(){
             <span class="weekly-card-ribbon">OFERTA SEMANAL</span>
             <span class="weekly-card-index">${String(index+1).padStart(2,'0')}</span>
           </div>
-          <div class="weekly-card-content">${offer.ends_at?`<small class="jc-clock" data-jc-end="${esc(offer.ends_at)}"></small>`:""}
+          <div class="weekly-card-content">
             <small>${esc(product.brand||'JIMPORT')}</small>
             <h3>${esc(product.name)}</h3>
             <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
@@ -751,7 +771,9 @@ function renderHero(){
         </article>`;
       }).filter(Boolean);
 
+      weeklyEnd=visibleEnds.length?Math.min(...visibleEnds):0;
       if(!cards.length){
+        tickWeekly();
         section.hidden=false;
         grid.innerHTML='<p class="weekly-loading">No hay ofertas semanales vigentes en este momento. <a href="#productos">Ver catálogo</a></p>';
         return;
@@ -770,6 +792,7 @@ function renderHero(){
         card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
       });
       section.hidden=false;
+      tickWeekly();
     }catch(error){
       console.error('JIMPORT: no se pudieron cargar Ofertas de la Semana',error);
       if(!grid.querySelector('.weekly-carousel-run')){section.hidden=false;grid.innerHTML='<p class="weekly-loading">No se pudieron cargar las ofertas. Se reintentará automáticamente.</p>';}
