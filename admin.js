@@ -601,7 +601,7 @@
 
   const saleMoney=value=>'$'+Number(value||0).toFixed(2);
   const saleBasePrice=p=>saleDisplayPriceMode==='wholesale'?Number(p?.wholesale_price??p?.price??0):saleDisplayPriceMode==='live'?Math.floor((Number(p?.price||0)+Number(p?.wholesale_price??p?.price??0))/2):Number(p?.price||0);
-  const saleUnitPrice=p=>JCampaign.active(campaignSettings)?Math.round(saleBasePrice(p)*(1-Math.max(0,Math.min(90,Number(campaignSettings.black_friday_percent||0)))/100)*100)/100:saleBasePrice(p);
+  const saleUnitPrice=p=>saleBasePrice(p);
   function saleAvailable(p){const inv=privateInventory[p?.id];if(!inv)return null;const q=Number(inv.quantity);return Number.isInteger(q)&&q>=0?q:null;}
   function populateSaleProducts(){
     const el=$('saleProductChoices');if(!el)return;

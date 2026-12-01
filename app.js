@@ -12,7 +12,7 @@
   let products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true, blackFridayCampaign = "black_friday";
   let campaignState={}; const campaignLabel=()=>campaignState.campaign_title||JCampaign.label(blackFridayCampaign);
   const basePrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
-  const displayPrice = p => blackFridayEnabled ? Math.round(basePrice(p)*(1-blackFridayPercent/100)*100)/100 : basePrice(p);
+  const displayPrice = p => basePrice(p);
   const displayPriceText = p => money(displayPrice(p));
   const retailPrice = p => Number(p?.price || 0);
   const livePrice = p => { const r=retailPrice(p), w=Number(p?.wholesale_price ?? p?.price ?? 0); return r>0 && w>0 ? Math.floor((r+w)/2) : (r||w||0); };
@@ -21,12 +21,13 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayRegularPrice = p => basePrice(p);
-  const blackFridayDiscount = p => basePrice(p) > 0 ? blackFridayPercent : 0;
+  const blackFridayReference = p => Math.round(basePrice(p)*(1+blackFridayPercent/100)*100)/100;
+  const blackFridayRegularPrice = p => { const ref=blackFridayReference(p); return [p.old_price,p.price].some(v=>v!=null && Math.round(Number(v)*100)===Math.round(ref*100)) ? ref : basePrice(p); };
+  const blackFridayDiscount = p => basePrice(p)>0 && blackFridayRegularPrice(p)>basePrice(p) ? Math.floor((1-basePrice(p)/blackFridayRegularPrice(p))*100+1e-9) : 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
   const blackFridayProductPrice = p => {
-    if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
+    if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
     const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
     return d>0 ? `${blackFridayBadge(d)}<del class="bf-regular-price">${money(regular)}</del><strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>`;
   };
@@ -116,7 +117,7 @@
     const tagLabel = blackFridayEnabled && discount > 0 ? '🔥 '+campaignLabel() : '📦 CATÁLOGO';
     const priceMarkup = blackFridayEnabled && discount > 0
       ? `<div class="catalog-card-price-row"><span class="jc-clock" data-jc-global></span><span class="catalog-card-discount">-${discount}% ${esc(campaignLabel())}</span><del class="teaser-old-price">${money(regular)}</del><strong class="teaser-price">${money(sale)}</strong></div>`
-      : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}</div>`;
+      : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&p.old_price?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}</div>`;
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
     const whatsappAttr = options.whatsAttr || 'data-product-wa';
@@ -450,7 +451,7 @@ function renderHero(){
       if(heroTimer){clearInterval(heroTimer);heroTimer=null;}
       return;
     }
-    const discounted=uniqueProducts(products.filter(p=>p.active!==false)).filter(p=>blackFridayPrice(p)>0).sort((a,b)=>blackFridayPrice(a)-blackFridayPrice(b));
+    const discounted=uniqueProducts(products.filter(p=>p.active!==false)).filter(p=>blackFridayDiscount(p)>0).sort((a,b)=>blackFridayPrice(a)-blackFridayPrice(b));
     const topDiscount=document.getElementById('heroTopDiscount');
     const dealCount=document.getElementById('heroDealCount');
     const track=document.getElementById('heroBlackFridayTrack');
