@@ -24,14 +24,14 @@
   const blackFridayRegularPrice = p => JCampaign.targetReference(basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
-  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">Ref. calculada: ${money(reference)}</small>`;
-  const promoPercentLabel = (p, sale, target) => `Ref. +${target}%`;
+  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">${Number(p?.old_price)===reference && reference>sale ? `Antes: <del>${money(reference)}</del>` : `Ref. estimada: ${money(reference)}`}</small>`;
+  const promoPercentLabel = (p, sale, target) => Number(p?.old_price)===JCampaign.targetReference(sale,target) && JCampaign.saving(sale,Number(p.old_price))===target ? `-${target}%` : `Meta ${target}%`;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = (discount,p,sale) => discount>0 ? `<span class="bf-discount-badge">${promoPercentLabel(p,sale,discount)}</span>` : '';
   const blackFridayProductPrice = p => {
     if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&JCampaign.saving(basePrice(p),JCampaign.verified(p,basePrice(p)))>0?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
     const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-    return d>0 ? `${blackFridayBadge(d,p,sale)}${promoPriceLabel(p,sale,regular)}<strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
+    return d>0 ? `${blackFridayBadge(d,p,sale)}${promoPriceLabel(p,sale,regular)}<strong class="teaser-price bf-sale-price">Ahora: ${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
   };
   const blackFridayComboSale = c => Number(c.combo_price||0);
   const blackFridayComboRegular = c => JCampaign.reference(blackFridayComboSale(c),blackFridayPercent);
@@ -672,8 +672,8 @@ function renderHero(){
     return Number.isFinite(value)&&value>0?value:null;
   };
   // Helpers locales: el carrusel semanal tiene un ámbito independiente.
-  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">Ref. calculada: ${money(reference)}</small>`;
-  const promoPercentLabel = (p, sale, target) => `Ref. +${target}%`;
+  const promoPriceLabel = (p, sale, reference) => `<small class="promo-reference">${Number(p?.old_price)===reference && reference>sale ? `Antes: <del>${money(reference)}</del>` : `Ref. estimada: ${money(reference)}`}</small>`;
+  const promoPercentLabel = (p, sale, target) => Number(p?.old_price)===JCampaign.targetReference(sale,target) && JCampaign.saving(sale,Number(p.old_price))===target ? `-${target}%` : `Meta ${target}%`;
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
   const timer=document.getElementById('weeklyMainClock');
@@ -747,7 +747,7 @@ function renderHero(){
             <small>${esc(product.brand||'JIMPORT')}</small>
             <h3>${esc(product.name)}</h3>
             <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
-            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice)}`:""}<strong>${money(basePrice)}</strong></div>
+            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice)}`:""}<strong>Ahora: ${money(basePrice)}</strong></div>
             <a href="${href}" ${wa?'target="_blank" rel="noopener noreferrer"':''}>Consultar oferta <span>↗</span></a>
           </div>
         </article>`;
