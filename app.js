@@ -21,7 +21,7 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayRegularPrice = p => Math.round(basePrice(p)/(1-blackFridayPercent/100));
+  const blackFridayRegularPrice = p => JCampaign.targetReference(basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
   const blackFridayPriceText = p => money(blackFridayPrice(p));
@@ -456,7 +456,7 @@ function renderHero(){
     const dealCount=document.getElementById('heroDealCount');
     const track=document.getElementById('heroBlackFridayTrack');
     if(topDiscount) topDiscount.textContent=discounted.length?`Objetivo ${blackFridayPercent}%`:'Precios especiales';
-    if(dealCount) dealCount.textContent=`${discounted.length} ofertas con ahorro verificado`;
+    if(dealCount) dealCount.textContent=`${discounted.length} productos en campaña`;
     if(!track)return;
     const featured=(discounted.length?discounted:uniqueProducts(products.filter(p=>p.active!==false))).slice(0,6);
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos publicados para mostrar.</p>';return;}
@@ -669,7 +669,7 @@ function renderHero(){
     const value=mode==='wholesale'?wholesalePrice(p):mode==='live'?livePrice(p):retailPrice(p);
     return Number.isFinite(value)&&value>0?value:null;
   };
-  const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':'PRECIO AL PÚBLICO';
+  const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
 
   async function loadWeeklyOffers(){
@@ -702,8 +702,8 @@ function renderHero(){
         if(!Number.isFinite(basePrice)||basePrice<=0)return '';
         const discount=Math.max(1,Math.min(90,Number(offer.discount_percent)||15));
         // Igual que Black Friday: el precio seleccionado del catálogo es el precio especial;
-        // el precio anterior procede exclusivamente del campo old_price registrado.
-        const previousPrice=Math.round(basePrice/(1-discount/100));
+        // referencia matemática, no precio histórico.
+        const previousPrice=JCampaign.targetReference(basePrice,discount);
         const actualDiscount=discount;
         const image=product.image_url
           ?`<img src="${esc(product.image_url)}" alt="${esc(product.name)}" loading="lazy">`
