@@ -670,10 +670,10 @@ function renderHero(){
     return Number.isFinite(value)&&value>0?value:null;
   };
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':'PRECIO AL PÚBLICO';
-  let loading=false;
+  let loading=false, pending=false;
 
   async function loadWeeklyOffers(){
-    if(loading)return;
+    if(loading){pending=true;return;}
     loading=true;
     try{
       const [offersResult,productsResult,settingsResult]=await Promise.all([
@@ -687,6 +687,7 @@ function renderHero(){
 
       const now=Date.now();
       const fallbackMode=JCampaign.mode(settingsResult.data);
+      if(JCampaign.active(settingsResult.data)){section.hidden=true;return;}
       const products=(productsResult.data||[]).filter(p=>p.active!==false);
       const productById=new Map(products.map(p=>[String(p.id),p]));
       const activeOffers=(offersResult.data||[])
@@ -728,8 +729,8 @@ function renderHero(){
       }).filter(Boolean);
 
       if(!cards.length){
-        section.hidden=true;
-        grid.innerHTML='';
+        section.hidden=false;
+        grid.innerHTML='<p class="weekly-loading">No hay ofertas semanales vigentes en este momento. <a href="#productos">Ver catálogo</a></p>';
         return;
       }
       const loopCards=cards.join('');
@@ -748,15 +749,16 @@ function renderHero(){
       section.hidden=false;
     }catch(error){
       console.error('JIMPORT: no se pudieron cargar Ofertas de la Semana',error);
-      section.hidden=true;
+      if(!grid.querySelector('.weekly-carousel-run')){section.hidden=false;grid.innerHTML='<p class="weekly-loading">No se pudieron cargar las ofertas. Se reintentará automáticamente.</p>';}
     }finally{
       loading=false;
+      if(pending){pending=false;loadWeeklyOffers();}
     }
   }
 
   loadWeeklyOffers();
   // Mantiene las ofertas sincronizadas si el administrador las modifica mientras la tienda está abierta.
   setInterval(()=>{if(!document.hidden)loadWeeklyOffers();},60000);
-  window.addEventListener('focus',loadWeeklyOffers);window.addEventListener('jimport:campaign-ended',loadWeeklyOffers);
+  window.addEventListener('focus',loadWeeklyOffers);window.addEventListener('jimport:campaign-ended',loadWeeklyOffers);window.addEventListener('jimport:prices-changed',loadWeeklyOffers);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWeeklyOffers();});
 })();
