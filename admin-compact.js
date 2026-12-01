@@ -1,32 +1,34 @@
-/* JIMPORT: secciones plegables del panel, sin modificar formularios ni lógica de ventas. */
-document.addEventListener('DOMContentLoaded', () => {
- const dashboard=document.getElementById('dashboard'); if(!dashboard)return;
- const groups=[
-  ['combos','Súper Combos','Crear y editar combos', '#jxComboAdmin','#jxComboAdmin'],
-  ['visitas','Estadísticas de visitas','Visitas y ubicaciones', '.visits-panel','.visits-panel'],
-  ['duplicados','Productos duplicados','Revisar y eliminar duplicados', '[aria-labelledby="duplicateTitle"]','[aria-labelledby="duplicateTitle"]'],
-  ['catalogo','Catálogo y existencias','Productos, búsqueda, filtros e inventario', '#newProduct','#adminProducts'],
-  ['marcas','Marcas y categorías','Crear o quitar marcas y categorías', '#brandsPanel','#managedCategories'],
-  ['promociones','Promociones','Ofertas y promociones de portada', '#newPromotion','#adminPromotions'],
-  ['reporte','Reporte de ventas y ganancias','Ingresos, costo de llegada y utilidad por día', '#dailySalesReport','#dailySalesReport'],
-  ['ventas','Compras verificadas','Registrar ventas y descontar stock', '[aria-labelledby="salesTitle"]','[aria-labelledby="salesTitle"]'],
-  ['opiniones','Opiniones de clientes','Aprobar y administrar reseñas', '[aria-labelledby="reviewsAdminTitle"]','[aria-labelledby="reviewsAdminTitle"]']
- ];
- // Se agrupan nodos originales; sus IDs y eventos permanecen intactos.
- const pick=(selector)=>dashboard.querySelector(selector);
- const moveRange=(start,end,body)=>{let node=start;while(node){const next=node.nextElementSibling;body.appendChild(node);if(node===end)break;node=next;}};
- // Los encabezados de catálogo/promociones son contenedores sin ID propio.
- const toolbarCatalog=pick('#newProduct')?.closest('.admin-toolbar');
- const toolbarPromos=pick('#newPromotion')?.closest('.admin-toolbar');
- const mapping={combos:[pick('#jxComboAdmin'),pick('#jxComboAdmin')],visitas:[pick('.visits-panel'),pick('.visits-panel')],duplicados:[pick('[aria-labelledby="duplicateTitle"]'),pick('[aria-labelledby="duplicateTitle"]')],catalogo:[toolbarCatalog,pick('#adminProducts')],marcas:[pick('#brandsPanel'),pick('#managedCategories')],promociones:[toolbarPromos,pick('#adminPromotions')],reporte:[pick('#dailySalesReport'),pick('#dailySalesReport')],ventas:[pick('[aria-labelledby="salesTitle"]'),pick('[aria-labelledby="salesTitle"]')],opiniones:[pick('[aria-labelledby="reviewsAdminTitle"]'),pick('[aria-labelledby="reviewsAdminTitle"]')]};
- // Marcas/categorías están originalmente dentro del bloque del catálogo: extraer primero.
- const order=['combos','visitas','duplicados','marcas','catalogo','promociones','ventas','reporte','opiniones'];
- const blocks=new Map();
- for(const id of order){const [start,end]=mapping[id]||[];if(!start||!end)continue;const frag=document.createDocumentFragment();moveRange(start,end,frag);blocks.set(id,frag);}
- const nav=document.createElement('div');nav.className='compact-admin-intro';nav.innerHTML='<h2>Panel de administración</h2><p>Selecciona una sección para ver sus herramientas. Las demás permanecerán ocultas.</p>';
- dashboard.prepend(nav);
- const wrapper=document.createElement('div');wrapper.className='compact-admin-sections';nav.after(wrapper);
- for(const [id,title,subtitle] of groups){if(!blocks.has(id))continue;const details=document.createElement('details');details.className='compact-admin-section';details.dataset.section=id;const summary=document.createElement('summary');summary.innerHTML='<span class="compact-admin-title"></span><span class="compact-admin-subtitle"></span><span class="compact-admin-arrow" aria-hidden="true">⌄</span>';summary.querySelector('.compact-admin-title').textContent=title;summary.querySelector('.compact-admin-subtitle').textContent=subtitle;const body=document.createElement('div');body.className='compact-admin-body';body.appendChild(blocks.get(id));details.append(summary,body);wrapper.append(details);details.addEventListener('toggle',()=>{if(!details.open)return;wrapper.querySelectorAll('details').forEach(other=>{if(other!==details)other.open=false;});});}
- // Mostrar automáticamente el formulario adecuado al pulsar una acción que lo necesita.
- [['newProduct','catalogo'],['newPromotion','promociones']].forEach(([buttonId,section])=>{const btn=document.getElementById(buttonId);btn?.addEventListener('click',()=>{const d=wrapper.querySelector(`[data-section="${section}"]`);if(d)d.open=true;});});
+/* JIMPORT: navegación por áreas; conserva los nodos y formularios originales. */
+document.addEventListener('DOMContentLoaded',()=>{
+ const d=document.getElementById('dashboard');if(!d)return;
+ const q=s=>d.querySelector(s), original=[...d.children];
+ const areas=[['catalogo','Catálogo e inventario','Productos, existencias y organización','▦'],['campanas','Precios y campañas','Black Friday, Cyber Monday y ofertas','✦'],['ventas','Ventas y reportes','Compras verificadas y ganancias','▤'],['clientes','Clientes y visitas','Opiniones y estadísticas','◎'],['herramientas','Otras herramientas','Nuevas funciones del administrador','⚙']];
+ const shell=document.createElement('div');shell.className='ja-shell';shell.innerHTML='<aside class="ja-sidebar"><div class="ja-brand">JIMPORT <small>CONTROL CENTER</small></div><nav aria-label="Áreas del administrador"></nav><button type="button" class="ja-logout">Cerrar sesión</button></aside><div class="ja-workspace"><header class="ja-heading"><div><small>ESPACIO DE TRABAJO</small><h2></h2><p></p></div><a href="index.html" class="ja-store">Ver tienda ↗</a></header><div class="ja-actions"><button type="button" data-short="newProduct">＋ Nuevo producto</button><button type="button" data-short="weeklyOffersAdmin">✦ Ofertas semanales</button><button type="button" data-short="verifiedSaleForm">＋ Registrar venta</button></div><div class="ja-areas"></div></div>';
+ const panels=new Map(), nav=shell.querySelector('nav');
+ for(const [id,title,desc,icon] of areas){const b=document.createElement('button');b.type='button';b.dataset.area=id;b.innerHTML=`<span aria-hidden="true">${icon}</span>${title}`;nav.append(b);const p=document.createElement('div');p.className='ja-area';p.dataset.area=id;shell.querySelector('.ja-areas').append(p);panels.set(id,p);}
+ const claimed=new Set();const range=(a,b)=>{if(!a||!b)return [];const i=original.indexOf(a),j=original.indexOf(b);return i>=0&&j>=i?original.slice(i,j+1):[];};
+ function add(area,title,desc,nodes){nodes=nodes.filter(n=>n&&!claimed.has(n));if(!nodes.length)return;const dt=document.createElement('details');dt.className='ja-section';const s=document.createElement('summary');const t=document.createElement('strong');t.textContent=title;const sub=document.createElement('small');sub.textContent=desc;s.append(t,sub);const body=document.createElement('div');body.className='ja-section-body';for(const n of nodes){claimed.add(n);body.append(n);}dt.append(s,body);panels.get(area).append(dt);return dt;}
+ add('catalogo','Productos y existencias','Buscar, editar, importar y controlar stock',[q('#inventorySummary'),q('#inventoryAlerts'),...range(q('#newProduct')?.closest('.admin-toolbar'),q('#productForm')),...range(q('#importStatus'),q('#adminProducts'))]);
+ add('catalogo','Marcas y categorías','Organiza el catálogo',range(q('#brandsPanel'),q('#managedCategories')));
+ add('catalogo','Productos duplicados','Revisa registros repetidos',[q('[aria-labelledby="duplicateTitle"]')]);
+ add('campanas','Configuración de precios y campañas','Modalidad de precios, Black Friday y Cyber Monday',[q('#storePriceSettings')]);
+ add('campanas','Ofertas de la semana','Selecciona productos y personaliza precios',[q('#weeklyOffersAdmin')]);
+ add('campanas','Súper Combos','Crea y administra paquetes',[q('#jxComboAdmin')]);
+ add('campanas','Promociones de portada','Gestiona promociones independientes',range(q('#newPromotion')?.closest('.admin-toolbar'),q('#adminPromotions')));
+ add('ventas','Compras verificadas','Registra ventas y descuenta inventario',[q('[aria-labelledby="salesTitle"]')]);
+ add('ventas','Reporte de ventas y ganancias','Consulta ingresos y utilidad',[q('#dailySalesReport')]);
+ add('clientes','Opiniones de clientes','Aprueba y administra reseñas',[q('[aria-labelledby="reviewsAdminTitle"]')]);
+ add('clientes','Estadísticas de visitas','Consulta tráfico y origen de visitas',[q('.visits-panel')]);
+ function extra(n){if(n.nodeType!==1||claimed.has(n)||n===shell)return;const title=n.querySelector('h2,h3')?.textContent.trim()||n.getAttribute('aria-label')||'Herramienta adicional';add('herramientas',title,'Administrar esta función',[n]);nav.querySelector('[data-area="herramientas"]').hidden=false;}
+ original.forEach(extra);d.prepend(shell);
+ const extraBtn=nav.querySelector('[data-area="herramientas"]');extraBtn.hidden=!panels.get('herramientas').children.length;
+ function select(id){const info=areas.find(a=>a[0]===id);if(!info)return;for(const [key,p] of panels)p.hidden=key!==id;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.area===id)));shell.querySelector('.ja-heading h2').textContent=info[1];shell.querySelector('.ja-heading p').textContent=info[2];}
+ function reveal(id,click=false){const n=document.getElementById(id),p=n?.closest('.ja-area');if(!p)return;select(p.dataset.area);const section=n.closest('.ja-section');if(section)section.open=true;if(click)n.click();requestAnimationFrame(()=>n.scrollIntoView({block:'nearest',behavior:'smooth'}));}
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(b)select(b.dataset.area);});
+ shell.querySelectorAll('[data-short]').forEach(b=>b.addEventListener('click',()=>reveal(b.dataset.short,b.dataset.short==='newProduct')));
+ shell.querySelector('.ja-logout').onclick=()=>document.getElementById('logout')?.click();
+ document.querySelectorAll('.admin-quicknav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();reveal(a.hash.slice(1));}));
+ new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(extra))).observe(d,{childList:true});
+ select('catalogo');panels.get('catalogo').querySelector('details').open=true;
+ if(location.hash)reveal(location.hash.slice(1));window.addEventListener('hashchange',()=>reveal(location.hash.slice(1)));
 });
