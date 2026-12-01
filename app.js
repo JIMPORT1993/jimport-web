@@ -677,6 +677,15 @@ function renderHero(){
     const value=mode==='wholesale'?wholesalePrice(p):mode==='live'?livePrice(p):retailPrice(p);
     return Number.isFinite(value)&&value>0?value:null;
   };
+  // Helpers locales: el carrusel semanal tiene un ámbito independiente.
+  const promoPriceLabel = (p, sale, reference) => {
+    const old = JCampaign.verified(p, sale);
+    return old > sale ? `<del class="teaser-old-price">${money(old)}</del>` : `<small>Ref. ${money(reference)}</small>`;
+  };
+  const promoPercentLabel = (p, sale, target) => {
+    const actual = JCampaign.saving(sale, JCampaign.verified(p, sale));
+    return actual > 0 ? `-${actual}%` : `Meta ${target}%`;
+  };
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
 
