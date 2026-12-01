@@ -1032,3 +1032,6 @@ body.cyber-monday-active .jp-hero-blackfriday .jp-brand-pill{
 .tracking-mark>span:not(.tracking-mark-icon){font-weight:750}
 .tracking-mark small{color:#aebed0}
 @media(max-width:720px){.tracking-section{grid-template-columns:1fr!important}.tracking-mark{width:150px;aspect-ratio:1/1;justify-self:start}.tracking-mark-icon{font-size:32px}.tracking-mark strong{font-size:18px}.tracking-input-row{flex-direction:column}.tracking-submit{width:100%}}
+
+/* Header CTA now opens shipment tracking instead of WhatsApp */
+.tracking-header-button{white-space:nowrap;text-decoration:none}
