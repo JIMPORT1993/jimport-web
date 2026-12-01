@@ -1,13 +1,13 @@
 (()=>{'use strict';
-const cfg=window.JIMPORT_CONFIG||{},db=window.supabase?.createClient?.(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg=window.JIMPORT_CONFIG||{},db=window.supabase?.createClient?.(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n||0)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let products=[],combos=[],cart=[],compare=[],displayPriceMode="retail",blackFridayEnabled=false,blackFridayPercent=6,blackFridayCampaign="black_friday";
 const campaignLabel=()=>JCampaign.label(blackFridayCampaign);
 const basePrice=p=>displayPriceMode==="wholesale"?Number(p?.wholesale_price??p?.price??0):displayPriceMode==="live"?Math.floor((Number(p?.price||0)+Number(p?.wholesale_price??p?.price??0))/2):Number(p?.price||0);
 const displayPrice=p=>basePrice(p);
-const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>{const ref=Math.round(basePrice(p)*(1+blackFridayPercent/100)*100)/100;return [p.old_price,p.price].some(v=>v!=null&&Math.round(Number(v)*100)===Math.round(ref*100))?ref:basePrice(p)},bfDiscount=p=>bfRegular(p)>basePrice(p)?Math.floor((1-basePrice(p)/bfRegular(p))*100+1e-9):0;
+const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>{const ref=Math.round(basePrice(p)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));return [p.old_price,p.price].some(v=>v!=null&&Math.round(Number(v)*100)===Math.round(ref*100))?ref:basePrice(p)},bfDiscount=p=>bfRegular(p)>basePrice(p)?Math.floor((1-basePrice(p)/bfRegular(p))*100+1e-9):0;
 const bfProductDiscount=p=>blackFridayEnabled&&bfPrice(p)>0?bfDiscount(p):0;
 const bfComboDiscount=c=>0;
-const bfComboRegular=c=>Math.ceil(Number(c.combo_price||0)*(1+blackFridayPercent/100)-1e-9);
+const bfComboRegular=c=>Math.round(Number(c.combo_price||0)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
 const photo=p=>p?.image_url?'\n📷 '+p.image_url:'';
 const wa=msg=>'https://wa.me/'+String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
 function comboWhatsappHref(c, ps=[]){return wa('Hola JIMPORT, quiero consultar el Súper Combo '+c.name+'\n💵 Precio del combo: '+money(c.combo_price)+'\n'+ps.map(p=>p.name+photo(p)).join('\n'));}

@@ -4,7 +4,7 @@
   const client = configured && window.supabase?.createClient ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
   const grid = document.getElementById("productGrid"), status = document.getElementById("status");
   const search = document.getElementById("search"), brandFilter = document.getElementById("brandFilter"), categoryFilter = document.getElementById("categoryFilter");
-  const money = n => new Intl.NumberFormat("es-EC", {style:"currency",currency:cfg.CURRENCY || "USD"}).format(Number(n || 0));
+  const money = n => new Intl.NumberFormat("es-EC", {style:"currency",currency:cfg.CURRENCY || "USD",minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n || 0));
   const productPhoto = p => p?.image_url ? "\n📷 Fotografía: " + p.image_url : "";
   const wa = (msg="Hola JIMPORT, quisiera información sobre sus productos.") => `https://wa.me/${(cfg.WHATSAPP_NUMBER||"").replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`;
   ["headerWhatsapp","contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); if(el) el.href=wa(); });
@@ -21,7 +21,7 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayReference = p => Math.round(basePrice(p)*(1+blackFridayPercent/100)*100)/100;
+  const blackFridayReference = p => Math.round(basePrice(p)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
   const blackFridayRegularPrice = p => { const ref=blackFridayReference(p); return [p.old_price,p.price].some(v=>v!=null && Math.round(Number(v)*100)===Math.round(ref*100)) ? ref : basePrice(p); };
   const blackFridayDiscount = p => basePrice(p)>0 && blackFridayRegularPrice(p)>basePrice(p) ? Math.floor((1-basePrice(p)/blackFridayRegularPrice(p))*100+1e-9) : 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
@@ -32,10 +32,10 @@
     return d>0 ? `${blackFridayBadge(d)}<del class="bf-regular-price">${money(regular)}</del><strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>`;
   };
   const blackFridayComboSale = c => Number(c.combo_price||0);
-  const blackFridayComboRegular = c => Math.ceil(blackFridayComboSale(c) * (1 + blackFridayPercent / 100) - 1e-9);
+  const blackFridayComboRegular = c => Math.round(blackFridayComboSale(c)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
   const blackFridayComboDiscount = c => 0;
   const blackFridayPromoSale = p => Number(p.sale_price||0);
-  const blackFridayPromoRegular = p => Math.ceil(blackFridayPromoSale(p) * (1 + blackFridayPercent / 100) - 1e-9);
+  const blackFridayPromoRegular = p => Math.round(blackFridayPromoSale(p)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
   const blackFridayPromoDiscount = p => 0;
   const knownBrands=[]; // Las marcas se obtienen de los productos reales, no de una lista fija.
   const demo = [
@@ -492,7 +492,7 @@ function renderHero(){
     promotions=(data||[]).filter(p=>(!p.start_at||new Date(p.start_at).getTime()<=now)&&(!p.end_at||new Date(p.end_at).getTime()>=now));
     promotedProductIds=new Set(promotions.filter(p=>p.product_id).map(p=>String(p.product_id))); renderPromotion(); initPromoControls(); render();
   }
-  const moneyPromo=n=>new Intl.NumberFormat("es-EC",{style:"currency",currency:"USD"}).format(Number(n));
+  const moneyPromo=n=>new Intl.NumberFormat("es-EC",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n));
   function showPromotionInfo(p){
     let dlg=document.getElementById('jimportPromotionInfoDialog');
     if(!dlg){dlg=document.createElement('dialog');dlg.id='jimportPromotionInfoDialog';dlg.className='jimport-product-dialog';document.body.appendChild(dlg);dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});}
@@ -654,7 +654,7 @@ function renderHero(){
   const grid=document.getElementById('weeklyOfferGrid');
   if(!db||!section||!grid)return;
 
-  const money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(n||0));
+  const money=n=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n||0));
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Mantiene exactamente la misma fórmula que el catálogo público:
   // Público = price; Mayorista = wholesale_price con el mismo fallback del catálogo;
