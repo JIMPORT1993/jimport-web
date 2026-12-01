@@ -47,7 +47,7 @@
     if(!client) throw new Error('Sin conexión a Supabase');
     const {data,error}=await client.from('jimport_store_settings').select('*').eq('id','main').maybeSingle();
     if(error || !data) throw new Error(error?.message || 'No existe configuración de precios');
-    displayPriceMode=['retail','wholesale','live'].includes(data.display_price_mode)?data.display_price_mode:'retail';
+    displayPriceMode=JCampaign.mode(data);
     campaignState=data; blackFridayEnabled=JCampaign.active(data); window.JCampaignUI.update(data);
     blackFridayPercent=Math.max(0,Math.min(90,Number(data.black_friday_percent??6)));
     liveShowDiscount=data.live_show_discount!==false;blackFridayCampaign=data.black_friday_campaign||'black_friday';
@@ -92,6 +92,7 @@
       : displayPriceMode==='live' ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
       : `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong>`;
   }
+  window.addEventListener('jimport:campaign-ended',()=>{if(!JCampaign.expired(campaignState))return;blackFridayEnabled=false;displayPriceMode='retail';document.body.classList.remove('black-friday-active','cyber-monday-active','live-price-active');render();renderPromotion();updateOpenProductPrice();window.dispatchEvent(new CustomEvent('jimport:prices-changed',{detail:{display_price_mode:'retail',black_friday_enabled:false,black_friday_percent:blackFridayPercent,black_friday_campaign:blackFridayCampaign}}));});
   setInterval(syncOpenPagePrices,5000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOpenPagePrices();});
   window.addEventListener('focus',syncOpenPagePrices);
@@ -421,14 +422,15 @@ function render() {
     hero.querySelector('h1').innerHTML='<span class="jp-hero-brands">Tecnología premium</span><span class="jp-bf-head">'+esc(title)+'</span><em>Encuentra tu próxima compra</em>';
     hero.querySelector('p').textContent='Descubre nuestra selección de tecnología UGREEN, ANKER y más.';
     hero.querySelector('.jp-bf-note').textContent='Precios vigentes según la modalidad seleccionada.';
-    hero.querySelector('.jp-brand-pill-text').textContent='TEMPORADA ESPECIAL';
+    
   }
 function renderHero(){
     const standard=document.getElementById('jpStandardHero');
     const blackFriday=document.getElementById('jpBlackFridayHero');
     const liveHero=document.getElementById('jpLiveHero');
     const liveActive=displayPriceMode==='live'&&!blackFridayEnabled;
-    if(standard)standard.hidden=blackFridayEnabled||liveActive;
+    const weeklyHome=JCampaign.expired(campaignState);
+    if(standard){standard.hidden=blackFridayEnabled||liveActive;const copy=standard.querySelector('.jp-hero-copy');if(weeklyHome){copy.querySelector('.jp-kicker').textContent='JIMPORT · SELECCIÓN SEMANAL';copy.querySelector('h1').innerHTML='<span class="jp-hero-brands">Ofertas de la semana</span><em>Tecnología premium</em>';copy.querySelector('p').textContent='Descubre las promociones semanales disponibles y nuestro catálogo a precio público.';const a=copy.querySelector('.jp-main-cta');a.href='#ofertas-semana';a.textContent='Ver ofertas de la semana →';}else{copy.querySelector('.jp-kicker').textContent='JIMPORT · TECNOLOGÍA Y ACCESORIOS';copy.querySelector('h1').innerHTML='<span class="jp-hero-brands">UGREEN <b>&amp; ANKER</b></span><span class="jp-hero-subhead">Tecnología premium</span><em>para tu día a día</em>';copy.querySelector('p').textContent='Cargadores, hubs, power banks, audio y más. Conecta, carga y disfruta tu tecnología.';const a=copy.querySelector('.jp-main-cta');a.href='#productos';a.textContent='Ver catálogo →';}}
     if(blackFriday)blackFriday.hidden=!blackFridayEnabled;
     if(liveHero)liveHero.hidden=!liveActive;applySeasonalCampaignTheme();
     if(liveActive){renderLiveHero();if(heroTimer){clearInterval(heroTimer);heroTimer=null;}return;}
@@ -677,14 +679,13 @@ function renderHero(){
         db.from('jimport_weekly_offers').select('*').eq('active',true),
         // No filtrar active=true: el catálogo conserva productos antiguos sin ese campo.
         db.from('products').select('*'),
-        db.from('jimport_store_settings').select('display_price_mode').eq('id','main').maybeSingle()
+        db.from('jimport_store_settings').select('*').eq('id','main').maybeSingle()
       ]);
       if(offersResult.error)throw offersResult.error;
       if(productsResult.error)throw productsResult.error;
 
       const now=Date.now();
-      const fallbackMode=['retail','wholesale','live'].includes(settingsResult.data?.display_price_mode)
-        ?settingsResult.data.display_price_mode:'retail';
+      const fallbackMode=JCampaign.mode(settingsResult.data);
       const products=(productsResult.data||[]).filter(p=>p.active!==false);
       const productById=new Map(products.map(p=>[String(p.id),p]));
       const activeOffers=(offersResult.data||[])
@@ -754,6 +755,6 @@ function renderHero(){
   loadWeeklyOffers();
   // Mantiene las ofertas sincronizadas si el administrador las modifica mientras la tienda está abierta.
   setInterval(()=>{if(!document.hidden)loadWeeklyOffers();},60000);
-  window.addEventListener('focus',loadWeeklyOffers);
+  window.addEventListener('focus',loadWeeklyOffers);window.addEventListener('jimport:campaign-ended',loadWeeklyOffers);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWeeklyOffers();});
 })();
