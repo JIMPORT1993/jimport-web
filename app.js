@@ -22,7 +22,7 @@
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
   const blackFridayReference = p => Math.round(basePrice(p)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));
-  const blackFridayRegularPrice = p => { const ref=blackFridayReference(p); return [p.old_price,p.price].some(v=>v!=null && Math.round(Number(v)*100)===Math.round(ref*100)) ? ref : basePrice(p); };
+  const blackFridayRegularPrice = p => { const base=basePrice(p); const refs=[p.old_price,p.price].filter(v=>v!=null && Number.isFinite(Number(v)) && Number(v)>base).map(Number); return refs.length ? Math.max(...refs) : base; };
   const blackFridayDiscount = p => basePrice(p)>0 && blackFridayRegularPrice(p)>basePrice(p) ? Math.floor((1-basePrice(p)/blackFridayRegularPrice(p))*100+1e-9) : 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
