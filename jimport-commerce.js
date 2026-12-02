@@ -103,5 +103,6 @@ window.addEventListener('jimport:prices-changed',event=>{
   if(selected){comboDialog.close();showComboInfo(selected);}
  }
 });
+document.querySelectorAll("[data-open-cart]").forEach(b=>b.onclick=showCart);
 start();
 })();

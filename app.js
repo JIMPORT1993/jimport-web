@@ -313,6 +313,9 @@
     });
     dlg.querySelectorAll('[data-gallery-index]').forEach(btn=>btn.addEventListener('click',()=>{const url=gallery[Number(btn.dataset.galleryIndex)];const main=dlg.querySelector('#jpAiMainPhoto');if(main&&url)main.src=url;dlg.querySelectorAll('.jp-ai-photo').forEach(x=>x.classList.toggle('is-active',x===btn));}));
     dlg.querySelector('.jimport-dialog-close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();
+    const share=document.createElement('button');share.type='button';share.className='button button-outline';share.textContent='Copiar enlace del producto';share.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'?producto='+encodeURIComponent(p.id));share.textContent='Enlace copiado';}catch{share.textContent='Copia la dirección del navegador';}};dlg.append(share);
+    const complementary=products.filter(x=>x.id!==p.id&&!/agot|sin stock/i.test(x.stock||'')&&((norm(p.category)==='cargadores'&&norm(x.category)==='cables')||(norm(p.category)==='cables'&&norm(x.category)==='cargadores'))).slice(0,3);
+    if(complementary.length){const section=document.createElement('section');section.className='jp-ai-section jp-related';section.innerHTML='<h4>Accesorios complementarios</h4><p>Confirma compatibilidad antes de comprar.</p>';for(const x of complementary){const b=document.createElement('button');b.type='button';b.textContent=x.name+' · '+displayPriceText(x);b.onclick=()=>openProductInfo(x);section.append(b);}dlg.append(section);}
     dlg.querySelector('#jpAiGenerate').onclick=()=>generateProductDescriptionWithAI(p,dlg,smart);
 
   }
@@ -324,6 +327,14 @@ let catalogPage=0, catalogFilterKey=null;
     const pages=Math.ceil(total/catalogPageSize);if(pages<=1)return nav;
     nav.innerHTML=`<button type="button" ${page===0?'disabled':''}>‹ Anterior</button><span>Página ${page+1} de ${pages}</span><button type="button" ${page>=pages-1?'disabled':''}>Siguiente ›</button>`;
     const buttons=nav.querySelectorAll('button');buttons[0].onclick=()=>onChange(page-1);buttons[1].onclick=()=>onChange(page+1);return nav;
+  }
+  function renderDiscovery(list,categories){
+    const tiles=document.getElementById('jpCategoryTiles');
+    const images={'cargadores':'new-charger.png','cables':'new-cable.png','power banks':'premium-powerbank.png','audio':'new-earbuds.png','hubs':'premium-hub.png','microfonos':'premium-microphone.png'};
+    if(tiles&&!tiles.children.length){for(const c of categories.filter(c=>images[norm(c)])){const b=document.createElement('button');b.type='button';b.innerHTML=`<img src="assets/${images[norm(c)]}" alt="" loading="lazy"><span>${esc(c)}</span>`;b.onclick=()=>{categoryFilter.value=c;search.value='';render();};tiles.append(b);}}
+    const box=document.getElementById('jpSuggestions');if(!box)return;
+    box.hidden=!(document.activeElement===search&&search.value.trim()&&list.length);box.replaceChildren();
+    if(!box.hidden)for(const p of list.slice(0,5)){const b=document.createElement('button');b.type='button';b.innerHTML=`${p.image_url?`<img src="${esc(p.image_url)}" alt="" loading="lazy">`:''}<span>${esc(p.name)}</span><strong>${displayPriceText(p)}</strong>`;b.onclick=()=>{box.hidden=true;openProductInfo(p);};box.append(b);}
   }
   function render() {
     const q=norm(search.value), currentBrand=brandFilter.value, currentCategory=categoryFilter?.value||"";
@@ -337,6 +348,7 @@ let catalogPage=0, catalogFilterKey=null;
     }
     const brand=brandFilter.value, category=categoryFilter?.value||"";
     const list=uniqueProducts(products.filter(p=>p.active!==false&&(!q||matchesSearch(p,q))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category))));
+    renderDiscovery(list,categories);
     const filterKey=JSON.stringify([q,brand,category]);if(filterKey!==catalogFilterKey){catalogPage=0;catalogFilterKey=filterKey;}
     catalogPage=Math.min(catalogPage,Math.max(0,Math.ceil(list.length/catalogPageSize)-1));
     renderWeekly();tickCampaign();
@@ -571,13 +583,16 @@ let catalogPage=0, catalogFilterKey=null;
   document.getElementById("jimportSearchSuggestions")?.remove();
   const runCatalogSearch=()=>{render();if(search.value.trim()){document.getElementById("status")?.scrollIntoView({behavior:"smooth",block:"start"});}};
   document.getElementById("jimportSearchButton")?.addEventListener("click",runCatalogSearch);
-  search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();search.blur();runCatalogSearch();}});
+  search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();search.blur();document.getElementById("jpSuggestions").hidden=true;runCatalogSearch();}});
   window.addEventListener('popstate',()=>{
     const productId=new URLSearchParams(location.search).get('producto');
     const dlg=document.getElementById('jimportProductInfoDialog');
     if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
     else if(dlg?.open)dlg.close();else restoreHomeSEO();
   });
+  document.getElementById("jpQuickSearch")?.addEventListener("click",()=>search.focus());
+  search.addEventListener("focus",render);
+  document.addEventListener("click",e=>{if(!e.target.closest(".jimport-search-box"))document.getElementById("jpSuggestions").hidden=true;});
   search.addEventListener("input",render); brandFilter.addEventListener("change",render); categoryFilter?.addEventListener("change",render);
   load().then(()=>{
     restartHero();
