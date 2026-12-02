@@ -25,15 +25,16 @@
   const blackFridayRegularPrice = p => Math.round(blackFridayPrice(p)/(1-Math.min(90,blackFridayPercent)/100));
   const blackFridayDiscount = p => 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
-  function renderWeekly(){const el=document.getElementById('weeklyPublic');if(!el)return;const list=products.filter(weeklyActive);el.hidden=!list.length;el.querySelector('.weekly-track').innerHTML=list.map(p=>`<article class="weekly-card"><img src="${esc(p.image_url||'assets/logo-jimport.png')}" alt="${esc(p.name)}"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><span>Referencia calculada: ${money(Math.round(displayPrice(p)/(1-Math.min(90,Number(weekly.percent||0))/100)))}</span><strong>${displayPriceText(p)}</strong><a href="${wa('Hola JIMPORT, deseo '+p.name+' · '+displayPriceText(p)+productPhoto(p))}" target="_blank" rel="noopener">Consultar oferta</a></article>`).join('');}
+  const promotionPercent=p=>blackFridayEnabled?blackFridayPercent:weeklyActive(p)?Math.max(0,Math.min(90,Number(weekly.percent)||0)):0;
+  function promotionPriceMarkup(p){
+    const price=displayPrice(p), pct=promotionPercent(p), prior=Number(p.old_price), ref=Math.round(price/(1-pct/100));
+    const verified=p.old_price_verified===true && prior>price;
+    const actual=verified?Math.floor((1-price/prior)*100+1e-8):0;
+    return `<div class="jp-price-stack">${pct>0?`<span class="jp-price-target">${verified&&actual===pct?`-${pct}% de descuento`:`Meta: ${pct}%`}</span>${verified?`<small>Antes: <del>${money(prior)}</del></small>`:`<small>Referencia: ${money(ref)}</small>`}`:''}<strong class="teaser-price">Ahora: ${money(price)}</strong></div>`;
+  }
+  function renderWeekly(){const el=document.getElementById('weeklyPublic');if(!el)return;const list=products.filter(weeklyActive);el.hidden=!list.length;el.querySelector('.weekly-track').innerHTML=list.map(p=>`<article class="weekly-card"><img src="${esc(p.image_url||'assets/logo-jimport.png')}" alt="${esc(p.name)}"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b>${promotionPriceMarkup(p)}<a href="${wa('Hola JIMPORT, deseo '+p.name+' · '+displayPriceText(p)+productPhoto(p))}" target="_blank" rel="noopener">Consultar oferta</a></article>`).join('');}
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
-  const blackFridayProductPrice = p => {
-    if(weeklyActive(p))return `<strong class="teaser-price">${displayPriceText(p)}</strong><small>Oferta semanal</small>`;
-    if(blackFridayEnabled)return `<small>Referencia calculada: ${money(blackFridayRegularPrice(p))}</small><strong class="teaser-price">${displayPriceText(p)}</strong><small class="jp-campaign-target">${blackFridayPercent}% objetivo de descuento</small>`;
-    if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>`;
-    const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-    return d>0 ? `${blackFridayBadge(d)}<del class="bf-regular-price">${money(regular)}</del><strong class="teaser-price bf-sale-price">${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>`;
-  };
+  const blackFridayProductPrice = p => (weeklyActive(p)||blackFridayEnabled)?promotionPriceMarkup(p):`<strong class="teaser-price">${displayPriceText(p)}</strong>`;
   const blackFridayComboSale = c => Number(c.combo_price||0);
   const blackFridayComboRegular = c => Math.ceil(blackFridayComboSale(c) * (1 + blackFridayPercent / 100) - 1e-9);
   const blackFridayComboDiscount = c => 0;
@@ -91,7 +92,7 @@
     if(link)link.href=wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p));
   }
   function productDialogPriceMarkup(p){
-    if(weeklyActive(p)||blackFridayEnabled)return `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong><small>Oferta especial</small>`;
+    if(weeklyActive(p)||blackFridayEnabled)return promotionPriceMarkup(p);
     const sale=blackFridayPrice(p), regular=blackFridayRegularPrice(p), discount=0;
     const live=livePrice(p), livePct=liveDiscount(p);
     return blackFridayEnabled&&discount>0
@@ -434,14 +435,14 @@ function render() {
     const topDiscount=document.getElementById('heroTopDiscount');
     const dealCount=document.getElementById('heroDealCount');
     const track=document.getElementById('heroBlackFridayTrack');
-    if(topDiscount) topDiscount.textContent=blackFridayPercent>0?`${blackFridayPercent}% objetivo de descuento`:'Precios especiales';
+    if(topDiscount) topDiscount.textContent=blackFridayPercent>0?`Meta: ${blackFridayPercent}%`:'Precios especiales';
     if(dealCount) dealCount.textContent=`${discounted.length} productos en campaña`;
     if(!track)return;
     const featured=(discounted.length?discounted:uniqueProducts(products.filter(p=>p.active!==false))).slice(0,6);
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos publicados para mostrar.</p>';return;}
     track.innerHTML=featured.map(p=>{
       const discount=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}">${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices"><del>${money(regular)}</del><strong>${money(sale)}</strong></p><span class="jp-bf-card-save">BLACK FRIDAY</span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p><span class="jp-bf-card-save">${blackFridayPercent>0?`${blackFridayPercent}% objetivo de descuento`:'Precio especial'}</span>`}</div></article>`;
+      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}">${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${promotionPriceMarkup(p)}</div></article>`;
     }).join('');
     track.querySelectorAll('[data-bf-product]').forEach(card=>{
       const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.bfProduct);if(p)openProductInfo(p);};
