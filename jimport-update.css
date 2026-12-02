@@ -45,3 +45,5 @@ body.black-friday-active #jpBlackFridayHero:not([hidden]){display:block!importan
 .jp-price-stack{display:flex;flex-direction:column;gap:4px;margin-top:auto;color:#cbd9e9;align-items:flex-start}.jp-price-stack small{color:#b9cce3!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important}.jp-price-stack .jp-price-target{color:#ffd17b!important;font-weight:800;font-size:14px}.jp-price-stack .teaser-price{color:#83e4a9!important;font-size:23px!important;margin:0!important}.jp-price-stack del{color:#b9cce3!important}
 
 .catalog-teaser,.weekly-card,.jp-bf-card{position:relative}.jp-verified-badge{position:absolute;top:10px;left:10px;z-index:3;background:#fbbf24;color:#172139!important;border-radius:8px;padding:5px 9px;font-weight:800;font-size:13px}.jp-price-stack{position:static!important}.jp-price-stack small{position:static!important}
+
+.catalog-teaser,.weekly-card,.jp-bf-card{position:relative}.jp-promo-badge{position:absolute;top:10px;left:10px;z-index:3;background:#b91c1c;color:white;border-radius:8px;padding:5px 9px;font-weight:800;font-size:14px}.jp-price-stack .teaser-price{margin:0!important}
