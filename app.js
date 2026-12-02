@@ -538,6 +538,30 @@ function render() {
     }).join('')}</div>`;
     } finally { reviewsLoading=false; }
   }
+  const allDialog=document.getElementById('jmAllDialog'), allOpen=document.getElementById('jmAllOpen');
+  allOpen?.addEventListener('click',async()=>{
+    if(!allDialog || allDialog.open)return;
+    allDialog.showModal();
+    const grid=document.getElementById('jmAllGrid'), summary=document.getElementById('jmAllSummary');
+    grid.textContent=''; summary.textContent='Cargando opiniones…';
+    try {
+      if(!client)throw new Error('Sin conexión');
+      const rows=[]; const size=100;
+      for(let offset=0;;offset+=size){
+        const {data,error}=await client.from('reviews').select('name,rating,comment,created_at,verified_purchase').eq('approved',true).order('created_at',{ascending:false}).range(offset,offset+size-1);
+        if(error)throw error;
+        rows.push(...(data||[])); if(!data || data.length<size)break;
+      }
+      const rating=r=>Math.max(1,Math.min(5,Math.round(Number(r.rating)||1)));
+      summary.textContent=rows.length?`${(rows.reduce((a,r)=>a+rating(r),0)/rows.length).toFixed(1)} de 5 estrellas · ${rows.length} opiniones publicadas`:'Todavía no hay opiniones publicadas.';
+      grid.innerHTML=rows.map(r=>{
+        const raw=String(r.comment||''), match=raw.match(/^\[CIUDAD: ([^\]\r\n]{1,60})\]\n/), n=rating(r);
+        return `<article class="jm-all-card"><div class="jm-all-person"><strong>${esc(r.name||'Cliente')}</strong>${r.verified_purchase?'<span class="jm-all-verified">✓ Compra verificada</span>':''}</div><div class="jm-all-stars" aria-label="${n} de 5 estrellas">${'★'.repeat(n)}${'☆'.repeat(5-n)}</div>${match?`<small>${esc(match[1])}</small>`:''}<p>${esc(match?raw.slice(match[0].length):raw)}</p></article>`;
+      }).join('');
+    }catch(e){summary.textContent='No se pudieron cargar las opiniones. Cierra y vuelve a intentar.';}
+  });
+  document.getElementById('jmAllClose')?.addEventListener('click',()=>allDialog?.close());
+  allDialog?.addEventListener('click',e=>{if(e.target===allDialog){const r=allDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)allDialog.close();}});
   reviewForm?.addEventListener('submit',async e=>{
     e.preventDefault(); const msg=document.getElementById('reviewMessage'), btn=document.getElementById('reviewSubmit');
     if(!client){msg.textContent='El formulario requiere configurar Supabase.';return;}
