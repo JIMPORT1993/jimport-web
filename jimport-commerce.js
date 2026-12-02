@@ -5,7 +5,7 @@ let products=[],combos=[],cart=[],compare=[],displayPriceMode="retail",blackFrid
 const campaignLabel=()=>JCampaign.label(blackFridayCampaign);
 const basePrice=p=>displayPriceMode==="wholesale"?Number(p?.wholesale_price??p?.price??0):displayPriceMode==="live"?Math.floor((Number(p?.price||0)+Number(p?.wholesale_price??p?.price??0))/2):Number(p?.price||0);
 const displayPrice=p=>basePrice(p);
-const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>JCampaign.verified(p,basePrice(p),blackFridayPercent),bfDiscount=p=>JCampaign.saving(basePrice(p),bfRegular(p));
+const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>JCampaign.verified(p,basePrice(p),blackFridayPercent),bfDiscount=p=>JCampaign.promotion(p,basePrice(p),blackFridayPercent).previous!==null?blackFridayPercent:0;
 const bfProductDiscount=p=>blackFridayEnabled&&bfPrice(p)>0?bfDiscount(p):0;
 const bfComboDiscount=c=>0;
 const bfComboRegular=c=>Math.round(Number(c.combo_price||0)/(1-Math.max(0,Math.min(90,blackFridayPercent))/100));

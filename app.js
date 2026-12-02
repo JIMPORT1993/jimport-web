@@ -24,14 +24,14 @@
   const blackFridayRegularPrice = p => JCampaign.targetReference(basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
-  const promoPriceLabel = (p, sale, reference) => Number(p?.old_price)>sale ? `<small class="promo-reference">Precio anterior: <del>${money(Number(p.old_price))}</del></small>` : `<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;
-  const promoPercentLabel = (p, sale, target) => Number(p?.old_price)>sale ? `-${JCampaign.saving(sale,Number(p.old_price))}%` : `Oferta`;
+  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;};
+  const promoPercentLabel = (p, sale, target) => JCampaign.promotion(p,sale,target).label;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = (discount,p,sale) => discount>0 ? `<span class="bf-discount-badge">${promoPercentLabel(p,sale,discount)}</span>` : '';
   const blackFridayProductPrice = p => {
     if(!blackFridayEnabled) return displayPriceMode==='live' ? livePriceMarkup(p) : `<strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&JCampaign.saving(basePrice(p),JCampaign.verified(p,basePrice(p)))>0?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}`;
     const d=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-    return d>0 ? `${blackFridayBadge(d,p,sale)}${promoPriceLabel(p,sale,regular)}<strong class="teaser-price bf-sale-price">Ahora: ${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
+    return d>0 ? `${blackFridayBadge(d,p,sale)}${promoPriceLabel(p,sale,regular,d)}<strong class="teaser-price bf-sale-price">Ahora: ${money(sale)}</strong>` : `<strong class="teaser-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}`;
   };
   const blackFridayComboSale = c => Number(c.combo_price||0);
   const blackFridayComboRegular = c => JCampaign.reference(blackFridayComboSale(c),blackFridayPercent);
@@ -91,7 +91,7 @@
     const sale=blackFridayPrice(p), regular=blackFridayRegularPrice(p), discount=blackFridayEnabled?blackFridayDiscount(p):0;
     const live=livePrice(p), livePct=liveDiscount(p);
     return blackFridayEnabled&&discount>0
-      ? `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">${esc(campaignLabel())}</span><p class="jimport-dialog-model">${promoPriceLabel(p,sale,regular)}</p><strong class="jimport-dialog-price">Precio especial ${money(sale)}</strong><span class="jc-clock" data-jc-global></span><small class="jimport-dialog-save">${promoPercentLabel(p,sale,discount)} ${esc(campaignLabel())}</small></div>`
+      ? `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">${esc(campaignLabel())}</span><p class="jimport-dialog-model">${promoPriceLabel(p,sale,regular,discount)}</p><strong class="jimport-dialog-price">Precio especial ${money(sale)}</strong><span class="jc-clock" data-jc-global></span><small class="jimport-dialog-save">${promoPercentLabel(p,sale,discount)} ${esc(campaignLabel())}</small></div>`
       : blackFridayEnabled ? `<strong class="jimport-dialog-price">${money(sale)}</strong>${campaignReferenceMarkup(p)}` : displayPriceMode==='live' ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
       : `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong>${campaignReferenceMarkup(p)}`;
   }
@@ -118,7 +118,7 @@
       : `<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`;
     const tagLabel = blackFridayEnabled ? '🔥 '+campaignLabel() : '📦 CATÁLOGO';
     const priceMarkup = blackFridayEnabled && discount > 0
-      ? `<div class="catalog-card-price-row"><span class="jc-clock" data-jc-global></span><span class="catalog-card-discount">${promoPercentLabel(p,sale,discount)} ${esc(campaignLabel())}</span>${promoPriceLabel(p,sale,regular)}<strong class="teaser-price">${money(sale)}</strong></div>`
+      ? `<div class="catalog-card-price-row"><span class="jc-clock" data-jc-global></span><span class="catalog-card-discount">${promoPercentLabel(p,sale,discount)} ${esc(campaignLabel())}</span>${promoPriceLabel(p,sale,regular,discount)}<strong class="teaser-price">${money(sale)}</strong></div>`
       : `<div class="catalog-card-price-row"><strong class="teaser-price">${displayPriceText(p)}</strong>${!blackFridayEnabled&&JCampaign.saving(basePrice(p),JCampaign.verified(p,basePrice(p)))>0?`<del class="teaser-old-price">${money(p.old_price)}</del>`:''}${campaignReferenceMarkup(p)}</div>`;
     const productDataAttr = options.productDataAttr || 'data-catalog-product';
     const cartAttr = options.cartAttr || 'data-product-cart';
@@ -464,7 +464,7 @@ function renderHero(){
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos publicados para mostrar.</p>';return;}
     track.innerHTML=featured.map(p=>{
       const discount=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}"><a class="jp-card-wa-fab" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>${discount?`<span class="jp-bf-card-badge">${promoPercentLabel(p,sale,discount)}</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices">${promoPriceLabel(p,sale,regular)}<strong>${money(sale)}</strong></p><span class="jp-bf-card-save">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p>${campaignReferenceMarkup(p)}`}<a class="jp-card-wa-button" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></article>`;
+      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}"><a class="jp-card-wa-fab" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer" aria-label="Consultar ${esc(p.name)} por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>${discount?`<span class="jp-bf-card-badge">${promoPercentLabel(p,sale,discount)}</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices">${promoPriceLabel(p,sale,regular,discount)}<strong>${money(sale)}</strong></p><span class="jp-bf-card-save">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p>${campaignReferenceMarkup(p)}`}<a class="jp-card-wa-button" data-bf-wa="${esc(p.id)}" href="${productWhatsappHref(p)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></article>`;
     }).join('');
     track.querySelectorAll('[data-bf-product]').forEach(card=>{
       const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.bfProduct);if(p)openProductInfo(p);};
@@ -672,8 +672,8 @@ function renderHero(){
     return Number.isFinite(value)&&value>0?value:null;
   };
   // Helpers locales: el carrusel semanal tiene un ámbito independiente.
-  const promoPriceLabel = (p, sale, reference) => Number(p?.old_price)>sale ? `<small class="promo-reference">Precio anterior: <del>${money(Number(p.old_price))}</del></small>` : `<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;
-  const promoPercentLabel = (p, sale, target) => Number(p?.old_price)>sale ? `-${JCampaign.saving(sale,Number(p.old_price))}%` : `Oferta`;
+  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;};
+  const promoPercentLabel = (p, sale, target) => JCampaign.promotion(p,sale,target).label;
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
   const timer=document.getElementById('weeklyMainClock');
@@ -747,7 +747,7 @@ function renderHero(){
             <small>${esc(product.brand||'JIMPORT')}</small>
             <h3>${esc(product.name)}</h3>
             <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
-            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice)}`:""}<strong>Ahora: ${money(basePrice)}</strong></div>
+            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice,actualDiscount)}`:""}<strong>Ahora: ${money(basePrice)}</strong></div>
             <a href="${href}" ${wa?'target="_blank" rel="noopener noreferrer"':''}>Consultar oferta <span>↗</span></a>
           </div>
         </article>`;
