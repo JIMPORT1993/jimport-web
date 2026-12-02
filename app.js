@@ -7,12 +7,17 @@
   const money = n => new Intl.NumberFormat("es-EC", {style:"currency",currency:cfg.CURRENCY || "USD"}).format(Number(n || 0));
   const productPhoto = p => p?.image_url ? "\n📷 Fotografía: " + p.image_url : "";
   const wa = (msg="Hola JIMPORT, quisiera información sobre sus productos.") => `https://wa.me/${(cfg.WHATSAPP_NUMBER||"").replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`;
+  const waIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.7-.4-2.3.6.6-2.3-.4-.7A8 8 0 0 1 12 4zm-3 3c-.6 0-1.5 1-1.5 2.3 0 2.8 3.5 6.5 6.6 7.2 1.4.3 2.9-.6 3-1.6.1-.5-2.5-1.8-2.8-1.6l-1 1.1c-1.5-.6-3-2-3.5-3.5l.8-.9c.2-.3-.8-3-1.6-3z"/></svg>';
+  const waBadge = (href) => `<a class="jp-card-wa" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" href="${esc(href)}">${waIcon}</a>`;
+  const productWa = p => waBadge(wa("Hola JIMPORT, deseo información sobre "+p.name+"\n"+whatsappProductPrice(p)+productPhoto(p)+"\n"+location.origin+location.pathname+"?producto="+encodeURIComponent(p.id)));
   ["headerWhatsapp","contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); el.href=wa(); });
   document.getElementById("year").textContent = new Date().getFullYear();
   let products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
   let campaignName = "Black Friday";
-  const basePrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
-  const displayPrice = p => campaignName==='Ofertas de la Semana'&&campaignApplies(p)?Math.round(basePrice(p)*(1-Math.max(0,Math.min(100,blackFridayPercent))/100)*100)/100:basePrice(p);
+  const effectiveMode=p=>campaignName==='Ofertas de la Semana'&&campaignApplies(p)?(weeklyOptions[String(p.id)]?.mode||displayPriceMode):displayPriceMode;
+  const effectivePercent=p=>campaignName==='Ofertas de la Semana'?0:blackFridayPercent;
+  const basePrice = p => effectiveMode(p) === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : effectiveMode(p) === "live" ? livePrice(p) : Number(p.price || 0);
+  const displayPrice = p => basePrice(p);
   const displayPriceText = p => money(displayPrice(p));
   const retailPrice = p => Number(p?.price || 0);
   const livePrice = p => { const r=retailPrice(p), w=Number(p?.wholesale_price ?? p?.price ?? 0); return r>0 && w>0 ? Math.floor((r+w)/2) : (r||w||0); };
@@ -21,14 +26,14 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
 
-  let campaignScope='all',campaignIds=new Set(),weeklyIds=new Set(),campaignEnd=null;
+  let campaignScope='all',campaignIds=new Set(),weeklyIds=new Set(),weeklyOptions={},campaignEnd=null;
   const campaignApplies=p=>blackFridayEnabled&&(campaignName==='Ofertas de la Semana'?weeklyIds.has(String(p.id)):campaignScope!=='selected'||campaignIds.has(String(p.id)));
   function tickCampaign(){const box=document.getElementById('jpCountdown');const left=campaignEnd?Date.parse(campaignEnd)-Date.now():0;box.hidden=!(blackFridayEnabled&&left>0);if(left>0){let n=Math.ceil(left/1000);document.getElementById('jpCountdownTitle').textContent=campaignName+' · Termina en';document.getElementById('jpCountdownDigits').textContent=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(' : ');}else if(campaignEnd&&blackFridayEnabled){syncOpenPagePrices();}}
   setInterval(tickCampaign,1000);
-  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=products.filter(p=>p.active!==false&&weeklyIds.has(String(p.id)));section.hidden=!list.length;const cards=list.map(p=>`<button type="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span>${blackFridayProductPrice(p)}</button>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);});}
+  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=products.filter(p=>p.active!==false&&weeklyIds.has(String(p.id)));section.hidden=!list.length||!blackFridayEnabled||campaignName!=='Ofertas de la Semana';const cards=list.map(p=>`<article tabindex="0" role="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span><span class="jp-week-offer">⚡ PRECIO ESPECIAL</span><strong class="jp-week-cost">${displayPriceText(p)}</strong><span class="jp-week-cta">Ver producto ›</span>${productWa(p)}</article>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('[data-week-id]').forEach(b=>{const open=e=>{if(e.target.closest('a'))return;const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);};b.onclick=open;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e);}};});}
   const blackFridayPrice = p => displayPrice(p);
   const blackFridayRegularPrice = p => campaignName==='Ofertas de la Semana'?basePrice(p):Math.ceil(blackFridayPrice(p) * (1 + blackFridayPercent / 100) - 1e-9);
-  const blackFridayDiscount = p => campaignApplies(p) && basePrice(p) > 0 ? blackFridayPercent : 0;
+  const blackFridayDiscount = p => campaignApplies(p) && basePrice(p) > 0 ? effectivePercent(p) : 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
   const blackFridayProductPrice = p => {
@@ -54,7 +59,7 @@
     const {data,error}=await client.from('jimport_store_settings').select('*').eq('id','main').maybeSingle();
     if(error || !data) throw new Error(error?.message || 'No existe configuración de precios');
     displayPriceMode=['retail','wholesale','live'].includes(data.display_price_mode)?data.display_price_mode:'retail';
-    campaignScope=data.campaign_scope||'all';campaignIds=new Set((data.campaign_product_ids||[]).map(String));weeklyIds=new Set((data.weekly_product_ids||[]).map(String));campaignEnd=data.campaign_end_at||null;blackFridayEnabled=data.black_friday_enabled===true&&(!campaignEnd||Date.parse(campaignEnd)>Date.now());
+    campaignScope=data.campaign_scope||'all';campaignIds=new Set((data.campaign_product_ids||[]).map(String));weeklyIds=new Set((data.weekly_product_ids||[]).map(String));weeklyOptions=data.weekly_product_options||{};campaignEnd=data.campaign_end_at||null;blackFridayEnabled=data.black_friday_enabled===true&&(!campaignEnd||Date.parse(campaignEnd)>Date.now());
     campaignName=String(data.campaign_name||"Black Friday");
     blackFridayPercent=Number(data.black_friday_percent??6);
     liveShowDiscount=data.live_show_discount!==false;
@@ -69,7 +74,7 @@
     priceSyncBusy = true;
     try {
       await refreshPriceSettings();
-      const settings = {display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount};
+      const settings = {display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],weekly_product_options:weeklyOptions,campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount};
       const signature = JSON.stringify(settings);
       if(lastSettingsSignature !== null && signature !== lastSettingsSignature){
         render();
@@ -96,7 +101,7 @@
     const live=livePrice(p), livePct=liveDiscount(p);
     return blackFridayEnabled&&discount>0
       ? `<div class="jimport-dialog-bf"><span class="jimport-dialog-bf-tag">${esc(campaignName.toUpperCase())}</span><p class="jimport-dialog-model">Precio anterior <del>${money(regular)}</del></p><strong class="jimport-dialog-price">Precio especial ${money(sale)}</strong><small class="jimport-dialog-save">-${discount}% ${esc(campaignName.toUpperCase())}</small></div>`
-      : displayPriceMode==='live' ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
+      : effectiveMode(p)==='live' && !campaignApplies(p) ? `<div class="jimport-dialog-live"><span>PRECIO LIVE</span><strong class="jimport-dialog-price">${money(live)}</strong>${liveShowDiscount&&livePct>0?`<small>Ahorras ${livePct}% frente al precio público</small>`:''}</div>`
       : `<strong class="jimport-dialog-price">${displayPriceText(p)}</strong>`;
   }
   setInterval(syncOpenPagePrices,5000);
@@ -104,7 +109,8 @@
   window.addEventListener('focus',syncOpenPagePrices);
   function whatsappProductPrice(p){
     const price=displayPrice(p);
-    const modeLabel=displayPriceMode==='wholesale'?'PRECIO POR MAYOR':displayPriceMode==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
+    const modeLabel=effectiveMode(p)==='wholesale'?'PRECIO POR MAYOR':effectiveMode(p)==='live'?'PRECIO LIVE':'PRECIO PÚBLICO';
+    if(campaignName==='Ofertas de la Semana'&&campaignApplies(p))return `Precio especial: ${money(price)}`;
     return `Modalidad vigente: ${modeLabel}${campaignApplies(p)?' + '+campaignName.toUpperCase():''}\nPrecio del producto: ${money(price)}`;
   }
   // Recupera todos los productos publicados, incluso si el proyecto contiene más de 1000.
@@ -113,7 +119,7 @@
     if (!client) { products=[]; status.textContent="No se pudo conectar con el catálogo. Comprueba config.js."; render(); return; }
     try {
       await refreshPriceSettings();
-      lastSettingsSignature=JSON.stringify({display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount});
+      lastSettingsSignature=JSON.stringify({display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],weekly_product_options:weeklyOptions,campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount});
       const all=[]; const batchSize=500;
       for(let offset=0;offset<50000;offset+=batchSize){
         const {data,error}=await client.from("products").select("*").order("created_at",{ascending:false}).range(offset,offset+batchSize-1);
@@ -339,7 +345,7 @@ function render() {
       const state=String(p.stock||'').toLowerCase().includes('agot')?'Agotado':(String(p.stock||'').toLowerCase().includes('lleg')||String(p.stock||'').toLowerCase().includes('pedido')?'Llegando':'Disponible');
       const img=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-showcase-image-placeholder" aria-hidden="true">✦</div>`;
       return `<article class="jp-showcase-card jp-showcase-product-card" data-showcase-product="${esc(p.id)}" ${hidden?'aria-hidden="true"':''}>
-        <div class="jp-showcase-visual">${img}</div>
+        ${productWa(p)}<div class="jp-showcase-visual">${img}</div>
         <div class="jp-showcase-copy"><span class="jp-showcase-brand">${esc(p.brand||'JIMPORT')}</span><b>${esc(p.name)}</b><small>${esc(p.model||state)}</small>${blackFridayEnabled&&blackFridayDiscount(p)>0?`<span class="bf-discount-badge">-${blackFridayDiscount(p)}% ${esc(campaignName.toUpperCase())}</span>`:(!blackFridayEnabled&&displayPriceMode==='live'&&liveShowDiscount&&liveDiscount(p)>0?`<span class="jp-live-discount">-${liveDiscount(p)}% LIVE</span>`:'')}</div>
       </article>`;
     };
@@ -351,7 +357,7 @@ function render() {
       if(p)openProductInfo(p);
     }));
     target.querySelectorAll('.jp-showcase-card').forEach(card=>card.addEventListener('keydown',ev=>{
-      if(ev.key==='Enter' || ev.key===' '){ev.preventDefault(); const p=ordered.find(x=>String(x.id)===String(card.dataset.showcaseProduct)); if(p)openProductInfo(p);}
+      if(ev.target===card&&(ev.key==='Enter' || ev.key===' ')){ev.preventDefault(); const p=ordered.find(x=>String(x.id)===String(card.dataset.showcaseProduct)); if(p)openProductInfo(p);}
     }));
     target.querySelectorAll('.jp-showcase-card').forEach(card=>card.setAttribute('tabindex','0'));
   }
@@ -408,6 +414,7 @@ function render() {
         else{
           heroIndex=((heroIndex%featured.length)+featured.length)%featured.length;const p=featured[heroIndex];
           visual.innerHTML=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" onerror="this.outerHTML='<div class=&quot;device&quot;>✦</div>'">`:'<div class="device">✦</div>';
+          visual.insertAdjacentHTML('beforeend',productWa(p));
           name.textContent=p.name+(p.stock==='Agotado'?' · Agotado':'');brand.textContent=`${p.brand||'JIMPORT'} · ${displayPriceText(p)}`;
           dots.innerHTML=featured.map((_,i)=>`<button type="button" class="hero-dot ${i===heroIndex?'active':''}" data-index="${i}" aria-label="Ver producto ${i+1}"></button>`).join('');
           dots.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{heroIndex=Number(b.dataset.index);renderHero();restartHero();}));
@@ -420,18 +427,18 @@ function render() {
     const topDiscount=document.getElementById('heroTopDiscount');
     const dealCount=document.getElementById('heroDealCount');
     const track=document.getElementById('heroBlackFridayTrack');
-    if(topDiscount) topDiscount.textContent=discounted.length?`Hasta ${Math.max(...discounted.map(blackFridayDiscount))}% OFF`:'Precios especiales';
-    if(dealCount) dealCount.textContent=`${discounted.length} ofertas con descuento`;
+    if(topDiscount) topDiscount.textContent=discounted.length&&campaignName!=='Ofertas de la Semana'?`Hasta ${Math.max(...discounted.map(blackFridayDiscount))}% OFF`:'Precios especiales';
+    if(dealCount) dealCount.textContent=`${discounted.length} ofertas disponibles`;
     if(!track)return;
     const featured=discounted.slice(0,6);
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos publicados para mostrar.</p>';return;}
     track.innerHTML=featured.map(p=>{
       const discount=blackFridayDiscount(p), regular=blackFridayRegularPrice(p), sale=blackFridayPrice(p);
-      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}">${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices"><del>${money(regular)}</del><strong>${money(sale)}</strong></p><span class="jp-bf-card-save">${esc(campaignName.toUpperCase())}</span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p><span class="jp-bf-card-save">Precio especial</span>`}</div></article>`;
+      return `<article class="jp-bf-card" data-bf-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver oferta de ${esc(p.name)}">${discount?`<span class="jp-bf-card-badge">-${discount}%</span>`:''}${productWa(p)}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<div class="jp-bf-card-placeholder">✦</div>`}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3>${discount?`<p class="jp-bf-card-prices"><del>${money(regular)}</del><strong>${money(sale)}</strong></p><span class="jp-bf-card-save">${esc(campaignName.toUpperCase())}</span>`:`<p class="jp-bf-card-prices"><strong>${displayPriceText(p)}</strong></p><span class="jp-bf-card-save">Precio especial</span>`}</div></article>`;
     }).join('');
     track.querySelectorAll('[data-bf-product]').forEach(card=>{
       const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.bfProduct);if(p)openProductInfo(p);};
-      card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+      card.addEventListener('click',e=>{if(!e.target.closest('a'))open();});card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open();}});
     });
   }
   function renderLiveHero(){
@@ -441,8 +448,8 @@ function render() {
     if(!track)return;
     const featured=active.filter(p=>livePrice(p)>0).slice(0,6);
     if(!featured.length){track.innerHTML='<p class="showcase-loading">No hay productos con precios disponibles.</p>';return;}
-    track.innerHTML=featured.map(p=>{const d=liveDiscount(p),price=livePrice(p);return `<article class="jp-bf-card jp-live-card" data-live-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver ${esc(p.name)} con precio LIVE">${liveShowDiscount&&d>0?`<span class="jp-bf-card-badge">-${d}%</span>`:''}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="jp-bf-card-placeholder">✦</div>'}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><p class="jp-bf-card-prices">${liveShowDiscount&&d>0?`<del>${money(retailPrice(p))}</del>`:''}<strong>${money(price)}</strong></p><span class="jp-bf-card-save">PRECIO LIVE</span></div></article>`;}).join('');
-    track.querySelectorAll('[data-live-product]').forEach(card=>{const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.liveProduct);if(p)openProductInfo(p);};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
+    track.innerHTML=featured.map(p=>{const d=liveDiscount(p),price=livePrice(p);return `<article class="jp-bf-card jp-live-card" data-live-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver ${esc(p.name)} con precio LIVE">${liveShowDiscount&&d>0?`<span class="jp-bf-card-badge">-${d}%</span>`:''}${productWa(p)}<div class="jp-bf-card-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:'<div class="jp-bf-card-placeholder">✦</div>'}</div><div class="jp-bf-card-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><p class="jp-bf-card-prices">${liveShowDiscount&&d>0?`<del>${money(retailPrice(p))}</del>`:''}<strong>${money(price)}</strong></p><span class="jp-bf-card-save">PRECIO LIVE</span></div></article>`;}).join('');
+    track.querySelectorAll('[data-live-product]').forEach(card=>{const open=()=>{const p=featured.find(x=>String(x.id)===card.dataset.liveProduct);if(p)openProductInfo(p);};card.addEventListener('click',e=>{if(!e.target.closest('a'))open();});card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open();}});});
   }
   function stepHero(dir){}
   function restartHero(){if(heroTimer)clearInterval(heroTimer);heroTimer=null;}
@@ -462,7 +469,7 @@ function render() {
     const promoDiscount=blackFridayEnabled?blackFridayPromoDiscount(p):0;
     const price=p.sale_price!=null?`${promoDiscount?`<span class="bf-discount-badge">-${promoDiscount}% ${esc(campaignName.toUpperCase())}</span>`:''}<strong class="jimport-dialog-price">${moneyPromo(p.sale_price)}</strong>`:'';
     const old=p.sale_price!=null?`<p class="jimport-dialog-model"><del>${moneyPromo(blackFridayPromoDiscount(p)>0?blackFridayPromoRegular(p):(p.regular_price??p.sale_price))}</del></p>`:'';
-    dlg.innerHTML=`<div class="jimport-dialog-head"><strong>Descripción de la promoción</strong><button type="button" class="jimport-dialog-close" aria-label="Cerrar descripción">✕</button></div>${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.title)}" style="width:100%;max-height:230px;object-fit:contain">`:''}<h3>${esc(p.title)}</h3><p class="jimport-dialog-text">${esc(p.description||'Consulta los detalles de esta promoción con nuestro equipo.')}</p>${old}${price}<a class="button" target="_blank" rel="noopener noreferrer" href="${wa(`Hola JIMPORT, deseo información sobre la promoción ${p.title}${p.sale_price!=null?'\nPrecio: '+moneyPromo(p.sale_price):''}`)}">Consultar por WhatsApp ↗</a>`;
+    dlg.innerHTML=`<div class="jimport-dialog-head"><strong>Descripción de la promoción</strong><button type="button" class="jimport-dialog-close" aria-label="Cerrar descripción">✕</button></div>${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.title)}" style="width:100%;max-height:230px;object-fit:contain">`:''}<h3>${esc(p.title)}</h3><p class="jimport-dialog-text">${esc(p.description||'Consulta los detalles de esta promoción con nuestro equipo.')}</p>${old}${price}<a class="button" target="_blank" rel="noopener noreferrer" href="${wa(`Hola JIMPORT, deseo información sobre la promoción ${p.title}${p.sale_price!=null?'\nPrecio: '+moneyPromo(p.sale_price):''}${productPhoto(p)}`)}">Consultar por WhatsApp ↗</a>`;
     dlg.querySelector('.jimport-dialog-close').onclick=()=>dlg.close();
     dlg.showModal();
   }
@@ -475,12 +482,14 @@ function render() {
     }
     promoIndex=((promoIndex%promotions.length)+promotions.length)%promotions.length;
     const p=promotions[promoIndex];
-    const whatsappHref=wa(`Hola JIMPORT, vi la promoción "${p.title}" en su página web.${p.sale_price!=null?`\n💵 Precio de promoción: ${moneyPromo(p.sale_price)}`:""} ¿Podrían darme más información y confirmar disponibilidad?`);
+    const whatsappHref=wa(`Hola JIMPORT, vi la promoción "${p.title}" en su página web.${p.sale_price!=null?`\n💵 Precio de promoción: ${moneyPromo(p.sale_price)}`:""} ¿Podrían darme más información y confirmar disponibilidad?${productPhoto(p)}`);
     slide.innerHTML=`<div class="promo-art"><img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none'"><div class="promo-orbit"></div></div><div class="promo-copy"><span class="promo-kicker">JIMPORT · OFERTA ESPECIAL</span><h3>${esc(p.title)}</h3><p class="promo-hint">Pulsa la promoción para ver su descripción y detalles</p>${p.sale_price!=null?`<p class="promo-price">${blackFridayEnabled&&blackFridayPromoDiscount(p)>0?`<span class="bf-discount-badge">-${blackFridayPromoDiscount(p)}% ${esc(campaignName.toUpperCase())}</span>`:""}<del>${p.regular_price!=null?esc(moneyPromo(p.regular_price)):""}</del> <strong>${esc(moneyPromo(p.sale_price))}</strong></p>`:""}</div>`;
+    slide.insertAdjacentHTML('beforeend',waBadge(whatsappHref));
+    slide.classList.add('jp-wa-promo');
     slide.style.cursor='pointer';
-    slide.onclick=()=>showPromotionInfo(p);
+    slide.onclick=e=>{if(!e.target.closest('a'))showPromotionInfo(p);};
     slide.setAttribute('role','button');slide.setAttribute('tabindex','0');
-    slide.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPromotionInfo(p);}};
+    slide.onkeydown=e=>{if(e.target===slide&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPromotionInfo(p);}};
     dots.innerHTML=promotions.map((_,i)=>`<button type="button" class="promo-dot ${i===promoIndex?"active":""}" data-index="${i}" aria-label="Ver promoción ${i+1}"></button>`).join("");
     dots.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{promoIndex=Number(b.dataset.index);renderPromotion();restartPromo();}));
   }
