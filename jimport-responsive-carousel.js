@@ -32,8 +32,6 @@
   win.addEventListener('touchcancel',pauseBriefly,{passive:true});
   win.addEventListener('pointerdown',()=>{paused=true;clearTimeout(resumeTimer);},{passive:true});
   win.addEventListener('pointerup',pauseBriefly,{passive:true});
-  win.addEventListener('mouseenter',()=>{if(!isMobile())paused=true;});
-  win.addEventListener('mouseleave',()=>{if(!isMobile())paused=false;last=0;});
   document.addEventListener('visibilitychange',()=>{last=0;});
   window.addEventListener('resize',()=>{last=0;});
   if(!reduced())requestAnimationFrame(frame);

@@ -389,7 +389,7 @@ function render() {
         setTimeout(()=>{row.classList.remove('wave-in');turning=false;},760);
       },760);
     }
-    function autoplay(){} // Navegación exclusivamente manual.
+    function autoplay(){if(teaserTimer)clearInterval(teaserTimer);if(!reduceMotion.matches&&ordered.length>12)teaserTimer=setInterval(()=>step(1),6500);}
     el.querySelectorAll('[data-teaser-dir]').forEach(b=>b.addEventListener('click',()=>{step(Number(b.dataset.teaserDir));autoplay();}));
     paint();autoplay();
   }
