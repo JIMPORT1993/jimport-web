@@ -141,14 +141,27 @@
     }
   }
   function norm(v){return String(v??"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");}
-  // Busca por palabras clave en todos los datos visibles del producto.
-  // Ej.: "100w", "100 W" y "100 watts" encuentran los artículos de 100 W.
-  function searchable(v){return norm(v).replace(/(\d+)\s*(watts?|w)(?![a-z])/g,"$1w").replace(/[^a-z0-9]+/g," ").trim();}
+  // Potencia exacta del producto, no números de SKU ni menciones de compatibilidad.
+  function searchable(v){return norm(v).replace(/(\d+(?:[.,]\d+)?)\s*(?:vatios?|watts?|w)(?![a-z])/g,(_,n)=>n.replace(',','.')+'w').replace(/[^a-z0-9.]+/g,' ').replace(/\.(?!\d)|(?<!\d)\./g,' ').trim();}
   function matchesSearch(p, query){
-    const content=searchable([p.name,p.brand,p.model,p.description,p.category,p.sku,p.specifications,p.features].filter(v=>typeof v==="string"||typeof v==="number").join(" "));
-    const stopWords=new Set(["busco","buscar","quiero","necesito","me","un","una","unos","unas","de","del","el","la","los","las","con","para","por","favor","que","tenga","tienen","tiene","producto","productos","algun","alguna"]);
+    const fields=[p.name,p.brand,p.model,p.description,p.category,p.sku,p.specifications,p.features,p.codigo,p.code];
+    const content=searchable(fields.filter(v=>typeof v==='string'||typeof v==='number').join(' '));
+    const tokens=content.split(/\s+/);
+    const identity=searchable([p.name,p.model].filter(Boolean).join(' '));
+    const powers=new Set([...identity.matchAll(/(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)w(?=$|[^a-z0-9])/g)].map(m=>Number(m[1])));
+    // If the title has no rating, use only explicitly labeled maximum/total power.
+    if(!powers.size){
+      const details=norm([p.description,p.specifications,p.features].filter(v=>typeof v==='string').join(' '));
+      const m=details.match(/(?:potencia\s+(?:maxima|total)|(?:maximum|max|total)\s+(?:output\s+)?power)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:w(?:atts?)?|vatios?)\b/);
+      if(m)powers.add(Number(m[1].replace(',','.')));
+    }
+    const stopWords=new Set(['busco','buscar','quiero','necesito','me','un','una','unos','unas','de','del','el','la','los','las','con','para','por','favor','que','tenga','tienen','tiene','producto','productos','algun','alguna']);
     const terms=searchable(query).split(/\s+/).filter(term=>term&&!stopWords.has(term));
-    return terms.every(term=>content.includes(term));
+    return terms.every(term=>{
+      if(/^\d+(?:\.\d+)?w?$/.test(term))return powers.has(Number(term.replace(/w$/,'')));
+      if(/\d/.test(term))return tokens.includes(term);
+      return tokens.some(t=>t.startsWith(term));
+    });
   }
   // Una ficha por modelo/SKU en la interfaz; los registros originales permanecen en Supabase.
   // Evita fichas repetidas sin modificar registros de inventario en Supabase.
