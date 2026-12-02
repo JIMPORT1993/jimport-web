@@ -2035,3 +2035,8 @@ body{background:#080f1c!important;color:#edf4ff!important}
 /* Contraste de tarjetas del catálogo */
 body #productGrid.catalog-same-design .catalog-teaser>span:not(.bf-discount-badge):not(.jp-live-discount),body #productGrid .catalog-teaser>span:not(.bf-discount-badge):not(.jp-live-discount){color:#14283e!important;}
 body #productGrid .catalog-teaser>small{color:#007d60!important;}
+
+/* Fotografías completas y centradas: solo carrusel del catálogo. */
+#jpShowcaseTrack .jp-showcase-card .jp-showcase-visual{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:12px!important;min-height:0!important;min-width:0!important;}
+#jpShowcaseTrack .jp-showcase-card .jp-showcase-visual img{display:block!important;position:static!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;transform:none!important;filter:none!important;flex:0 1 auto!important;}
+@media(max-width:800px){#jpShowcaseTrack .jp-showcase-card .jp-showcase-visual{padding:8px!important;}}
