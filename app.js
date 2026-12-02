@@ -321,16 +321,11 @@ let catalogPage=0, catalogFilterKey=null;
       categoryFilter.value=categories.find(c=>norm(c)===norm(currentCategory))||"";
     }
     const brand=brandFilter.value, category=categoryFilter?.value||"";
-    const list=uniqueProducts(products.filter(p=>!promotedProductIds.has(String(p.id))&&(!q||matchesSearch(p,q))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category))));
+    const list=uniqueProducts(products.filter(p=>p.active!==false&&(!q||matchesSearch(p,q))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category))));
     const filterKey=JSON.stringify([q,brand,category]);if(filterKey!==catalogFilterKey){catalogPage=0;catalogFilterKey=filterKey;}
     catalogPage=Math.min(catalogPage,Math.max(0,Math.ceil(list.length/catalogPageSize)-1));
-    renderWeekly();tickCampaign();renderCatalogTeasers();
+    renderWeekly();tickCampaign();
     renderShowcaseProducts();
-    if(!brand && !category && !q){
-      grid.innerHTML='<div class="empty catalog-welcome"><strong>¿Qué estás buscando?</strong><p>Selecciona una marca o categoría para explorar nuestros productos.</p></div>';
-      status.textContent=products.length?`${products.length} productos disponibles. Selecciona una marca o categoría.`:'Selecciona una marca o categoría para ver los productos.';
-      renderHero();return;
-    }
     grid.classList.add("catalog-same-design");
     function filteredStatus(p){const raw=String(p.stock||"").toLowerCase().trim();if(raw.includes("agot")||raw.includes("sin stock"))return ["Agotado","out"];if(raw.includes("lleg")||raw.includes("próxim")||raw.includes("proxim")||raw.includes("pedido"))return ["Llegando","coming"];if(raw.includes("stock")||raw.includes("disponib"))return ["En stock","available"];return ["Consultar","unknown"];}
     grid.innerHTML=list.slice(catalogPage*catalogPageSize,(catalogPage+1)*catalogPageSize).map(p=>`<article class="catalog-teaser catalog-teaser-clickable" data-catalog-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`}<span>${esc(p.name)}</span><small>${esc(p.brand)}</small>${blackFridayProductPrice(p)}<a class="jp-card-wa" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" href="${esc(wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p)+'\n'+location.origin+location.pathname+'?producto='+encodeURIComponent(p.id)))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.7-.4-2.3.6.6-2.3-.4-.7A8 8 0 0 1 12 4zm-3 3c-.6 0-1.5 1-1.5 2.3 0 2.8 3.5 6.5 6.6 7.2 1.4.3 2.9-.6 3-1.6.1-.5-2.5-1.8-2.8-1.6l-1 1.1c-1.5-.6-3-2-3.5-3.5l.8-.9c.2-.3-.8-3-1.6-3z"/></svg></a><em class="teaser-stock teaser-stock--${filteredStatus(p)[1]}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${filteredStatus(p)[0]}</span></em></article>`).join("");
@@ -343,7 +338,7 @@ let catalogPage=0, catalogFilterKey=null;
     if(list.length)grid.append(catalogPagination(list.length,catalogPage,n=>{catalogPage=n;render();grid.scrollIntoView({block:'start'});}));
     if(!list.length)grid.innerHTML='<div class="empty">No hay productos para esta selección. <button type="button" id="emptyReset" class="clear-filters">Elegir otra marca o categoría</button></div>';
     document.getElementById("emptyReset")?.addEventListener("click",clearFilters);
-    status.textContent=q?`Resultados de búsqueda: ${list.length} producto(s) encontrado(s)`:`Mostrando ${list.length} de ${products.length} productos disponibles`;
+    status.textContent=q?`Resultados de búsqueda: ${list.length} producto(s) encontrado(s)`:`Mostrando ${list.length?catalogPage*catalogPageSize+1:0}–${Math.min((catalogPage+1)*catalogPageSize,list.length)} de ${list.length} productos`;
     renderHero();
   }
   // La portada usa exclusivamente las fotografías registradas en Supabase.
@@ -375,25 +370,6 @@ let catalogPage=0, catalogFilterKey=null;
       if(ev.target===card&&(ev.key==='Enter' || ev.key===' ')){ev.preventDefault(); const p=ordered.find(x=>String(x.id)===String(card.dataset.showcaseProduct)); if(p)openProductInfo(p);}
     }));
     target.querySelectorAll('.jp-showcase-card').forEach(card=>card.setAttribute('tabindex','0'));
-  }
-  let teaserTimer=null, teaserPosition=0;
-
-  function renderCatalogTeasers(){
-    const el=document.getElementById("catalogTeasers"); if(!el)return;
-    const withImages=products.filter(p=>p.active!==false);
-    const weeklyActive=Boolean(window.weeklyOffersEnabled || document.body.classList.contains('weekly-offers-active'));
-    el.classList.toggle('catalog-teasers--regular',!blackFridayEnabled&&!weeklyActive);
-    el.hidden=Boolean(brandFilter.value || categoryFilter?.value || search.value.trim());
-    if(teaserTimer){clearInterval(teaserTimer);teaserTimer=null;}
-    if(!withImages.length){el.innerHTML='<p class="catalog-teaser-empty">Todavía no hay productos publicados en el catálogo.</p>';return;}
-    const ordered=[...withImages].sort((a,b)=>norm(a.brand).localeCompare(norm(b.brand),'es') || norm(a.name).localeCompare(norm(b.name),'es'));
-    teaserPosition=Math.min(teaserPosition,Math.max(0,Math.ceil(ordered.length/catalogPageSize)-1)*catalogPageSize);
-    el.innerHTML=`<p class="catalog-teaser-title">Todos nuestros productos · ${ordered.length} artículos</p><div class="catalog-teaser-row"></div>`;
-    const row=el.querySelector('.catalog-teaser-row');
-    function teaserStatus(p){const raw=String(p.stock||'').toLowerCase().trim();if(raw.includes('agot')||raw.includes('sin stock'))return ['Agotado','out'];if(raw.includes('lleg')||raw.includes('próxim')||raw.includes('proxim')||raw.includes('pedido'))return ['Llegando','coming'];if(raw.includes('stock')||raw.includes('disponib'))return ['En stock','available'];return ['Consultar','unknown'];}
-    function paint(){const count=catalogPageSize;row.innerHTML=ordered.slice(teaserPosition,teaserPosition+count).map(p=>`<article class="catalog-teaser catalog-teaser-clickable" data-teaser-product="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver descripción de ${esc(p.name)}">${p.image_url && /^https?:\/\//i.test(p.image_url)?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="catalog-teaser-image"><span class="placeholder-icon">✳</span></div>`}<span>${esc(p.name)}</span><small>${esc(p.brand)}</small>${blackFridayProductPrice(p)}<a class="jp-card-wa" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" href="${esc(wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(p)+productPhoto(p)+'\n'+location.origin+location.pathname+'?producto='+encodeURIComponent(p.id)))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.7-.4-2.3.6.6-2.3-.4-.7A8 8 0 0 1 12 4zm-3 3c-.6 0-1.5 1-1.5 2.3 0 2.8 3.5 6.5 6.6 7.2 1.4.3 2.9-.6 3-1.6.1-.5-2.5-1.8-2.8-1.6l-1 1.1c-1.5-.6-3-2-3.5-3.5l.8-.9c.2-.3-.8-3-1.6-3z"/></svg></a><em class="teaser-stock teaser-stock--${teaserStatus(p)[1]}"><i class="teaser-stock-dot" aria-hidden="true"></i><span>${teaserStatus(p)[0]}</span></em></article>`).join('');row.querySelectorAll('[data-teaser-product]').forEach(card=>{const open=()=>{const p=ordered.find(x=>String(x.id)===card.dataset.teaserProduct);if(p)openProductInfo(p);};card.addEventListener('click',e=>{if(e.target.closest('[data-teaser-cart],a'))return;open();});card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('[data-teaser-cart],a')){e.preventDefault();open();}});});row.querySelectorAll('[data-teaser-cart]').forEach(b=>b.addEventListener('click',()=>{if(window.JIMPORT_CART_ADD){if(!window.JIMPORT_CART_ADD(b.dataset.teaserCart))return;b.textContent='✓ Añadido al carrito';setTimeout(()=>b.textContent='＋ Añadir al carrito',1600);}else alert('El pedido todavía está cargando. Inténtalo nuevamente.');}));}
-    paint();
-    el.append(catalogPagination(ordered.length,Math.floor(teaserPosition/catalogPageSize),n=>{teaserPosition=n*catalogPageSize;renderCatalogTeasers();el.scrollIntoView({block:'start'});}));
   }
   function renderHero(){
     const standard=document.getElementById('jpStandardHero');
