@@ -22,7 +22,8 @@
   const wholesalePrice = p => Number(p?.wholesale_price ?? p?.price ?? 0);
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayRegularPrice = p => Math.round(blackFridayPrice(p)/(1-Math.min(90,blackFridayPercent)/100));
+  const calculatedReference = (price,pct) => Math.round((price*(1+pct/100))+1e-9);
+  const blackFridayRegularPrice = p => calculatedReference(blackFridayPrice(p),blackFridayPercent);
   const blackFridayDiscount = p => 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const promotionPercent=p=>blackFridayEnabled?blackFridayPercent:weeklyActive(p)?Math.max(0,Math.min(90,Number(weekly.percent)||0)):0;
@@ -30,8 +31,8 @@
     const price=displayPrice(p), pct=promotionPercent(p), prior=Number(p.old_price);
     const verified=p.old_price_verified===true && prior>price;
     const actual=verified?Math.round((1-price/prior)*100):0;
-    const reference=pct>0?Math.round(price/(1-pct/100)*100)/100:price;
-    return `<div class="jp-price-stack">${pct>0?`<span class="jp-price-target">${verified&&actual===pct?`-${pct}% de descuento`:'Oferta especial'}</span>${verified&&actual===pct?`<small>Antes: <del>${money(prior)}</del></small>`:''}`:''}<strong class="teaser-price">Ahora: ${money(price)}</strong></div>`;
+    const reference=pct>0?calculatedReference(price,pct):price;
+    return `<div class="jp-price-stack">${pct>0?`<span class="jp-price-target">${verified&&actual===pct?`-${pct}% de descuento`:'Oferta especial'}</span>${verified&&actual===pct?`<small>Antes: <del>${money(prior)}</del></small>`:`<small>Referencia calculada (+${pct}%): ${money(reference)}</small>`}`:''}<strong class="teaser-price">Ahora: ${money(price)}</strong></div>`;
   }
   function renderWeekly(){const el=document.getElementById('weeklyPublic');if(!el)return;const list=products.filter(weeklyActive);el.hidden=!list.length;el.querySelector('.weekly-track').innerHTML=list.map(p=>`<article class="weekly-card"><img src="${esc(p.image_url||'assets/logo-jimport.png')}" alt="${esc(p.name)}"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b>${promotionPriceMarkup(p)}<a href="${wa('Hola JIMPORT, deseo '+p.name+' · '+displayPriceText(p)+productPhoto(p))}" target="_blank" rel="noopener">Consultar oferta</a></article>`).join('');}
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
