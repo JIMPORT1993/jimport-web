@@ -11,7 +11,8 @@
   document.getElementById("year").textContent = new Date().getFullYear();
   let products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
   let campaignName = "Black Friday";
-  const displayPrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
+  const basePrice = p => displayPriceMode === "wholesale" ? Number(p.wholesale_price ?? p.price ?? 0) : displayPriceMode === "live" ? livePrice(p) : Number(p.price || 0);
+  const displayPrice = p => campaignName==='Ofertas de la Semana'&&campaignApplies(p)?Math.round(basePrice(p)*(1-Math.max(0,Math.min(100,blackFridayPercent))/100)*100)/100:basePrice(p);
   const displayPriceText = p => money(displayPrice(p));
   const retailPrice = p => Number(p?.price || 0);
   const livePrice = p => { const r=retailPrice(p), w=Number(p?.wholesale_price ?? p?.price ?? 0); return r>0 && w>0 ? Math.floor((r+w)/2) : (r||w||0); };
@@ -21,13 +22,13 @@
   // Black Friday es una capa visual sobre el modo seleccionado: NO cambia los precios guardados.
 
   let campaignScope='all',campaignIds=new Set(),weeklyIds=new Set(),campaignEnd=null;
-  const campaignApplies=p=>blackFridayEnabled&&(campaignScope!=='selected'||campaignIds.has(String(p.id)));
+  const campaignApplies=p=>blackFridayEnabled&&(campaignName==='Ofertas de la Semana'?weeklyIds.has(String(p.id)):campaignScope!=='selected'||campaignIds.has(String(p.id)));
   function tickCampaign(){const box=document.getElementById('jpCountdown');const left=campaignEnd?Date.parse(campaignEnd)-Date.now():0;box.hidden=!(blackFridayEnabled&&left>0);if(left>0){let n=Math.ceil(left/1000);document.getElementById('jpCountdownTitle').textContent=campaignName+' · Termina en';document.getElementById('jpCountdownDigits').textContent=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(' : ');}else if(campaignEnd&&blackFridayEnabled){syncOpenPagePrices();}}
   setInterval(tickCampaign,1000);
-  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=products.filter(p=>weeklyIds.has(String(p.id)));section.hidden=!list.length;const cards=list.map(p=>`<button type="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span><strong>${displayPriceText(p)}</strong></button>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);});}
+  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=products.filter(p=>p.active!==false&&weeklyIds.has(String(p.id)));section.hidden=!list.length;const cards=list.map(p=>`<button type="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span>${blackFridayProductPrice(p)}</button>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);});}
   const blackFridayPrice = p => displayPrice(p);
-  const blackFridayRegularPrice = p => Math.ceil(blackFridayPrice(p) * (1 + blackFridayPercent / 100) - 1e-9);
-  const blackFridayDiscount = p => campaignApplies(p) && blackFridayPrice(p) > 0 ? blackFridayPercent : 0;
+  const blackFridayRegularPrice = p => campaignName==='Ofertas de la Semana'?basePrice(p):Math.ceil(blackFridayPrice(p) * (1 + blackFridayPercent / 100) - 1e-9);
+  const blackFridayDiscount = p => campaignApplies(p) && basePrice(p) > 0 ? blackFridayPercent : 0;
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = discount => discount>0 ? `<span class="bf-discount-badge">-${discount}%</span>` : '';
   const blackFridayProductPrice = p => {
@@ -37,10 +38,10 @@
   };
   const blackFridayComboSale = c => Number(c.combo_price||0);
   const blackFridayComboRegular = c => Math.ceil(blackFridayComboSale(c) * (1 + blackFridayPercent / 100) - 1e-9);
-  const blackFridayComboDiscount = c => blackFridayEnabled && campaignScope==='all' && blackFridayComboSale(c)>0 ? blackFridayPercent : 0;
+  const blackFridayComboDiscount = c => blackFridayEnabled && campaignName!=='Ofertas de la Semana' && campaignScope==='all' && blackFridayComboSale(c)>0 ? blackFridayPercent : 0;
   const blackFridayPromoSale = p => Number(p.sale_price||0);
   const blackFridayPromoRegular = p => Math.ceil(blackFridayPromoSale(p) * (1 + blackFridayPercent / 100) - 1e-9);
-  const blackFridayPromoDiscount = p => blackFridayEnabled && campaignScope==='all' && blackFridayPromoSale(p)>0 ? blackFridayPercent : 0;
+  const blackFridayPromoDiscount = p => blackFridayEnabled && campaignName!=='Ofertas de la Semana' && campaignScope==='all' && blackFridayPromoSale(p)>0 ? blackFridayPercent : 0;
   const knownBrands=[]; // Las marcas se obtienen de los productos reales, no de una lista fija.
   const demo = [
     {id:"demo1",name:"Hub USB-C 6 en 1",brand:"UGREEN",model:"Ejemplo",price:29.90,old_price:null,stock:"En stock",image_url:"",description:"Conecta tus dispositivos con una sola solución.",demo:true},
