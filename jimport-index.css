@@ -2031,3 +2031,7 @@ body{background:#080f1c!important;color:#edf4ff!important}
 .jx-cart-bar{max-width:calc(100vw - 24px)!important}
 @media(max-width:800px){#productos{padding:26px 12px!important} #productos .filters{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important} #productos .jimport-search-box{grid-column:1/-1!important} #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important} #productGrid .catalog-teaser{padding:9px!important} #productGrid .catalog-teaser>span:not(.bf-discount-badge){font-size:13px!important} #productGrid .teaser-price{font-size:20px!important} #productGrid .jp-card-wa{top:13px!important;right:13px!important;width:32px!important;height:32px!important} .jp-showcase-card .jp-showcase-visual{height:145px!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important} .jp-showcase-track,.jp-week-track{animation:none!important}}
+
+/* Contraste de tarjetas del catálogo */
+body #productGrid.catalog-same-design .catalog-teaser>span:not(.bf-discount-badge):not(.jp-live-discount),body #productGrid .catalog-teaser>span:not(.bf-discount-badge):not(.jp-live-discount){color:#14283e!important;}
+body #productGrid .catalog-teaser>small{color:#007d60!important;}
