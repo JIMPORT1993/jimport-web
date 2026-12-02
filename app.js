@@ -12,7 +12,7 @@
   const productWa = p => waBadge(wa("Hola JIMPORT, deseo información sobre "+p.name+"\n"+whatsappProductPrice(p)+productPhoto(p)+"\n"+location.origin+location.pathname+"?producto="+encodeURIComponent(p.id)));
   ["headerWhatsapp","contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); el.href=wa(); });
   document.getElementById("year").textContent = new Date().getFullYear();
-  let products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
+  let rawProducts = [], products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
   let campaignName = "Black Friday";
   const effectiveMode=p=>campaignName==='Ofertas de la Semana'&&campaignApplies(p)?(weeklyOptions[String(p.id)]?.mode||displayPriceMode):displayPriceMode;
   const effectivePercent=p=>campaignName==='Ofertas de la Semana'?0:blackFridayPercent;
@@ -30,7 +30,7 @@
   const campaignApplies=p=>blackFridayEnabled&&(campaignName==='Ofertas de la Semana'?weeklyIds.has(String(p.id)):campaignScope!=='selected'||campaignIds.has(String(p.id)));
   function tickCampaign(){const box=document.getElementById('jpCountdown');const left=campaignEnd?Date.parse(campaignEnd)-Date.now():0;box.hidden=!(blackFridayEnabled&&left>0);if(left>0){let n=Math.ceil(left/1000);document.getElementById('jpCountdownTitle').textContent=campaignName+' · Termina en';document.getElementById('jpCountdownDigits').textContent=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(' : ');}else if(campaignEnd&&blackFridayEnabled){syncOpenPagePrices();}}
   setInterval(tickCampaign,1000);
-  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=products.filter(p=>p.active!==false&&weeklyIds.has(String(p.id)));section.hidden=!list.length||!blackFridayEnabled||campaignName!=='Ofertas de la Semana';const cards=list.map(p=>`<article tabindex="0" role="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span><span class="jp-week-offer">⚡ PRECIO ESPECIAL</span><strong class="jp-week-cost">${displayPriceText(p)}</strong><span class="jp-week-cta">Ver producto ›</span>${productWa(p)}</article>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('[data-week-id]').forEach(b=>{const open=e=>{if(e.target.closest('a'))return;const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);};b.onclick=open;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e);}};});}
+  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=uniqueProducts(rawProducts.filter(p=>p.active!==false&&weeklyIds.has(String(p.id))));section.hidden=!list.length||!blackFridayEnabled||campaignName!=='Ofertas de la Semana';if(section.hidden){track.replaceChildren();return;}const cards=list.map(p=>`<article tabindex="0" role="button" class="jp-week-card" data-week-id="${esc(p.id)}">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:''}<span>${esc(p.name)}</span><span class="jp-week-offer">⚡ PRECIO ESPECIAL</span><strong class="jp-week-cost">${displayPriceText(p)}</strong><span class="jp-week-cta">Ver producto ›</span>${productWa(p)}</article>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('[data-week-id]').forEach(b=>{const open=e=>{if(e.target.closest('a'))return;const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo(p);};b.onclick=open;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e);}};});}
   const blackFridayPrice = p => displayPrice(p);
   const blackFridayRegularPrice = p => campaignName==='Ofertas de la Semana'?basePrice(p):Math.ceil(blackFridayPrice(p) * (1 + blackFridayPercent / 100) - 1e-9);
   const blackFridayDiscount = p => campaignApplies(p) && basePrice(p) > 0 ? effectivePercent(p) : 0;
@@ -77,6 +77,7 @@
       const settings = {display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],weekly_product_options:weeklyOptions,campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount};
       const signature = JSON.stringify(settings);
       if(lastSettingsSignature !== null && signature !== lastSettingsSignature){
+        products=uniqueProducts(rawProducts);
         render();
         renderPromotion();
         updateOpenProductPrice();
@@ -128,7 +129,8 @@
         if(!data || data.length<batchSize) break;
       }
       // Los productos antiguos sin columna active se consideran visibles.
-      products=uniqueProducts(all.filter(p=>p.active!==false));
+      rawProducts=all.filter(p=>p.active!==false);
+      products=uniqueProducts(rawProducts);
       render();
     } catch(error){
       console.error("JIMPORT: error al cargar productos",error);
@@ -163,6 +165,7 @@
       const key=nanoOrange?"nano-charger-naranja":brand+"|"+(name?"name:"+name:sku?"sku:"+sku:"model:"+model);
       const existing=groups.get(key);
       if(!existing){groups.set(key,p);continue;}
+      if(campaignName==='Ofertas de la Semana'&&blackFridayEnabled&&weeklyIds.has(String(p.id))!==weeklyIds.has(String(existing.id))){if(weeklyIds.has(String(p.id)))groups.set(key,p);continue;}
       const isInStock=x=>/^(en stock|disponible)$/i.test(String(x.stock||"").trim());
       const score=x=>(x.image_url?2:0)+(x.description?1:0)+(x.specifications?1:0);
       if(nanoOrange){
