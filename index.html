@@ -17,8 +17,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"OnlineStore","name":"JIMPORT","url":"https://jimport-web.vercel.app/","description":"Tienda online de tecnología y accesorios. Consulta disponibilidad, compatibilidad y envíos por WhatsApp.","currenciesAccepted":"USD","areaServed":"EC"}
 </script>
-<style id="live-no-discount">#heroLiveTrack .jp-bf-card-badge,#heroLiveTrack del{display:none!important}</style>
-<link rel="stylesheet" href="jimport-update.css?v=20261202-unificado-v3"></head>
+<link rel="stylesheet" href="jimport-visual.css?v=20261202"></head>
 <body>
 <a class="skip-link" href="#productos">Ir al catálogo</a>
 <header class="topbar">
@@ -36,8 +35,8 @@
     </div>
   </div>
   <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menú">☰ <span>Menú</span></button>
-  <nav id="mainNav"><a href="#productos">Productos</a><a href="#promociones">Promociones</a><a href="#opiniones">Opiniones</a><a href="#nosotros">Nosotros</a><a href="#ubicacion">Cómo llegar</a><a href="#contacto">Contacto</a></nav>
-  <a class="button button-small" href="https://www.servientrega.com.ec/" target="_blank" rel="noopener">Rastrear envío</a>
+  <nav id="mainNav"><a href="#productos">Productos</a><a href="#promociones">Promociones</a><a href="#opiniones">Opiniones</a><a href="#nosotros">Nosotros</a><a href="#ubicacion">Cómo llegar</a><a href="#contacto">Contacto</a><a href="https://www.servientrega.com.ec/" target="_blank" rel="noopener noreferrer">Rastrear envío</a></nav>
+  <a class="button button-small" id="headerWhatsapp" target="_blank" rel="noopener">Consultar por WhatsApp</a>
 </header>
 <section class="jp-hero" id="jpStandardHero" aria-label="Tecnología premium JIMPORT">
   <div class="jp-hero-glow" aria-hidden="true"></div>
@@ -67,16 +66,15 @@
     <div class="jp-hero-copy">
       <span class="jp-kicker">JIMPORT · BLACK FRIDAY</span>
       <div class="jp-bf-badge">BLACK <b>FRIDAY</b></div>
-      <h1><span class="jp-hero-brands">Tecnología con</span><span class="jp-hero-subhead">precios especiales</span><em>y ofertas especiales</em></h1>
-      <p>Descubre nuestra campaña de tecnología y accesorios.</p>
-      <div id="campaignCountdown" class="campaign-countdown" hidden><span>LA CAMPAÑA TERMINA EN</span><strong>00 : 00 : 00 : 00</strong><small>DÍAS · HORAS · MINUTOS · SEGUNDOS</small></div>
-      <div class="jp-bf-stats" aria-label="Resumen de ofertas de campaña">
-        <div class="jp-bf-stat"><small>CAMPAÑA</small><strong id="heroTopDiscount">Precios especiales</strong></div>
+      <h1><span class="jp-hero-brands">Tecnología con</span><span class="jp-hero-subhead">precios al por mayor</span><em>y descuentos reales</em></h1>
+      <p>Descubre ofertas Black Friday en UGREEN, ANKER y más. Usamos precio al por mayor para mostrarte el descuento frente al valor regular.</p>
+      <div class="jp-bf-stats" aria-label="Resumen de ofertas Black Friday">
+        <div class="jp-bf-stat"><small>DESCUENTO TOP</small><strong id="heroTopDiscount">Hasta 0% OFF</strong></div>
         <div class="jp-bf-stat"><small>OFERTAS ACTIVAS</small><strong id="heroDealCount">0 ofertas</strong></div>
       </div>
       <div class="jp-hero-actions"><a href="#productos" class="jp-main-cta">🔥 Ver ofertas <span aria-hidden="true">→</span></a><a href="#promociones" class="jp-secondary-cta">٪ Promociones</a></div>
       <div class="jp-brands jp-bf-brands" aria-label="Marcas UGREEN y ANKER"><strong>UGREEN</strong><span aria-hidden="true"></span><strong>ANKER</strong><span aria-hidden="true"></span><strong>DJI</strong></div>
-      <p class="jp-bf-note">Los precios finales corresponden a la modalidad seleccionada.</p>
+      <p class="jp-bf-note">* El porcentaje se calcula comparando el precio normal con el precio al por mayor cuando esté disponible.</p>
     </div>
     <div class="jp-products" aria-label="Selección Black Friday de productos">
        <div class="jp-orbit" aria-hidden="true"></div><div class="jp-stage" aria-hidden="true"></div>
@@ -89,7 +87,7 @@
        <img class="jp-product jp-hub" src="assets/premium-hub.png" alt="Adaptador multipuerto UGREEN">
     </div>
     <div class="jp-desktop-brand-pills" aria-label="Indicador Black Friday">
-      <span class="jp-brand-pill jp-brand-pill-text">OFERTAS ESPECIALES</span>
+      <span class="jp-brand-pill jp-brand-pill-text">DESCUENTO REAL</span>
     </div>
   </div>
   <div class="jp-bf-deals">
@@ -124,7 +122,8 @@
   <div class="jp-showcase-window"><div class="jp-showcase-track" id="jpShowcaseTrack"><p class="showcase-loading">Cargando productos del catálogo…</p></div></div>
 </section>
 <main>
-<section id="weeklyPublic" class="weekly-public" hidden><h2>Ofertas de la semana</h2><div class="weekly-track"></div></section><section class="reviews-section jm-reviews-home" id="opiniones" aria-labelledby="homeReviewsTitle">
+  
+<section class="reviews-section jm-reviews-home" id="opiniones" aria-labelledby="homeReviewsTitle">
   <div class="jm-reviews-header">
     <p class="eyebrow">EXPERIENCIAS REALES EN JIMPORT</p>
     <h2 id="homeReviewsTitle">Lo que opinan nuestros clientes</h2>
@@ -134,8 +133,6 @@
     <p id="reviewSummary" class="review-summary" aria-live="polite">Consultando calificaciones publicadas…</p>
     <div id="reviewsList" aria-live="polite" aria-label="Carrusel de opiniones de clientes">Cargando opiniones…</div>
   </div>
-  <div class="jm-all-actions"><button type="button" id="jmAllOpen" class="jm-all-open">Leer todas las opiniones <span aria-hidden="true">→</span></button></div>
-  <dialog id="jmAllDialog" aria-labelledby="jmAllTitle"><div class="jm-all-head"><div><small>EXPERIENCIAS REALES · JIMPORT</small><h2 id="jmAllTitle">Opiniones de nuestros clientes</h2><p id="jmAllSummary" role="status"></p></div><button type="button" id="jmAllClose" aria-label="Cerrar opiniones">×</button></div><div id="jmAllGrid"></div></dialog>
   <div class="jm-reviews-bottom"><span>Las opiniones se publican después de ser aprobadas por JIMPORT.</span><a href="calificar.html">¿Ya compraste? Califica tu experiencia →</a></div>
 </section>
 <section class="section" id="productos">
@@ -194,7 +191,8 @@
 </main>
 <footer><a class="brand footer-brand" href="#"><img class="brand-logo footer-logo" src="assets/logo-jimport.png" alt="Logo JIMPORT"></a><span>© <span id="year"></span> JIMPORT. Todos los derechos reservados.</span><a href="#preguntas">Preguntas frecuentes</a></footer>
 <a class="whatsapp-float" id="floatWhatsapp" target="_blank" rel="noopener" aria-label="Escribir a JIMPORT por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a12.7 12.7 0 0 0-10.9 19.2L3.5 29l7-1.8A12.8 12.8 0 1 0 16 3Zm0 23.2a10.4 10.4 0 0 1-5.3-1.4l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.4 10.4 0 1 1 16 26.2Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.9 5.1c.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.3-.6-.4Z"/></svg></a>
-<div id="jxCartBar" class="jx-cart-bar" hidden></div><script src="mobile-premium.js"></script><script src="config.js"></script><script src="app.js?v=20261202-unificado-v3"></script><script src="jimport-media.js?v=20261112b" defer></script><script src="jimport-commerce.js" defer></script><script src="visits.js" defer></script><script src="jimport-premium-home.js?v=3" defer></script>
+<div id="jxCartBar" class="jx-cart-bar" hidden></div><script src="mobile-premium.js"></script><script src="config.js"></script><script src="app.js?v=20261202-visual"></script><script src="jimport-media.js?v=20261112b" defer></script><script src="jimport-commerce.js" defer></script><script src="visits.js" defer></script><script src="jimport-premium-home.js?v=3" defer></script>
 <script src="jimport-responsive-carousel.js?v=3" defer></script>
+
 
 </body></html>
