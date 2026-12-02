@@ -678,3 +678,28 @@ body.black-friday-active .promo-price{display:flex;align-items:center;gap:9px;fl
 #productos .filters .jimport-search-box button:hover{background:#0966b4;}
 #productos .filters .jimport-search-box button:focus-visible{outline:3px solid #75cfff;outline-offset:2px;}
 @media(max-width:700px){#productos .filters .jimport-search-box{width:100%;flex:0 0 auto;}#productos .filters .jimport-search-box button{flex-basis:56px;}}
+
+/* Campañas JIMPORT: identidad visual adaptativa por temporada */
+body[data-campaign-theme="cyber"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#00d9ff33,transparent 25%),radial-gradient(circle at 84% 15%,#315cff44,transparent 28%),linear-gradient(135deg,#020b1b,#062b58 52%,#071b3b);border-top-color:#19d7ff66}
+body[data-campaign-theme="cyber"] .jp-bf-badge,body[data-campaign-theme="cyber"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#00d9ff,#286cff)!important;color:#04172d!important;box-shadow:0 12px 34px #00cfff44}
+body[data-campaign-theme="cyber"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="cyber"] .jp-hero-blackfriday .jp-kicker{color:#65eaff}
+body[data-campaign-theme="holiday"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#ef444433,transparent 25%),radial-gradient(circle at 84% 15%,#16a34a33,transparent 28%),linear-gradient(135deg,#071a18,#123b32 50%,#32111c);border-top-color:#e8b85a66}
+body[data-campaign-theme="holiday"] .jp-bf-badge,body[data-campaign-theme="holiday"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#c6283d,#16834b)!important;color:#fff!important}
+body[data-campaign-theme="holiday"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="holiday"] .jp-hero-blackfriday .jp-kicker{color:#f4d58b}
+body[data-campaign-theme="love"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#f472b633,transparent 25%),radial-gradient(circle at 84% 15%,#a855f733,transparent 28%),linear-gradient(135deg,#210d27,#42143c 50%,#170d30);border-top-color:#f472b666}
+body[data-campaign-theme="love"] .jp-bf-badge,body[data-campaign-theme="love"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#fb7185,#c026d3)!important;color:#fff!important}
+body[data-campaign-theme="love"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="love"] .jp-hero-blackfriday .jp-kicker{color:#ffadd1}
+body[data-campaign-theme="night"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#f9731633,transparent 25%),radial-gradient(circle at 84% 15%,#9333ea33,transparent 28%),linear-gradient(135deg,#100d20,#241338 52%,#090d1c);border-top-color:#fb923c66}
+body[data-campaign-theme="night"] .jp-bf-badge,body[data-campaign-theme="night"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#f97316,#9333ea)!important;color:#fff!important}
+body[data-campaign-theme="night"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="night"] .jp-hero-blackfriday .jp-kicker{color:#fdba74}
+body[data-campaign-theme="festival"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#facc1533,transparent 25%),radial-gradient(circle at 84% 15%,#22d3ee33,transparent 28%),linear-gradient(135deg,#071c35,#123d62 50%,#24154a);border-top-color:#facc1566}
+body[data-campaign-theme="festival"] .jp-bf-badge,body[data-campaign-theme="festival"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#facc15,#f97316)!important;color:#1b2433!important}
+body[data-campaign-theme="festival"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="festival"] .jp-hero-blackfriday .jp-kicker{color:#fde68a}
+body[data-campaign-theme="ecuador"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#facc1533,transparent 25%),radial-gradient(circle at 84% 15%,#2563eb33,transparent 28%),linear-gradient(135deg,#07152b,#102e56 50%,#281a13);border-top-color:#eab30866}
+body[data-campaign-theme="ecuador"] .jp-bf-badge,body[data-campaign-theme="ecuador"] .jp-hero-blackfriday .jp-main-cta{background:linear-gradient(120deg,#facc15,#2563eb)!important;color:#101d35!important}
+body[data-campaign-theme="ecuador"] .jp-hero-blackfriday .jp-hero-subhead,body[data-campaign-theme="ecuador"] .jp-hero-blackfriday .jp-kicker{color:#fcd34d}
+body[data-campaign-theme="blackfriday"] .jp-hero-blackfriday{background:radial-gradient(circle at 18% 14%,#ff5d212b,transparent 24%),radial-gradient(circle at 84% 15%,#ff00622b,transparent 28%),linear-gradient(135deg,#04050a,#08142e 48%,#250516)}
+body[data-campaign-theme="weekly"] #jpWeekly:not([hidden]){background:radial-gradient(ellipse at 50% 0%,#ff9f1c33,transparent 58%),linear-gradient(125deg,#07152c,#122b50 52%,#101a35);border-block-color:#f59e0b88}
+body[data-campaign-theme="weekly"] #jpWeekly h2{color:#fff;text-shadow:0 0 22px #f59e0b44}
+body[data-campaign-theme="weekly"] #jpWeekly .jp-week-offer{background:linear-gradient(90deg,#f97316,#facc15);color:#201508}
+body[data-campaign-theme="weekly"] #jpWeekly .jp-week-card{border-color:#e6a23c!important;box-shadow:0 12px 32px #0005,0 0 18px #f59e0b22}
