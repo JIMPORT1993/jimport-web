@@ -17,7 +17,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"OnlineStore","name":"JIMPORT","url":"https://jimport-web.vercel.app/","description":"Tienda online de tecnología y accesorios. Consulta disponibilidad, compatibilidad y envíos por WhatsApp.","currenciesAccepted":"USD","areaServed":"EC"}
 </script>
-<link rel="stylesheet" href="jimport-visual.css?v=20261202"></head>
+<link rel="stylesheet" href="jimport-visual.css?v=20261202"><style>#jpCountdown{margin:12px auto;text-align:center;padding:16px;background:#101c32;color:#fff;border-radius:16px;max-width:720px}#jpCountdown strong{display:block;font:700 clamp(25px,5vw,48px) monospace;color:#67e8f9;animation:jpPulse 1s infinite alternate}@keyframes jpPulse{to{opacity:.75}}#jpWeekly{padding:20px;overflow:hidden}#jpWeekly h2{text-align:center}.jp-week-window{overflow:hidden}.jp-week-track{display:flex;width:max-content;animation:jpWeek 35s linear infinite}.jp-week-group{display:flex;gap:12px;padding-right:12px}.jp-week-card{width:170px;flex:none;border:1px solid #64748b55;border-radius:12px;padding:10px;background:#142238;color:white;text-align:center;cursor:pointer}.jp-week-card img{width:100%;height:120px;object-fit:contain;background:white;border-radius:8px}.jp-week-card strong{display:block;color:#67e8f9}@keyframes jpWeek{to{transform:translateX(-50%)}}</style></head>
 <body>
 <a class="skip-link" href="#productos">Ir al catálogo</a>
 <header class="topbar">
@@ -117,7 +117,7 @@
   </div>
   <div class="jp-bf-deals"><div class="jp-bf-deals-head"><span>SELECCIÓN PRECIO LIVE</span><strong>Precios intermedios calculados automáticamente</strong></div><div class="jp-bf-deals-grid" id="heroLiveTrack"><p class="showcase-loading">Cargando productos LIVE…</p></div></div>
 </section>
-<section class="jp-desktop-showcase" aria-label="Productos reales del catálogo">
+<section id="jpCountdown" hidden><span id="jpCountdownTitle"></span><strong id="jpCountdownDigits"></strong><small>DÍAS : HORAS : MIN : SEG</small></section><section id="jpWeekly" hidden><h2>⚡ Ofertas de la semana</h2><div class="jp-week-window"><div class="jp-week-track" id="jpWeeklyTrack"></div></div></section><section class="jp-desktop-showcase" aria-label="Productos reales del catálogo">
   <div class="jp-showcase-heading"><span>PRODUCTOS DEL CATÁLOGO</span><strong>Presiona cualquier producto para ver sus características y consultar por WhatsApp</strong></div>
   <div class="jp-showcase-window"><div class="jp-showcase-track" id="jpShowcaseTrack"><p class="showcase-loading">Cargando productos del catálogo…</p></div></div>
 </section>
