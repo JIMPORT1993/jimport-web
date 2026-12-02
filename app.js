@@ -408,8 +408,6 @@ function render() {
     if(standard)standard.hidden=blackFridayEnabled||liveActive;
     if(blackFriday){blackFriday.hidden=!blackFridayEnabled;blackFriday.setAttribute('aria-label',campaignName+' JIMPORT');blackFriday.querySelectorAll('[data-campaign-name]').forEach(el=>{el.textContent=(el.dataset.campaignName==='kicker'?'JIMPORT · ':'')+campaignName.toUpperCase();});}
     if(liveHero)liveHero.hidden=!liveActive;
-    const weeklyDeals=blackFriday?.querySelector('.jp-bf-deals');
-    if(weeklyDeals)weeklyDeals.hidden=blackFridayEnabled&&campaignName==='Ofertas de la Semana';
     if(liveActive){renderLiveHero();if(heroTimer){clearInterval(heroTimer);heroTimer=null;}return;}
     if(!blackFridayEnabled){
       const featured=products.filter(p=>p.active!==false && !promotedProductIds.has(String(p.id)));
