@@ -24,8 +24,8 @@
   const blackFridayRegularPrice = p => JCampaign.targetReference(basePrice(p),blackFridayPercent);
   const blackFridayDiscount = p => blackFridayPercent;
   const campaignReferenceMarkup = p => blackFridayEnabled ? `<span class="bf-discount-badge">${esc(campaignLabel())}</span><span class="jc-clock" data-jc-global></span>` : "";
-  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;};
-  const promoPercentLabel = (p, sale, target) => JCampaign.promotion(p,sale,target).label;
+  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Referencia: ${money(reference)}</small>`;};
+  const promoPercentLabel = (p, sale, target) => "Oferta especial";
   const blackFridayPriceText = p => money(blackFridayPrice(p));
   const blackFridayBadge = (discount,p,sale) => discount>0 ? `<span class="bf-discount-badge">${promoPercentLabel(p,sale,discount)}</span>` : '';
   const blackFridayProductPrice = p => {
@@ -672,8 +672,8 @@ function renderHero(){
     return Number.isFinite(value)&&value>0?value:null;
   };
   // Helpers locales: el carrusel semanal tiene un ámbito independiente.
-  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Precio de referencia: ${money(reference)}</small>`;};
-  const promoPercentLabel = (p, sale, target) => JCampaign.promotion(p,sale,target).label;
+  const promoPriceLabel = (p, sale, reference, target) => {const info=JCampaign.promotion(p,sale,target);return info.previous!==null?`<small class="promo-reference">Precio anterior: <del>${money(info.previous)}</del></small>`:`<small class="promo-reference">Referencia: ${money(reference)}</small>`;};
+  const promoPercentLabel = (p, sale, target) => "Oferta especial";
   const modeLabel=mode=>mode==='wholesale'?'PRECIO POR MAYOR':mode==='live'?'PRECIO LIVE':'PRECIO AL PÚBLICO';
   let loading=false, pending=false;
   const timer=document.getElementById('weeklyMainClock');
@@ -709,7 +709,7 @@ function renderHero(){
       if(productsResult.error)throw productsResult.error;
 
       const now=Date.now();
-      const fallbackMode=JCampaign.mode(settingsResult.data);
+      const fallbackMode="retail";
       if(JCampaign.active(settingsResult.data)){section.hidden=true;weeklyEnd=0;tickWeekly();return;}
       const products=(productsResult.data||[]).filter(p=>p.active!==false);
       const productById=new Map(products.map(p=>[String(p.id),p]));
@@ -747,7 +747,7 @@ function renderHero(){
             <small>${esc(product.brand||'JIMPORT')}</small>
             <h3>${esc(product.name)}</h3>
             <p class="weekly-card-model">${esc(product.model||product.category||'Tecnología seleccionada')}</p>
-            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice,actualDiscount)}`:""}<strong>Ahora: ${money(basePrice)}</strong></div>
+            <div class="weekly-card-prices">${actualDiscount?`${promoPriceLabel(product,basePrice,previousPrice,actualDiscount)}`:""}<strong>${money(basePrice)}</strong></div>
             <a href="${href}" ${wa?'target="_blank" rel="noopener noreferrer"':''}>Consultar oferta <span>↗</span></a>
           </div>
         </article>`;
