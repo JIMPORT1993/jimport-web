@@ -2066,3 +2066,12 @@ body #productGrid .catalog-teaser>small{color:#007d60!important;}
 #productGrid{scroll-margin-top:12px!important}
 @media(max-width:800px){#productos .section-heading{display:block!important;margin-bottom:12px!important}#productos .section-heading>p{font-size:13px!important;margin-top:7px!important}#jpCategoryTiles{padding:2px 0 6px!important;scrollbar-width:thin}#jpCategoryTiles button{font-size:12px!important;padding:5px 8px!important}#jpCategoryTiles button svg{width:25px!important;height:25px!important}#productos .filters select{font-size:13px!important;min-width:0!important;padding-inline:8px!important}#productos .filters input{font-size:14px!important;min-width:0!important}#floatWhatsapp{width:44px!important;height:44px!important;right:8px!important;bottom:calc(66px + env(safe-area-inset-bottom))!important}#floatWhatsapp svg{width:24px!important;height:24px!important}}
 @media(prefers-reduced-motion:reduce){#jpCategoryTiles button svg{animation:none!important;transition:none!important;transform:none!important}}
+
+/* Infinite category rail, independent of product carousel */
+#jpCategoryTiles{display:block!important;position:relative;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;scroll-behavior:auto!important;overscroll-behavior-x:contain;max-width:100%;min-width:0;padding:5px 0 8px!important;touch-action:pan-x pan-y;}
+#jpCategoryTiles::-webkit-scrollbar{display:none}
+#jpCategoryTiles .jp-category-track{display:flex;gap:8px;width:max-content;align-items:center;}
+#jpCategoryTiles .jp-category-group{display:flex;gap:8px;flex:none;align-items:center;}
+#jpCategoryTiles button{flex:none!important;white-space:nowrap;min-height:44px!important;}
+#productGrid{scroll-margin-top:110px;}
+@media(max-width:700px){#productGrid{scroll-margin-top:95px;}}
