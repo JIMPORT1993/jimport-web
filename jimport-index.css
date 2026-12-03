@@ -2053,3 +2053,16 @@ body #productGrid .catalog-teaser>small{color:#007d60!important;}
 #productGrid{scroll-margin-top:110px;}
 #productos .filters #categoryFilter{display:none!important;}
 @media(max-width:800px){#jpCategoryTiles{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;}#jpCategoryTiles button{padding:8px 12px;}#productGrid{scroll-margin-top:90px;}}
+/* Compact illustrated category badges and responsive refinements */
+#productos .section-heading{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px 18px!important;margin:0 0 14px!important;min-width:0!important}
+#productos .section-heading h2,#productos .section-heading p{margin:0!important;white-space:normal!important;max-width:100%!important}
+#productos .section-heading .eyebrow{margin-bottom:6px!important}
+#jpCategoryTiles{gap:7px!important;margin:8px 0 14px!important;max-width:100%;min-width:0}
+#jpCategoryTiles button{padding:6px 10px!important;min-height:44px!important;gap:7px!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important;transition:background .2s,border-color .2s}
+#jpCategoryTiles button svg{width:28px!important;height:28px!important;padding:4px;box-sizing:border-box;background:linear-gradient(145deg,#245b80,#14304c);border-radius:8px;filter:drop-shadow(0 1px 2px #0005);color:#8ceaff!important;flex-shrink:0;transition:transform .25s}
+#jpCategoryTiles button[aria-pressed=true] svg{background:#176b89;animation:jpIconBounce .45s ease-out}
+@keyframes jpIconBounce{50%{transform:translateY(-3px) scale(1.08)}}
+@media(hover:hover){#jpCategoryTiles button:hover svg{transform:translateY(-2px) rotate(-5deg)}}
+#productGrid{scroll-margin-top:12px!important}
+@media(max-width:800px){#productos .section-heading{display:block!important;margin-bottom:12px!important}#productos .section-heading>p{font-size:13px!important;margin-top:7px!important}#jpCategoryTiles{padding:2px 0 6px!important;scrollbar-width:thin}#jpCategoryTiles button{font-size:12px!important;padding:5px 8px!important}#jpCategoryTiles button svg{width:25px!important;height:25px!important}#productos .filters select{font-size:13px!important;min-width:0!important;padding-inline:8px!important}#productos .filters input{font-size:14px!important;min-width:0!important}#floatWhatsapp{width:44px!important;height:44px!important;right:8px!important;bottom:calc(66px + env(safe-area-inset-bottom))!important}#floatWhatsapp svg{width:24px!important;height:24px!important}}
+@media(prefers-reduced-motion:reduce){#jpCategoryTiles button svg{animation:none!important;transition:none!important;transform:none!important}}
