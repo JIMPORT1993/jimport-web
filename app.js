@@ -345,21 +345,16 @@ let catalogPage=0, catalogFilterKey=null;
           }
         }
         if(!tiles.dataset.loopReady){
-          tiles.dataset.loopReady='1';let hover=false,touch=false,until=0,last=0,pos=0,previous=-1;
+          tiles.dataset.loopReady='1';let last=0,pos=0,previous=-1;
           const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-          tiles.addEventListener('mouseenter',()=>hover=true);tiles.addEventListener('mouseleave',()=>hover=false);
-          tiles.addEventListener('pointerdown',()=>{touch=true;until=performance.now()+3500;});
-          const release=()=>{touch=false;until=performance.now()+3500;};
-          window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);
-          tiles.addEventListener('wheel',()=>until=performance.now()+2500,{passive:true});
           function tick(now){
             const g=tiles.querySelector('.jp-category-group'), next=g?.nextElementSibling;
             const width=next?next.offsetLeft-g.offsetLeft:0;
             if(width>0 && width>tiles.clientWidth){
               let x=tiles.scrollLeft;
-              if(!touch){if(x>=2*width)x-=width;else if(x<width*.25)x+=width;}
+              if(x>=2*width)x-=width;else if(x<width*.25)x+=width;
               if(x!==previous)pos=x;
-              if(!hover&&!touch&&!tiles.contains(document.activeElement)&&!reduced.matches&&!document.hidden&&now>until){pos+=Math.min(now-last,40)*.035;}
+              if(!reduced.matches&&!document.hidden){pos+=Math.min(now-last,40)*.035;}
               if(pos>=2*width)pos-=width;
               tiles.scrollLeft=pos;previous=tiles.scrollLeft;
             }
