@@ -31,7 +31,7 @@ function drawChoices(){
  shown.sort((a,b)=>sort==='price-asc'?Number(a.price||0)-Number(b.price||0):sort==='price-desc'?Number(b.price||0)-Number(a.price||0):String(a.name||'').localeCompare(String(b.name||''),'es'));
  const target=$('jxProductChoices');target.replaceChildren();
  for(const p of shown){
-  const label=document.createElement('label');label.className='jx-choice jx-choice-photo';
+  const label=document.createElement('label');label.className='jx-choice jx-choice-photo jx-choice-visual';
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.includes(String(p.id));
   cb.onchange=()=>{selected=cb.checked?[...selected,String(p.id)]:selected.filter(id=>id!==String(p.id));label.classList.toggle('jx-choice-selected',cb.checked);estimate();};
   label.classList.toggle('jx-choice-selected',cb.checked);
@@ -69,7 +69,30 @@ function unifyComboInfo(){
  status('Información de los productos unificada en un solo combo. Puedes editar el nombre y la descripción antes de guardar.');
 }
 function reset(){editing='';selected=[];$('jxComboForm').reset();$('jxComboId').value='';$('jxComboActive').checked=true;drawChoices();}
-function drawList(){const el=$('jxComboList');el.replaceChildren();if(!combos.length){el.textContent='Todavía no has creado Súper Combos.';return;}combos.forEach(c=>{const row=document.createElement('div');row.className='jx-admin-row';const label=document.createElement('div');const strong=document.createElement('strong');strong.textContent=c.name+' · '+money(c.combo_price);const small=document.createElement('small');small.textContent=(c.items||[]).length+' productos · '+(c.active?'Publicado':'Oculto');label.append(strong,small);const edit=document.createElement('button');edit.className='button button-outline';edit.textContent='Editar';edit.onclick=()=>{editing=c.id;selected=(c.items||[]).map(String);$('jxComboId').value=c.id;$('jxComboName').value=c.name;$('jxComboPrice').value=c.combo_price;$('jxComboDescription').value=c.description||'';$('jxComboActive').checked=c.active;drawChoices();$('jxComboAdmin').scrollIntoView({behavior:'smooth'});};const toggle=document.createElement('button');toggle.className='button button-outline';toggle.textContent=c.active?'Ocultar':'Publicar';toggle.onclick=async()=>{const {error}=await db.from('jimport_super_combos').update({active:!c.active}).eq('id',c.id);if(error)status(error.message);else await load();};const del=document.createElement('button');del.className='button button-outline';del.textContent='Eliminar';del.onclick=async()=>{if(!confirm('¿Eliminar el Súper Combo «'+c.name+'»? No se borrarán los productos.'))return;const {error}=await db.from('jimport_super_combos').delete().eq('id',c.id);if(error)status(error.message);else await load();};row.append(label,edit,toggle,del);el.append(row);});}
+function drawList(){
+ const el=$('jxComboList');if(!el)return;el.replaceChildren();
+ if(!combos.length){const empty=document.createElement('p');empty.className='jx-combo-empty';empty.textContent='Todavía no has creado Súper Combos.';el.append(empty);return;}
+ combos.forEach(c=>{
+  const parts=(c.items||[]).map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
+  const row=document.createElement('article');row.className='jx-admin-row jx-admin-combo-card';
+  const visual=document.createElement('div');visual.className='jx-admin-combo-visual';
+  const gallery=document.createElement('div');gallery.className='jx-admin-combo-gallery';
+  parts.slice(0,4).forEach(p=>{const tile=document.createElement('div');tile.className='jx-admin-combo-thumb';if(p.image_url&&/^https?:\/\//i.test(p.image_url)){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name||'Producto del combo';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{img.remove();tile.classList.add('is-empty');tile.textContent='Sin foto';};tile.append(img);}else{tile.classList.add('is-empty');tile.textContent='Sin foto';}gallery.append(tile);});
+  if(parts.length>4){const more=document.createElement('span');more.className='jx-admin-combo-more';more.textContent='+'+(parts.length-4);gallery.append(more);}
+  visual.append(gallery);
+  const detail=document.createElement('div');detail.className='jx-admin-combo-info';
+  const title=document.createElement('strong');title.textContent=c.name||'Combo sin nombre';
+  const meta=document.createElement('small');meta.textContent=parts.length+' de '+(c.items||[]).length+' productos identificados · '+(c.active?'Publicado':'Oculto');
+  const names=document.createElement('p');names.className='jx-admin-combo-products';names.textContent=parts.map(p=>p.name).join(' + ')||'No se pudieron identificar los productos de este combo';
+  const price=document.createElement('b');price.className='jx-admin-combo-price';price.textContent=money(c.combo_price);
+  detail.append(title,meta,names,price);visual.append(detail);
+  const actions=document.createElement('div');actions.className='jx-admin-combo-actions';
+  const edit=document.createElement('button');edit.className='button button-outline';edit.textContent='Editar';edit.onclick=()=>{editing=c.id;selected=(c.items||[]).map(String);$('jxComboId').value=c.id;$('jxComboName').value=c.name;$('jxComboPrice').value=c.combo_price;$('jxComboDescription').value=c.description||'';$('jxComboActive').checked=c.active;drawChoices();$('jxComboAdmin').scrollIntoView({behavior:'smooth'});};
+  const toggle=document.createElement('button');toggle.className='button button-outline';toggle.textContent=c.active?'Ocultar':'Publicar';toggle.onclick=async()=>{const {error}=await db.from('jimport_super_combos').update({active:!c.active}).eq('id',c.id);if(error)status(error.message);else await load();};
+  const del=document.createElement('button');del.className='button button-danger';del.textContent='Eliminar';del.onclick=async()=>{if(!confirm('¿Eliminar el Súper Combo «'+c.name+'»? No se borrarán los productos.'))return;const {error}=await db.from('jimport_super_combos').delete().eq('id',c.id);if(error)status(error.message);else await load();};
+  actions.append(edit,toggle,del);row.append(visual,actions);el.append(row);
+ });
+}
 $('jxComboForm').addEventListener('submit',async e=>{e.preventDefault();if(selected.length<2){status('Selecciona al menos dos productos distintos.');return;}const price=Number($('jxComboPrice').value);if(!(price>0)){status('Ingresa un precio promocional válido.');return;}const payload={name:$('jxComboName').value.trim(),description:$('jxComboDescription').value.trim(),items:selected,combo_price:price,active:$('jxComboActive').checked};const result=editing?await db.from('jimport_super_combos').update(payload).eq('id',editing):await db.from('jimport_super_combos').insert(payload);if(result.error){status('No se pudo guardar: '+result.error.message);return;}status('Súper Combo guardado. Ya puedes verlo publicado si está activado.');reset();await load();});
 $('jxProductSearch')?.addEventListener('input',drawChoices);$('jxBrandFilter')?.addEventListener('change',drawChoices);$('jxCategoryFilter')?.addEventListener('change',drawChoices);$('jxProductSort')?.addEventListener('change',drawChoices);$('jxComboPrice')?.addEventListener('input',estimate);$('jxUnifyCombo')?.addEventListener('click',unifyComboInfo);if($('jxComboCancel'))$('jxComboCancel').onclick=reset;if($('jxReload'))$('jxReload').onclick=load;window.addEventListener('jimport-admin-ready',ready);ready();
 })();
