@@ -30,7 +30,7 @@
   const campaignApplies=p=>blackFridayEnabled&&(campaignName==='Ofertas de la Semana'?!!p.__weeklyOffer&&weeklyIds.has(String(p.id)):campaignScope!=='selected'||campaignIds.has(String(p.id)));
   function tickCampaign(){const box=document.getElementById('jpCountdown');const left=campaignEnd?Date.parse(campaignEnd)-Date.now():0;box.hidden=!(blackFridayEnabled&&left>0);if(left>0){let n=Math.ceil(left/1000);document.getElementById('jpCountdownTitle').textContent=campaignName+' · Termina en';document.getElementById('jpCountdownDigits').textContent=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(' : ');}else if(campaignEnd&&blackFridayEnabled){syncOpenPagePrices();}}
   setInterval(tickCampaign,1000);
-  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=uniqueProducts(rawProducts.filter(p=>p.active!==false&&weeklyIds.has(String(p.id))));section.hidden=!list.length||!blackFridayEnabled||campaignName!=='Ofertas de la Semana';if(section.hidden){track.replaceChildren();return;}const cards=list.map(p=>({...p,__weeklyOffer:true})).map(p=>`<article tabindex="0" role="button" class="jp-week-card" data-week-id="${esc(p.id)}" aria-label="Ver oferta de ${esc(p.name)}"><div class="jp-week-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:'✦'}</div><div class="jp-week-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><strong class="jp-week-cost">${displayPriceText(p)}</strong><span class="jp-week-offer">⚡ Precio especial</span></div>${productWa(p)}</article>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('[data-week-id]').forEach(b=>{const open=e=>{if(e.target.closest('a'))return;const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo({...p,__weeklyOffer:true});};b.onclick=open;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e);}};});}
+  function renderWeekly(){const section=document.getElementById('jpWeekly'),track=document.getElementById('jpWeeklyTrack');const list=uniqueProducts(rawProducts.filter(p=>p.active!==false&&!arrivalActive(p)&&weeklyIds.has(String(p.id))));section.hidden=!list.length||!blackFridayEnabled||campaignName!=='Ofertas de la Semana';if(section.hidden){track.replaceChildren();return;}const cards=list.map(p=>({...p,__weeklyOffer:true})).map(p=>`<article tabindex="0" role="button" class="jp-week-card" data-week-id="${esc(p.id)}" aria-label="Ver oferta de ${esc(p.name)}"><div class="jp-week-media">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:'✦'}</div><div class="jp-week-copy"><small>${esc(p.brand||'JIMPORT')}</small><h3>${esc(p.name)}</h3><strong class="jp-week-cost">${displayPriceText(p)}</strong><span class="jp-week-offer">⚡ Precio especial</span></div>${productWa(p)}</article>`).join('');const group=cards.repeat(Math.max(1,Math.ceil(12/Math.max(1,list.length))));track.innerHTML=`<div class="jp-week-group">${group}</div><div class="jp-week-group" aria-hidden="true">${group}</div>`;track.querySelectorAll('[data-week-id]').forEach(b=>{const open=e=>{if(e.target.closest('a'))return;const p=list.find(x=>String(x.id)===b.dataset.weekId);if(p)openProductInfo({...p,__weeklyOffer:true});};b.onclick=open;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e);}};});}
   const blackFridayPrice = p => displayPrice(p);
   const blackFridayRegularPrice = p => campaignName==='Ofertas de la Semana'?basePrice(p):Math.ceil(blackFridayPrice(p) * (1 + blackFridayPercent / 100) - 1e-9);
   const blackFridayDiscount = p => campaignApplies(p) && basePrice(p) > 0 ? effectivePercent(p) : 0;
@@ -117,18 +117,22 @@
   }
   // Recupera todos los productos publicados, incluso si el proyecto contiene más de 1000.
   // No se modifica ni se borra ningún registro de Supabase.
-  let arrivals={enabled:false,items:[]};
+  let arrivals={enabled:false,items:[]}, arrivalSignature=null, arrivalSyncBusy=false;
   const arrivalEligible=p=>p.active!==false&&/^(en stock|disponible)$/i.test(String(p.stock||'').trim());
   const arrivalActive=p=>arrivals.enabled&&arrivalEligible(p)&&arrivals.items.some(x=>x.id===String(p.id)&&(!x.until||Date.parse(x.until)>Date.now()));
   const arrivalBadge=()=>'<span class="jp-new-badge">✦ NUEVO INGRESO</span>';
   function decorateArrival(el,p){if(!el||!arrivalActive(p))return;el.classList.add('jp-new-marked');if(arrivals.shine)el.classList.add('jp-new-shine');if(arrivals.glow)el.classList.add('jp-new-glow');el.insertAdjacentHTML('afterbegin',arrivalBadge());}
   async function loadArrivals(){try{const {data,error}=await client.from('jimport_new_arrivals').select('*').eq('id','main').maybeSingle();if(!error&&data&&Array.isArray(data.items))arrivals=data;}catch(e){console.warn('Nuevos ingresos no disponibles',e);}}
+  function currentArrivalSignature(){return JSON.stringify([arrivals.enabled,arrivals.shine,arrivals.glow,arrivals.items.filter(x=>!x.until||Date.parse(x.until)>Date.now())]);}
+  async function syncArrivals(){if(!client||arrivalSyncBusy||arrivalSignature===null)return;arrivalSyncBusy=true;try{await loadArrivals();const next=currentArrivalSignature();if(next!==arrivalSignature){arrivalSignature=next;render();}}finally{arrivalSyncBusy=false;}}
+  setInterval(syncArrivals,5000);
   function renderArrivals(){const section=document.getElementById('jpNewArrivals'),track=document.getElementById('jpNewTrack');if(!section||!track)return;const list=arrivals.items.map(x=>rawProducts.find(p=>String(p.id)===x.id)).filter(p=>p&&arrivalActive(p));section.hidden=!list.length;track.replaceChildren();if(!list.length)return;const group=document.createElement('div');group.className='jp-new-group';for(const p of list){const b=document.createElement('button');b.type='button';b.className='jp-new-card';b.innerHTML=`<div class="jp-new-photo">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:''}</div><strong>${esc(p.name)}</strong><div>${blackFridayProductPrice(p)}</div><small>Ver producto →</small>`;decorateArrival(b,p);b.onclick=()=>openProductInfo(p);group.append(b);}track.append(group);if(list.length>3){const clone=group.cloneNode(true);clone.setAttribute('aria-hidden','true');clone.querySelectorAll('button').forEach((b,i)=>{b.tabIndex=-1;b.onclick=()=>openProductInfo(list[i]);});track.append(clone);track.classList.add('jp-new-moving');}else track.classList.remove('jp-new-moving');}
   async function load() {
     if (!client) { products=[]; status.textContent="No se pudo conectar con el catálogo. Comprueba config.js."; render(); return; }
     try {
       await refreshPriceSettings();
       await loadArrivals();
+      arrivalSignature=currentArrivalSignature();
       lastSettingsSignature=JSON.stringify({display_price_mode:displayPriceMode,black_friday_enabled:blackFridayEnabled,campaign_name:campaignName,campaign_scope:campaignScope,campaign_product_ids:[...campaignIds],weekly_product_ids:[...weeklyIds],weekly_product_options:weeklyOptions,campaign_end_at:campaignEnd,black_friday_percent:blackFridayPercent,live_show_discount:liveShowDiscount});
       const all=[]; const batchSize=500;
       for(let offset=0;offset<50000;offset+=batchSize){
@@ -149,28 +153,6 @@
     }
   }
   function norm(v){return String(v??"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");}
-  // Potencia exacta del producto, no números de SKU ni menciones de compatibilidad.
-  function searchable(v){return norm(v).replace(/(\d+(?:[.,]\d+)?)\s*(?:vatios?|watts?|w)(?![a-z])/g,(_,n)=>n.replace(',','.')+'w').replace(/[^a-z0-9.]+/g,' ').replace(/\.(?!\d)|(?<!\d)\./g,' ').trim();}
-  function matchesSearch(p, query){
-    const fields=[p.name,p.brand,p.model,p.description,p.category,p.sku,p.specifications,p.features,p.codigo,p.code];
-    const content=searchable(fields.filter(v=>typeof v==='string'||typeof v==='number').join(' '));
-    const tokens=content.split(/\s+/);
-    const identity=searchable([p.name,p.model].filter(Boolean).join(' '));
-    const powers=new Set([...identity.matchAll(/(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)w(?=$|[^a-z0-9])/g)].map(m=>Number(m[1])));
-    // If the title has no rating, use only explicitly labeled maximum/total power.
-    if(!powers.size){
-      const details=norm([p.description,p.specifications,p.features].filter(v=>typeof v==='string').join(' '));
-      const m=details.match(/(?:potencia\s+(?:maxima|total)|(?:maximum|max|total)\s+(?:output\s+)?power)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:w(?:atts?)?|vatios?)\b/);
-      if(m)powers.add(Number(m[1].replace(',','.')));
-    }
-    const stopWords=new Set(['busco','buscar','quiero','necesito','me','un','una','unos','unas','de','del','el','la','los','las','con','para','por','favor','que','tenga','tienen','tiene','producto','productos','algun','alguna']);
-    const terms=searchable(query).split(/\s+/).filter(term=>term&&!stopWords.has(term));
-    return terms.every(term=>{
-      if(/^\d+(?:\.\d+)?w?$/.test(term))return powers.has(Number(term.replace(/w$/,'')));
-      if(/\d/.test(term))return tokens.includes(term);
-      return tokens.some(t=>t.startsWith(term));
-    });
-  }
   // Una ficha por modelo/SKU en la interfaz; los registros originales permanecen en Supabase.
   // Evita fichas repetidas sin modificar registros de inventario en Supabase.
   // Para el Nano Charger naranja, conserva la ficha que NO está marcada "En stock".
@@ -1008,7 +990,7 @@ let catalogPage=0, catalogFilterKey=null;
       categoryFilter.value=categories.find(c=>norm(c)===norm(currentCategory))||"";
     }
     const brand=brandFilter.value, category=categoryFilter?.value||"";
-    const list=uniqueProducts(products.filter(p=>p.active!==false&&(!q||matchesSearch(p,q))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category))));
+    const list=window.JIMPORT_SMART_SEARCH.rank(uniqueProducts(products.filter(p=>p.active!==false&&!arrivalActive(p)&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category)))),q);
     renderDiscovery(list,categories);
     const filterKey=JSON.stringify([q,brand,category]);if(filterKey!==catalogFilterKey){catalogPage=0;catalogFilterKey=filterKey;}
     catalogPage=Math.min(catalogPage,Math.max(0,Math.ceil(list.length/catalogPageSize)-1));
@@ -1034,7 +1016,7 @@ let catalogPage=0, catalogFilterKey=null;
   function renderShowcaseProducts(){
     const target=document.getElementById('jpShowcaseTrack');
     if(!target) return;
-    const allProducts=uniqueProducts(products.filter(p=>p.active!==false));
+    const allProducts=uniqueProducts(products.filter(p=>p.active!==false&&!arrivalActive(p)));
     if(!allProducts.length){
       target.innerHTML='<p class="showcase-loading">Explora nuestros productos en el catálogo</p>';
       return;
