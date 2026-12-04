@@ -102,3 +102,6 @@
 #jimportProductInfoDialog .jp-v4 .jp-rich-spec{background:#102337}
 #jimportProductInfoDialog .jp-v4 .jp-v4-photos img{object-fit:contain;width:100%;height:clamp(140px,20vw,240px)}
 @media(max-width:700px){#jimportProductInfoDialog .jp-rich-description.jp-v4{padding:12px;gap:12px;border-radius:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid{grid-template-columns:minmax(0,1fr)}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{padding:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{font-size:17px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{font-size:14px}}
+
+/* V39 compact */
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{padding:14px;min-height:0}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{margin:6px 0;font-size:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{margin:0;line-height:1.45;font-size:14px}#jimportProductInfoDialog .jp-full-details{background:#142e43;border:1px solid #365970;border-radius:12px;padding:14px;color:#eaf5ff}#jimportProductInfoDialog .jp-full-details summary{cursor:pointer;font-weight:700;color:#a7e6ff}#jimportProductInfoDialog .jp-full-details section{padding:8px 0;border-bottom:1px solid #365970}#jimportProductInfoDialog .jp-full-details p{font-size:14px;line-height:1.5;color:#eaf5ff}

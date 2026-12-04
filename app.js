@@ -358,8 +358,40 @@
     for(const [label,k,rx] of rules){const values=[...new Set((source.match(rx)||[]).map(v=>v.replace(/\s+/g,' ').trim()))];if(values.length===1)metrics.push([label,values[0],k]);}
     const specs=[['Marca',p.brand],['Modelo',p.model],['Categoría',p.category],...metrics.map(([k,v])=>[k,v])].filter(x=>x[1]);
     const rename={'Respetuoso con la piel y delgado':'Diseño delgado y cómodo','Doble potencia para todo el día':'Energía para tu día','Tamaño perfecto':'Dimensiones y portabilidad','Inalámbrico y con cable':'Carga inalámbrica y por cable'};
+    // V39: compact public view; preserve the full source in an optional disclosure.
+    const compact=[];
+    const add=(title,text)=>{if(!text||compact.some(b=>b.title===title||b.lines[0]===text))return;compact.push({title,lines:[text]});};
+    const cleanShort=t=>t.replace(/^[•›\-]+\s*/,'').replace(/\s+/g,' ').trim();
+    const generic=/^(descripción general|características adicionales|características principales|conexiones y puertos|especificaciones técnicas|ficha técnica)$/i;
+    const noise=/ver más|sobre este artículo|acerca de este producto|garantía en sri lanka|https?:|\$\s*\d|^comprar\b|^marca\s|^modelo\s|^color\s/i;
+    if(/usb.?c.*hdmi/i.test(name)&&/4k/i.test(raw)&&/60\s*hz/i.test(raw)){
+      add('4K Ultra HD','Disfruta de contenido en alta resolución en una pantalla compatible.');
+      add('Fluidez de 60 Hz','Visualiza tus contenidos a una frecuencia de hasta 60 Hz.');
+      if(/estable|estabilidad/i.test(raw))add('Señal estable','Conexión directa de video entre equipos compatibles.');
+      if(/(?:nailon|nylon).*trenzad/i.test(raw))add('Diseño resistente','Recubrimiento de nailon trenzado.');
+      if(/2\s*metros/i.test(raw))add('Longitud','Cable de 2 metros.');
+      if(/aluminio/i.test(raw))add('Carcasa de aluminio','Favorece la disipación del calor.');
+    }
+    for(const b of blocks){
+      if(compact.length>=6)break;
+      const title=rename[b.title]||b.title;
+      if(generic.test(title)||title.length>65||noise.test(title))continue;
+      const candidates=b.lines.flatMap(t=>t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ])/)).map(cleanShort).filter(t=>t.length>=12&&t.split(/\s+/).length<=20&&!noise.test(t));
+      if(candidates.length)add(title,candidates[0]);
+    }
+    for(const b of blocks){
+      if(compact.length>=6)break;
+      for(const t of b.lines.flatMap(t=>t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ])/)).map(cleanShort)){
+        if(compact.length>=6)break;
+        if(t.length<15||t.split(/\s+/).length>20||noise.test(t)||!/[.!?]$/.test(t))continue;
+        const k=kind('',[t]);const labels={power:'Carga y potencia',battery:'Batería y autonomía',usb:'Conectividad',cable:'Cable y conexión',shield:'Protección y diseño',monitor:'Video y pantalla',size:'Dimensiones',weight:'Peso',bluetooth:'Conexión Bluetooth',microphone:'Grabación de voz',headphones:'Audio',memory:'Almacenamiento',link:'Compatibilidad',heat:'Temperatura',stability:'Estabilidad'};
+        if(labels[k])add(labels[k],t);
+      }
+    }
+    const displayBlocks=compact.length?compact:metrics.slice(0,4).map(([title,value])=>({title,lines:[value]}));
+    const fullDetails=`<details class="jp-full-details"><summary>Ver información técnica completa</summary><div>${blocks.map(b=>`<section><h5>${esc(b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</section>`).join('')}</div></details>`;
     const photos=[...new Map(gallery.map(u=>[photoKey(u),u])).values()].filter(Boolean).slice(1,4);
-    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><h5 class="jp-sales-title">${esc(profile[1])}</h5><p>${esc(profile[2])}</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<h5 class="jp-feature-label">Características destacadas</h5><div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div><aside class="jp-buy-guide">${icon('link')}<div><strong>Antes de elegir</strong><p>${esc(/usb.?c.*hdmi/i.test(name)?'Tu puerto USB-C debe admitir salida de video para utilizar este cable.':profile[3])}</p></div></aside>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
+    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><h5 class="jp-sales-title">${esc(profile[1])}</h5><p>${esc(profile[2])}</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<h5 class="jp-feature-label">Características destacadas</h5><div class="jp-rich-grid">${displayBlocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div><aside class="jp-buy-guide">${icon('link')}<div><strong>Antes de elegir</strong><p>${esc(/usb.?c.*hdmi/i.test(name)?'Tu puerto USB-C debe admitir salida de video para utilizar este cable.':profile[3])}</p></div></aside>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}${fullDetails}</section>`;
   }
   function editorialProductMarkup(p, gallery){
     const name=norm(p.name||''), cat=norm(p.category||'');
