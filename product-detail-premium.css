@@ -1,1 +1,44 @@
 .jp-use .jp-use-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.jp-use .jp-use-card{padding:16px;border:1px solid rgba(128,128,128,.25);border-radius:14px;min-width:0}.jp-use .jp-use-card h5{font-size:1.05rem;margin:0 0 10px}.jp-use .jp-use-card ul{padding-left:20px;margin:0;line-height:1.6}.jp-use .jp-use-card li+li{margin-top:8px}.jp-use header p{margin:8px 0}.jp-use .jp-editorial-metrics{margin:12px 0}.jp-use .jp-editorial-spec{margin-top:12px}@media(max-width:650px){.jp-use .jp-use-grid{grid-template-columns:1fr}.jp-use .jp-use-card{padding:13px}}
+/* JIMPORT product storytelling refresh */
+.jp-use .jp-use-grid{gap:14px;margin:18px 0}
+.jp-use .jp-use-card{background:linear-gradient(145deg,rgba(23,39,58,.96),rgba(12,22,35,.98));border:1px solid rgba(83,183,235,.22);box-shadow:0 12px 28px rgba(0,0,0,.14);padding:19px;color:#e8f3fc}
+.jp-use .jp-use-card h5{color:#67d5f3;font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin:0 0 12px}
+.jp-use .jp-use-card ul{padding-left:19px;color:#d4e2ee;line-height:1.72}
+.jp-use .jp-use-card li::marker{color:#42c5ef}
+.jp-use .jp-editorial header{background:radial-gradient(circle at 90% 10%,rgba(31,157,207,.28),transparent 38%),linear-gradient(130deg,#0b1624,#132d46);border:1px solid rgba(91,190,235,.22);box-shadow:0 18px 38px rgba(0,0,0,.18)}
+.jp-use .jp-editorial header p{line-height:1.75;color:#dceaf5;margin-top:9px}
+.jp-use .jp-editorial-metrics>div{background:#10243a;border:1px solid rgba(91,190,235,.2);color:#c9dbea}
+.jp-use .jp-editorial-metrics small{color:#7dcfe9;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.jp-use .jp-editorial-metrics strong{color:#fff}
+.jp-use .jp-editorial-spec{background:#101d2c;border:1px solid rgba(91,190,235,.2);color:#e4eef7}
+.jp-use .jp-editorial-spec h5{color:#70d6f1;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.jp-use .jp-editorial-spec dl>div{border-color:#2a4054}
+.jp-use .jp-editorial-spec dt{color:#9fb6c9}
+.jp-use .jp-editorial-spec dd{color:#f3f8fc}
+@media(max-width:650px){.jp-use .jp-use-card{padding:16px}.jp-use .jp-editorial header h4{font-size:24px}}
+
+/* JIMPORT | ficha editorial premium */
+.jp-use .jp-use-grid{gap:14px;margin:18px 0}
+.jp-use .jp-use-card{background:linear-gradient(145deg,#14283d,#0d1928);border:1px solid rgba(69,190,235,.24);box-shadow:0 12px 28px rgba(0,0,0,.16);padding:19px;color:#e8f3fc}
+.jp-use .jp-use-card h5{color:#67d5f3;font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin:0 0 12px}
+.jp-use .jp-use-card ul{padding-left:19px;color:#d4e2ee;line-height:1.72}
+.jp-use .jp-use-card li+li{margin-top:8px}.jp-use .jp-use-card li::marker{color:#42c5ef}
+.jp-use header{background:radial-gradient(circle at 90% 10%,rgba(31,157,207,.28),transparent 38%),linear-gradient(130deg,#0b1624,#132d46);border:1px solid rgba(91,190,235,.22);box-shadow:0 18px 38px rgba(0,0,0,.18)}
+.jp-use header p{line-height:1.75;color:#dceaf5;margin-top:9px}
+.jp-use .jp-editorial-metrics>div{background:#10243a;border:1px solid rgba(91,190,235,.2);color:#c9dbea}
+.jp-use .jp-editorial-metrics small{color:#7dcfe9;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-metrics strong{color:#fff}
+.jp-use .jp-editorial-spec{background:#101d2c;border:1px solid rgba(91,190,235,.2);color:#e4eef7}.jp-use .jp-editorial-spec h5{color:#70d6f1;font-size:13px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-spec dl>div{border-color:#2a4054}.jp-use .jp-editorial-spec dt{color:#9fb6c9}.jp-use .jp-editorial-spec dd{color:#f3f8fc}
+@media(max-width:650px){.jp-use .jp-use-card{padding:16px}.jp-use .jp-editorial header h4{font-size:24px}}
+
+/* JIMPORT | ficha editorial premium */
+.jp-use .jp-use-grid{gap:14px;margin:18px 0}
+.jp-use .jp-use-card{background:linear-gradient(145deg,#14283d,#0d1928);border:1px solid rgba(69,190,235,.24);box-shadow:0 12px 28px rgba(0,0,0,.16);padding:19px;color:#e8f3fc}
+.jp-use .jp-use-card h5{color:#67d5f3;font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin:0 0 12px}
+.jp-use .jp-use-card ul{padding-left:19px;color:#d4e2ee;line-height:1.72}
+.jp-use .jp-use-card li+li{margin-top:8px}.jp-use .jp-use-card li::marker{color:#42c5ef}
+.jp-use header{background:radial-gradient(circle at 90% 10%,rgba(31,157,207,.28),transparent 38%),linear-gradient(130deg,#0b1624,#132d46);border:1px solid rgba(91,190,235,.22);box-shadow:0 18px 38px rgba(0,0,0,.18)}
+.jp-use header p{line-height:1.75;color:#dceaf5;margin-top:9px}
+.jp-use .jp-editorial-metrics>div{background:#10243a;border:1px solid rgba(91,190,235,.2);color:#c9dbea}
+.jp-use .jp-editorial-metrics small{color:#7dcfe9;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-metrics strong{color:#fff}
+.jp-use .jp-editorial-spec{background:#101d2c;border:1px solid rgba(91,190,235,.2);color:#e4eef7}.jp-use .jp-editorial-spec h5{color:#70d6f1;font-size:13px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-spec dl>div{border-color:#2a4054}.jp-use .jp-editorial-spec dt{color:#9fb6c9}.jp-use .jp-editorial-spec dd{color:#f3f8fc}
+@media(max-width:650px){.jp-use .jp-use-card{padding:16px}.jp-use .jp-editorial header h4{font-size:24px}}
