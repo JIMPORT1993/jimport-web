@@ -289,7 +289,7 @@
   $('filterLowStock').addEventListener('click',()=>{onlyLowStock=!onlyLowStock;$('filterLowStock').textContent=onlyLowStock?'Mostrar todos los productos':'🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed',String(onlyLowStock));draw();});
   function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";if($("pGalleryImages"))$("pGalleryImages").value=Array.isArray(p?.gallery_images)?p.gallery_images.join("\n"):"";$("pDescription").value=p?.description||"";window.JPVisualEditor?.load(p);updateCategoryChoices();form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}
   // Puente público para que SMART CATALOG MATCH abra el editor real del producto.
-  window.JIMPORT_GET_PRODUCTS=()=>rows.map(p=>({...p}));
+  window.JIMPORT_GET_PRODUCTS=()=>rows.map(p=>({...p,id:p.id??p.product_id??p.productId??p.uuid??p.ID??null}));
   window.JIMPORT_OPEN_PRODUCT=(id)=>{
     const product=rows.find(p=>String(p.id)===String(id));
     if(!product||!authorized)return false;
