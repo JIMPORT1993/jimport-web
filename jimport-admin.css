@@ -1487,3 +1487,23 @@ body.admin-body{background:#0b1422!important;color:#eaf2fc!important}
 #adminProducts .jp-admin-product-actions .edit{grid-column:1/-1!important}
 @media(max-width:600px){#adminProducts.jp-admin-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#adminProducts .jp-admin-product-photo{height:108px!important;min-height:108px!important;max-height:108px!important}#adminProducts .jp-admin-product-photo img{max-height:92px!important}#adminProducts .jp-admin-product-content{padding:7px!important}#adminProducts .jp-admin-price-grid{grid-template-columns:1fr!important}}
 @media(max-width:350px){#adminProducts.jp-admin-product-grid{grid-template-columns:1fr!important}}
+
+/* JIMPORT admin: final contrast and image sizing */
+body.admin-body #adminProducts.jp-admin-product-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))!important;gap:12px!important}
+body.admin-body #adminProducts .jp-admin-product-photo{display:flex!important;align-items:center!important;justify-content:center!important;height:144px!important;min-height:144px!important;max-height:144px!important;padding:12px!important;overflow:hidden!important;box-sizing:border-box!important}
+body.admin-body #adminProducts .jp-admin-product-photo img{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:center!important;position:static!important;transform:none!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;flex:0 1 auto!important}
+body.admin-body #adminProducts .jp-admin-product-content h3,body.admin-body #adminProducts .jp-admin-product-content h3 *{color:#f5f8ff!important;opacity:1!important;text-shadow:none!important}
+body.admin-body #adminProducts .jp-admin-product-content{color:#eaf2ff!important}
+body.admin-body #adminProducts .jp-admin-model,body.admin-body #adminProducts .jp-admin-price-grid small,body.admin-body #adminProducts .jp-admin-stock-line>small,body.admin-body #adminProducts .jp-admin-availability label{color:#c2d2e5!important;opacity:1!important}
+body.admin-body .jpa-block h3,body.admin-body .jpa-product-info strong,body.admin-body .jpa-term strong,body.admin-body .jpa-recommendations strong{color:#f5f8ff!important;opacity:1!important}
+body.admin-body .jpa-block p,body.admin-body .jpa-product-info small,body.admin-body .jpa-term small,body.admin-body .jpa-recommendations p{color:#c2d2e5!important}
+body.admin-body #jxComboList .jx-admin-combo-info>strong{color:#142b46!important;opacity:1!important}
+body.admin-body #jxComboList .jx-admin-combo-info>small,body.admin-body #jxComboList .jx-admin-combo-products{color:#475569!important}
+body.admin-body :is(.mini-img,.sale-card-image,.jx-admin-combo-thumb,.jx-choice-image){display:flex!important;align-items:center!important;justify-content:center!important;min-width:0;overflow:hidden}
+body.admin-body :is(.mini-img,.sale-card-image,.jx-admin-combo-thumb,.jx-choice-image) img{display:block!important;width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;box-sizing:border-box!important;padding:4px!important}
+body.admin-body :is(#campaignPicker,#weeklyPicker) .jp-pick>label>img{object-fit:contain!important;object-position:center!important;min-height:0!important;transform:none!important}
+body.admin-body .jpa-product img{object-fit:contain!important;object-position:center!important;padding:4px!important;box-sizing:border-box!important}
+body.admin-body .jm-media-admin-item img{object-fit:contain!important;object-position:center!important;max-width:100%!important}
+body.admin-body .compact-admin-body .panel :is(input,textarea)::placeholder{color:#526479!important;opacity:1!important}
+@media(max-width:600px){body.admin-body #adminProducts.jp-admin-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}body.admin-body #adminProducts .jp-admin-product-photo{height:112px!important;min-height:112px!important;max-height:112px!important;padding:8px!important}}
+@media(max-width:350px){body.admin-body #adminProducts.jp-admin-product-grid{grid-template-columns:1fr!important}}
