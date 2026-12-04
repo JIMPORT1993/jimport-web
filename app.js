@@ -254,16 +254,78 @@
       let chunk='';for(const part of parts){const key=part.toLowerCase().replace(/\s+/g,' ').trim();if(seen.has(key))continue;seen.add(key);if(chunk&&chunk.length+part.length>280){current.lines.push(chunk);chunk='';}chunk+=(chunk?' ':'')+part;}if(chunk)current.lines.push(chunk);
     }flush();
     if(!blocks.length)return '';
-    const icons={battery:'<path d="M3 7h16v10H3zM22 10v4M11 8l-3 5h5l-2 4"/>',power:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',magnet:'<path d="M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0zM4 8h5m6 0h5"/>',shield:'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/>',size:'<path d="M4 4h16v16H4zM4 9h4m-4 5h4m6-10v4"/>',audio:'<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 12h4v8H3zm14 0h4v8h-4z"/>',link:'<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3M14 16l-3 3a4 4 0 0 1-6-6l3-3m0 6 8-8"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>'};
-    const icon=k=>`<svg class="jp-v4-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]||icons.info}</svg>`;
-    const kind=t=>/seguridad|protecci/i.test(t)?'shield':/magn[eé]|iphone/i.test(t)?'magnet':/bater|autonom|capacidad|todo el d[ií]a/i.test(t)?'battery':/tamañ|delgad|peso|dimensi/i.test(t)?'size':/audio|sonido|micr[oó]/i.test(t)?'audio':/carga|potencia|inal[aá]mbr/i.test(t)?'power':/compat|conex|puerto/i.test(t)?'link':'info';
+    // Iconografía semántica: el icono se elige leyendo título Y contenido del bloque,
+    // además del nombre/categoría del producto. No se cambia ningún dato ni texto.
+    const icons={
+      battery:'<path d="M3 7h16v10H3zM22 10v4M11 8l-3 5h5l-2 4"/>',
+      power:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',
+      magnet:'<path d="M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0zM4 8h5m6 0h5"/>',
+      shield:'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/>',
+      size:'<path d="M4 4h16v16H4zM4 9h4m-4 5h4m6-10v4"/>',
+      headphones:'<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 12h4v8H3zm14 0h4v8h-4z"/>',
+      cable:'<path d="M8 7V3H5v4m11 0V3h3v4M5 7h14v5a3 3 0 0 1-3 3h-2v3a3 3 0 0 1-6 0v-3"/>',
+      monitor:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5"/>',
+      usb:'<path d="M12 3v14m0-14-3 3m3-3 3 3M12 17l-4 4m4-4 4 4M8 21H6v-2m10 2h2v-2"/>',
+      bluetooth:'<path d="m7 7 10 10-5 4V3l5 4L7 17"/>',
+      wifi:'<path d="M5 9a11 11 0 0 1 14 0M8 12a6.5 6.5 0 0 1 8 0m-5 4a2 2 0 0 1 2 0m-1 4h.01"/>',
+      microphone:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/>',
+      speaker:'<path d="M4 10v4h4l5 4V6l-5 4H4zm12-1a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
+      camera:'<path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/>',
+      memory:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 3v3m4-3v3m4-3v3M8 18v3m4-3v3m4-3v3M8 10h8v4H8z"/>',
+      keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7 14h10"/>',
+      mouse:'<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7m-6 0h12"/>',
+      gamepad:'<path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-3-2H9l-3 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9zM7 12v4m-2-2h4m7-1h.01M18 15h.01"/>',
+      phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+      plug:'<path d="M8 2v6m8-6v6M6 8h12v3a6 6 0 0 1-6 6v5m-4-14V5h8v3"/>',
+      link:'<path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3M14 16l-3 3a4 4 0 0 1-6-6l3-3m0 6 8-8"/>',
+      water:'<path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/>',
+      info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>'
+    };
+    const icon=k=>`<svg class="jp-v4-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
+    const kind=(title,lines)=>{
+      const t=(String(title||'')+' '+(Array.isArray(lines)?lines.join(' '):String(lines||''))).toLocaleLowerCase('es');
+      const rules=[
+        [/auricular|aud[ií]fono|headphone|diadema|cancelaci[oó]n de ruido/,'headphones'],
+        [/micr[oó]fono|voz|grabaci[oó]n|transmisor|receptor de audio/,'microphone'],
+        [/altavoz|parlante|bocina|woofer|subwoofer/,'speaker'],
+        [/cable|trenzado|conector|conexi[oó]n f[ií]sica|longitud del cable/,'cable'],
+        [/hdmi|monitor|pantalla|televisor|televisi[oó]n|proyector|4k|8k|resoluci[oó]n|video|v[ií]deo/,'monitor'],
+        [/usb.?c|usb tipo.?c|tipo.?c|usb.?a|displayport|thunderbolt|puerto/,'usb'],
+        [/bluetooth|emparejamiento|inal[aá]mbric|wifi|wi-fi|red|conectividad/,'bluetooth'],
+        [/c[aá]mara|fotograf[ií]a|lente|grabaci[oó]n de video/,'camera'],
+        [/teclado|teclas|switches/,'keyboard'],
+        [/mouse|rat[oó]n|dpi|sensor [oó]ptico/,'mouse'],
+        [/videojuego|gaming|jugador|gamepad|control de juego/,'gamepad'],
+        [/memoria|almacenamiento|micro.?sd|tarjeta sd|ssd|disco|gb|tb/,'memory'],
+        [/magn[eé]t|magsafe|iphone/,'magnet'],
+        [/seguridad|protecci[oó]n|sobrecarga|sobrecalentamiento|cortocircuito|resistente|duradero|aluminio|nylon/,'shield'],
+        [/impermeable|resistente al agua|salpicadura|ip67|ip68/,'water'],
+        [/bater[ií]a|autonom[ií]a|capacidad|mah|todo el d[ií]a/,'battery'],
+        [/carga|potencia|watt|pd |power delivery|gan/,'power'],
+        [/enchufe|tomacorriente|adaptador de corriente|alimentaci[oó]n/,'plug'],
+        [/bluetooth/,'bluetooth'],
+        [/peso|dimensi[oó]n|tama[ñn]o|delgado|compacto|port[aá]til/,'size'],
+        [/compatibilidad|compatible|dispositivo|equipo/,'link']
+      ];
+      for(const [rx,k] of rules)if(rx.test(t))return k;
+      const product=(String(p.name||'')+' '+String(p.category||'')).toLocaleLowerCase('es');
+      if(/auricular|aud[ií]fono|headphone/.test(product))return 'headphones';
+      if(/micr[oó]fono/.test(product))return 'microphone';
+      if(/cable/.test(product))return 'cable';
+      if(/cargador/.test(product))return 'plug';
+      if(/power.?bank|bater[ií]a/.test(product))return 'battery';
+      if(/teclado/.test(product))return 'keyboard';
+      if(/mouse|rat[oó]n/.test(product))return 'mouse';
+      if(/hub|adaptador/.test(product))return 'usb';
+      return '';
+    };
     const source=String(p.name||'')+' '+raw;const metrics=[];
-    const rules=[['Capacidad','battery',/\b\d[\d.,]*\s*mAh\b/gi],['Potencia indicada','power',/\b\d+(?:[.,]\d+)?\s*W\b/gi],['Fuerza magnética','magnet',/\b\d+(?:[.,]\d+)?\s*N\b/g],['Peso indicado','size',/\b\d+(?:[.,]\d+)?\s*(?:gr|g)\b/gi],['Frecuencia','audio',/\b\d+(?:[.,]\d+)?\s*(?:kHz|Hz)\b/gi],['Almacenamiento / memoria','info',/\b\d+(?:[.,]\d+)?\s*(?:GB|TB)\b/gi],['Bluetooth','link',/Bluetooth\s+\d+(?:\.\d+)?/gi],['Velocidad indicada','link',/\b\d+(?:[.,]\d+)?\s*(?:Gbps|Mbps)\b/gi],['Dimensiones','size',/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/gi]];
+    const rules=[['Capacidad','battery',/\b\d[\d.,]*\s*mAh\b/gi],['Potencia indicada','power',/\b\d+(?:[.,]\d+)?\s*W\b/gi],['Fuerza magnética','magnet',/\b\d+(?:[.,]\d+)?\s*N\b/g],['Peso indicado','size',/\b\d+(?:[.,]\d+)?\s*(?:gr|g)\b/gi],['Frecuencia','audio',/\b\d+(?:[.,]\d+)?\s*(?:kHz|Hz)\b/gi],['Almacenamiento / memoria','memory',/\b\d+(?:[.,]\d+)?\s*(?:GB|TB)\b/gi],['Bluetooth','link',/Bluetooth\s+\d+(?:\.\d+)?/gi],['Velocidad indicada','link',/\b\d+(?:[.,]\d+)?\s*(?:Gbps|Mbps)\b/gi],['Dimensiones','size',/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/gi]];
     for(const [label,k,rx] of rules){const values=[...new Set((source.match(rx)||[]).map(v=>v.replace(/\s+/g,' ').trim()))];if(values.length===1)metrics.push([label,values[0],k]);}
     const specs=[['Marca',p.brand],['Modelo',p.model],['Categoría',p.category],...metrics.map(([k,v])=>[k,v])].filter(x=>x[1]);
     const rename={'Respetuoso con la piel y delgado':'Diseño delgado y cómodo','Doble potencia para todo el día':'Energía para tu día','Tamaño perfecto':'Dimensiones y portabilidad','Inalámbrico y con cable':'Carga inalámbrica y por cable'};
     const photos=[...new Map(gallery.map(u=>[photoKey(u),u])).values()].filter(Boolean).slice(1,4);
-    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><p>Conoce sus características y especificaciones.</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<div class="jp-rich-grid">${blocks.map(b=>`<article>${icon(kind(b.title))}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
+    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><p>Conoce sus características y especificaciones.</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
   }
   function editorialProductMarkup(p, gallery){
     const name=norm(p.name||''), cat=norm(p.category||'');

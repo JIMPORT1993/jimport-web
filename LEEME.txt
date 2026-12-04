@@ -1,0 +1,24 @@
+JIMPORT - ACTUALIZACION INTEGRADA V6
+
+Incluye en un solo paquete los tres cambios solicitados:
+1) Administrador simplificado: elimina los controles de carga manual de fotos adicionales y de imagen técnica/selector de galería por bloque. Conserva la imagen principal y los datos ya guardados.
+2) Ficha pública adaptable a móviles: ancho ajustado a pantalla, una columna en móviles y prevención del desplazamiento horizontal.
+3) Iconos semánticos: cada bloque de características selecciona un icono según el título, texto y contexto del producto. Evita el icono genérico cuando no hay coincidencia clara.
+
+ARCHIVOS INCLUIDOS (reemplazar conservando rutas en la raíz del proyecto):
+- index.html
+- app.js
+- admin.html
+- admin.js
+- visual-editor.js
+- product-detail-premium.css
+
+INSTALACION:
+1. Descarga y descomprime este ZIP.
+2. Copia los seis archivos a la raíz del repositorio GitHub, reemplazando los existentes.
+3. Confirma los cambios y espera el despliegue de Vercel.
+4. Recarga con Ctrl+F5 y prueba el administrador y una ficha de producto en PC y celular.
+
+NO ejecutar SQL. NO modificar Supabase. NO reemplazar ni borrar imágenes, precios, inventario, campañas o productos.
+
+Nota: esta actualización combina los archivos del paquete V5 para administrador y adaptación móvil con app.js de V6 para iconos semánticos. Debe probarse en el sitio publicado; la validación local no sustituye una prueba real en Vercel.
