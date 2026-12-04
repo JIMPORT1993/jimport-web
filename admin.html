@@ -10,7 +10,36 @@
 #jpCatalogMatchPanel .jp32-actions{display:flex!important;gap:5px!important;justify-content:center!important;flex-wrap:wrap!important;}
 #jpCatalogMatchPanel .jp32-actions button{width:auto!important;min-width:34px!important;padding:7px!important;white-space:nowrap!important;}
 #jpCatalogMatchPanel .jp32-caption{font-weight:700;color:#172b40!important;} #jpCatalogMatchPanel .jp32-photo a{color:#075985!important;}
-</style><link rel="stylesheet" href="new-arrivals.css?v=43"></head>
+</style><link rel="stylesheet" href="new-arrivals.css?v=43"><style id="jp-na-admin-v45">/* Admin only: explicit scoped layout, independent of storefront CSS. */
+#jpNewArrivalsAdmin:not([open]) > :not(summary){display:none!important}
+#jpNewArrivalsAdmin > summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:16px;color:#e5f2ff;background:#14263a;border-radius:12px}
+#jpNewArrivalsAdmin > summary::-webkit-details-marker{display:none}
+#jpNewArrivalsAdmin > summary .compact-admin-subtitle{grid-column:1;color:#a8bfd4;font-size:13px}
+#jpNewArrivalsAdmin > summary .compact-admin-arrow{grid-column:2;grid-row:1 / 3;align-self:center}
+#jpNewArrivalsAdmin[open] > summary .compact-admin-arrow{transform:rotate(180deg)}
+#jpNewArrivalsAdmin .jp-na-body{display:block!important;background:#f1f5f9!important;color:#14263a!important;padding:16px!important;border-radius:12px;min-width:0}
+#jpNewArrivalsAdmin .jp-na-body :is(p,h3,label,strong,small){color:#14263a!important;opacity:1!important;text-shadow:none!important}
+#jpNewArrivalsAdmin .jp-na-body > label{display:inline-flex!important;align-items:center!important;gap:8px!important;width:auto!important;margin:8px 14px 8px 0!important}
+#jpNewArrivalsAdmin input[type=checkbox]{appearance:auto!important;width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:0 0 20px!important;accent-color:#07834f;margin:0!important;padding:0!important}
+#jpNewArrivalsAdmin [data-search]{display:block!important;width:100%!important;margin:10px 0!important;padding:12px!important;background:white!important;color:#14263a!important;border:1px solid #94a3b8!important;border-radius:8px}
+#jpNewArrivalsAdmin [data-days]{width:auto!important;min-width:85px;background:white!important;color:#14263a!important}
+#jpNewArrivalsAdmin [data-list]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;max-height:540px!important;overflow:auto!important;padding:5px!important;margin:12px 0!important;align-items:stretch!important}
+#jpNewArrivalsAdmin label.jp-na-card{box-sizing:border-box!important;position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:none!important;background:white!important;border:2px solid #cbd5e1!important;border-radius:12px!important;padding:12px 8px 10px!important;margin:0!important;cursor:pointer;text-align:center!important;overflow:hidden!important}
+#jpNewArrivalsAdmin label.jp-na-card.is-selected{border-color:#07834f!important;background:#e8fff1!important;box-shadow:inset 0 0 0 1px #07834f!important}
+#jpNewArrivalsAdmin .jp-na-card:focus-within{outline:2px solid #0284c7;outline-offset:1px}
+#jpNewArrivalsAdmin .jp-na-card input{position:absolute!important;top:8px!important;left:8px!important;z-index:1}
+#jpNewArrivalsAdmin img.jp-na-image{display:block!important;width:100%!important;max-width:130px!important;height:100px!important;max-height:100px!important;min-height:0!important;object-fit:contain!important;object-position:center!important;margin:0 auto!important;background:white!important;border-radius:8px!important}
+#jpNewArrivalsAdmin .jp-na-card strong{display:block!important;font-size:13px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#jpNewArrivalsAdmin .jp-na-card small{display:block!important;font-size:11px!important;color:#475569!important;overflow-wrap:anywhere!important}
+#jpNewArrivalsAdmin .jp-na-body button{width:auto!important;background:#164e78!important;color:white!important;border:0!important;border-radius:8px!important;padding:9px 13px!important;cursor:pointer}
+#jpNewArrivalsAdmin .jp-na-body [data-save]{background:#087a48!important}
+#jpNewArrivalsAdmin .jp-na-body [data-end]{background:#a52d38!important}
+#jpNewArrivalsAdmin .jp-na-body button:disabled{opacity:.45;cursor:default}
+#jpNewArrivalsAdmin .jp-na-actions{position:sticky;bottom:0;z-index:2;background:#f1f5f9;padding:10px 0;border-top:1px solid #cbd5e1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#jpNewArrivalsAdmin .jp-na-actions p{margin:0;flex-basis:100%}
+@media(max-width:1050px){#jpNewArrivalsAdmin [data-list]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:600px){#jpNewArrivalsAdmin [data-list]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#jpNewArrivalsAdmin .jp-na-body{padding:10px!important}#jpNewArrivalsAdmin img.jp-na-image{height:85px!important}}
+</style></head>
 <body class="admin-body"><header class="topbar"><a class="brand" href="index.html"><img class="brand-logo" src="assets/logo-jimport.png" alt="Logo JIMPORT"><span class="admin-brand-caption">Administración del catálogo</span></a><a href="index.html">← Ver tienda</a></header>
 <main class="admin-main"><div class="section-heading"><div><p class="eyebrow">PANEL PRIVADO</p><h1>Administrar productos</h1></div><span class="admin-note">Los cambios se reflejan en la tienda.</span></div>
 <div id="adminMessage" class="notice" hidden></div><nav class="admin-quicknav" aria-label="Herramientas del administrador"><a href="#storePriceSettings">🎯 Campañas y precios</a><a href="#duplicateTitle">🔎 Revisar duplicados</a><a href="#brandsTitle">➕ Añadir marca</a><a href="#newCategoryForm">📦 Añadir categoría</a><a href="#visitsTitle">🌎 Origen de visitas</a></nav>
@@ -167,5 +196,5 @@ html body.admin-body .admin-main #saleComboChoices .sale-combo-description{min-h
 html body.admin-body .admin-main #saleComboChoices .sale-stock{color:#08704f!important;font-size:12px!important;}html body.admin-body .admin-main #saleComboChoices .combo-low{color:#92400e!important;}html body.admin-body .admin-main #saleComboChoices .combo-out{color:#b91c1c!important;}
 html body.admin-body .admin-main #saleComboChoices .sale-combo-fields label{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;flex-wrap:wrap!important;}html body.admin-body .admin-main #saleComboChoices .sale-combo-fields input{width:85px!important;max-width:100%!important;}
 @media(max-width:600px){html body.admin-body .admin-main #saleComboChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important;}html body.admin-body .admin-main #saleComboChoices .sale-combo-thumb{height:65px!important;}}
-</style><script src="visual-editor.js?v=20261204-mobile-v5"></script><style>html body.admin-body .admin-main #adminProducts .jp-admin-product-card :is(h3,.jp-admin-model,.jp-admin-price-grid small,.jp-admin-availability label,.jp-admin-stock-line small){color:#334155!important;opacity:1!important;text-shadow:none!important}html body.admin-body .admin-main #adminProducts .jp-direct-photos{display:block!important;width:calc(100% - 20px);margin:8px 10px;background:#075985!important;color:white!important;border:0;border-radius:9px;padding:10px;cursor:pointer}.jp-v21-dialog{max-height:85vh;overflow:auto;color:#17263a!important;background:white!important}.jp-v21-dialog button{color:#17263a!important;background:#e2e8f0!important}.jp-v21-dialog [data-save]{background:#075985!important;color:white!important}</style><script src="jimport-smart-search.js?v=44"></script><script src="new-arrivals-admin.js?v=44" defer></script></body></html>
+</style><script src="visual-editor.js?v=20261204-mobile-v5"></script><style>html body.admin-body .admin-main #adminProducts .jp-admin-product-card :is(h3,.jp-admin-model,.jp-admin-price-grid small,.jp-admin-availability label,.jp-admin-stock-line small){color:#334155!important;opacity:1!important;text-shadow:none!important}html body.admin-body .admin-main #adminProducts .jp-direct-photos{display:block!important;width:calc(100% - 20px);margin:8px 10px;background:#075985!important;color:white!important;border:0;border-radius:9px;padding:10px;cursor:pointer}.jp-v21-dialog{max-height:85vh;overflow:auto;color:#17263a!important;background:white!important}.jp-v21-dialog button{color:#17263a!important;background:#e2e8f0!important}.jp-v21-dialog [data-save]{background:#075985!important;color:white!important}</style><script src="jimport-smart-search.js?v=44"></script><script src="new-arrivals-admin.js?v=45" defer></script></body></html>
 
