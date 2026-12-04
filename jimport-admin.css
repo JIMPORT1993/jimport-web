@@ -1550,3 +1550,18 @@ html body.admin-body .admin-main :is(.jpa-block,.jpa-product,.jpa-term,.jpa-reco
 html body.admin-body .admin-main :is(.jpa-block,.jpa-product,.jpa-term,.jpa-recommendations article) :is(h3,strong,p,small){color:#24364b!important;}
 html body.admin-body .admin-main :is(.jpa-product-info,.jpa-term) b{color:#08704f!important;}
 @media(max-width:600px){html body.admin-body .admin-main :is(#saleProductChoices,#saleComboChoices){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}html body.admin-body .admin-main .sale-card-image{height:94px!important;min-height:94px!important;max-height:94px!important;}html body.admin-body .admin-main .sale-product-card{padding:7px!important;}html body.admin-body .admin-main .sale-card-quantity{flex-wrap:wrap!important;}html body.admin-body .admin-main #adminProducts .jp-admin-product-photo{height:100px!important;min-height:100px!important;max-height:100px!important;}}
+
+/* Compras verificadas: tarjetas compactas y galerías reales */
+html body.admin-body .admin-main #saleProductChoices .sale-card-info{grid-template-rows:auto 2.6em auto auto!important;flex:0 0 auto!important;gap:4px!important;}
+html body.admin-body .admin-main #saleProductChoices .sale-card-info strong,html body.admin-body .admin-main #saleComboChoices .sale-combo-title{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;line-height:1.3!important;font-size:13px!important;min-height:2.6em!important;max-height:2.6em!important;}
+html body.admin-body .admin-main #saleProductChoices .sale-product-card{gap:6px!important;padding:9px!important;min-height:0!important;}
+html body.admin-body .admin-main #saleProductChoices .sale-card-image{height:100px!important;min-height:100px!important;max-height:100px!important;}
+html body.admin-body .admin-main #saleComboChoices{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))!important;align-items:start!important;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:5px;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-thumb{height:85px;min-width:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-thumb img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-description{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;font-size:11px!important;line-height:1.3!important;min-height:2.6em;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-fields{margin-top:0!important;gap:6px!important;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-fields label{font-size:12px!important;flex-wrap:wrap;}
+html body.admin-body .admin-main #saleComboChoices .sale-combo-fields input{max-width:100%!important;min-width:0!important;}
+@media(max-width:600px){html body.admin-body .admin-main #saleComboChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important;}html body.admin-body .admin-main #saleComboChoices .sale-combo-thumb{height:65px;} }
