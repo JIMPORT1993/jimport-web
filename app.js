@@ -216,7 +216,7 @@
     const flatten=v=>{if(!v)return [];if(Array.isArray(v))return v.flatMap(flatten);if(typeof v==='object')return Object.entries(v).flatMap(([k,x])=>flatten(x).map(t=>k+': '+t));return String(v).split(/\n+|\s+[•·]\s+|;\s+/).map(t=>t.trim().replace(/^[-•]\s*/, '')).filter(Boolean);};
     const seen=new Set();const facts=[...flatten(p.description),...flatten(p.features),...flatten(p.specifications)].filter(t=>{const k=norm(t);if(!k||seen.has(k)||k===norm(p.name))return false;seen.add(k);return true;});
     const source=[p.name,...facts].join(' '), category=norm(p.category||'');
-    const capacity=source.match(/\b\d[\d., ]*\s*mAh\b/i), power=source.match(/\b\d+(?:[.,]\d+)?\s*W\b/i);
+    const capacity=String(p.name||'').match(/\b\d[\d., ]*\s*mAh\b/i), power=String(p.name||'').match(/\b\d+(?:[.,]\d+)?\s*W\b/i);
     const title=category.includes('power bank')?'Energía para acompañarte':category.includes('cargador')?'Carga para tu día a día':category.includes('cable')?'Conexiones para tus dispositivos':category.includes('audio')?'Tu experiencia de audio':'Descubre sus características';
     const highlights=[capacity&&['Capacidad indicada',capacity[0]],power&&['Potencia indicada',power[0]],p.brand&&['Marca',p.brand],p.model&&['Modelo',p.model]].filter(Boolean);
     const heading=t=>/compatib/i.test(t)?'Compatibilidad':/pantalla|display/i.test(t)?'Pantalla e información':/cable|conector|puerto/i.test(t)?'Conexiones y accesorios':/carga|potencia|\d\s*w\b/i.test(t)?'Carga y rendimiento':/capacidad|mah/i.test(t)?'Capacidad':/protecci|seguridad/i.test(t)?'Protección':/diseño|compact|material/i.test(t)?'Diseño y construcción':'Detalles del producto';
@@ -325,7 +325,50 @@
         if(tab) tab.location.replace(link); else window.location.href=link;
       }catch(error){if(tab)tab.close();alert('No se pudo confirmar el precio vigente. Intenta de nuevo para evitar enviar un precio equivocado.');}
     });
-    dlg.querySelectorAll('[data-gallery-index]').forEach(btn=>btn.addEventListener('click',()=>{const url=gallery[Number(btn.dataset.galleryIndex)];const main=dlg.querySelector('#jpAiMainPhoto');if(main&&url)main.src=url;dlg.querySelectorAll('.jp-ai-photo').forEach(x=>x.classList.toggle('is-active',x===btn));}));
+    // Galería accesible: miniaturas, navegación por teclado, gesto táctil y ampliación real.
+    let galleryIndex=0, touchStartX=null;
+    const mainImage=dlg.querySelector('#jpAiMainPhoto');
+    const galleryButtons=[...dlg.querySelectorAll('[data-gallery-index]')];
+    const showGalleryImage=(next)=>{
+      if(!gallery.length||!mainImage)return;
+      galleryIndex=(next+gallery.length)%gallery.length;
+      mainImage.src=gallery[galleryIndex];
+      mainImage.alt=`${p.name} · fotografía ${galleryIndex+1} de ${gallery.length}`;
+      galleryButtons.forEach((button,i)=>{
+        button.classList.toggle('is-active',i===galleryIndex);
+        button.setAttribute('aria-current',i===galleryIndex?'true':'false');
+      });
+      const counter=dlg.querySelector('.jp-gallery-counter');if(counter)counter.textContent=`${galleryIndex+1} / ${gallery.length}`;
+    };
+    galleryButtons.forEach((btn,i)=>btn.addEventListener('click',()=>showGalleryImage(i)));
+    if(photo&&gallery.length>1){
+      const controls=document.createElement('div');controls.className='jp-gallery-controls';
+      controls.innerHTML='<button type="button" class="jp-gallery-prev" aria-label="Fotografía anterior">‹</button><span class="jp-gallery-counter" aria-live="polite">1 / '+gallery.length+'</span><button type="button" class="jp-gallery-next" aria-label="Fotografía siguiente">›</button>';
+      photo.append(controls);
+      controls.querySelector('.jp-gallery-prev').addEventListener('click',()=>showGalleryImage(galleryIndex-1));
+      controls.querySelector('.jp-gallery-next').addEventListener('click',()=>showGalleryImage(galleryIndex+1));
+      photo.addEventListener('pointerdown',e=>{touchStartX=e.clientX;},{passive:true});
+      photo.addEventListener('pointerup',e=>{if(touchStartX===null)return;const delta=e.clientX-touchStartX;touchStartX=null;if(Math.abs(delta)>45)showGalleryImage(galleryIndex+(delta<0?1:-1));},{passive:true});
+      photo.addEventListener('pointercancel',()=>{touchStartX=null;});
+      dlg.onkeydown=e=>{if(!dlg.open)return;if(e.key==='ArrowRight')showGalleryImage(galleryIndex+1);if(e.key==='ArrowLeft')showGalleryImage(galleryIndex-1);};
+    }
+    if(mainImage){
+      mainImage.tabIndex=0;mainImage.setAttribute('role','button');mainImage.setAttribute('aria-label','Ampliar fotografía del producto');
+      document.querySelectorAll('.jp-gallery-lightbox').forEach(el=>el.remove());
+      const lightbox=document.createElement('dialog');lightbox.className='jp-gallery-lightbox';lightbox.innerHTML='<button type="button" class="jp-lightbox-close" aria-label="Cerrar ampliación">✕</button><button type="button" class="jp-lightbox-prev" aria-label="Anterior">‹</button><img alt=""><button type="button" class="jp-lightbox-next" aria-label="Siguiente">›</button>';
+      document.body.append(lightbox);
+      const lightboxImage=lightbox.querySelector('img');
+      const openLightbox=()=>{lightboxImage.src=gallery[galleryIndex]||mainImage.src;lightboxImage.alt=mainImage.alt;if(!lightbox.open)lightbox.showModal();};
+      mainImage.addEventListener('click',openLightbox);mainImage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox();}});
+      lightbox.querySelector('.jp-lightbox-close').onclick=()=>lightbox.close();
+      lightbox.addEventListener('click',e=>{if(e.target===lightbox)lightbox.close();});
+      const moveLightbox=step=>{showGalleryImage(galleryIndex+step);lightboxImage.src=gallery[galleryIndex];lightboxImage.alt=mainImage.alt;};
+      lightbox.querySelector('.jp-lightbox-prev').onclick=()=>moveLightbox(-1);
+      lightbox.querySelector('.jp-lightbox-next').onclick=()=>moveLightbox(1);
+      dlg.addEventListener('close',()=>lightbox.remove(),{once:true});
+      lightbox.querySelector('.jp-lightbox-prev').hidden=gallery.length<2;
+      lightbox.querySelector('.jp-lightbox-next').hidden=gallery.length<2;
+    }
     dlg.querySelector('.jimport-dialog-close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();
     const share=document.createElement('button');share.type='button';share.className='button button-outline';share.textContent='Copiar enlace del producto';share.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'?producto='+encodeURIComponent(p.id));share.textContent='Enlace copiado';}catch{share.textContent='Copia la dirección del navegador';}};dlg.append(share);
     const complementary=products.filter(x=>x.id!==p.id&&!/agot|sin stock/i.test(x.stock||'')&&((norm(p.category)==='cargadores'&&norm(x.category)==='cables')||(norm(p.category)==='cables'&&norm(x.category)==='cargadores'))).slice(0,3);
