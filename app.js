@@ -215,7 +215,9 @@
   function visualImage(value){
     if(typeof value!=='string')return '';
     const url=value.trim();
-    if(/^\/assets\/fichas-tecnicas\/[0-9a-f-]{36}\.webp$/.test(url))return url;
+    // Las fichas técnicas gráficas antiguas se conservan en los datos, pero no se muestran en la ficha pública.
+    // Se mantienen intactas la portada, la galería y las imágenes HTTPS de bloques normales.
+    if(/^\/assets\/fichas-tecnicas\/[0-9a-f-]{36}\.webp$/.test(url))return '';
     if(!/^https?:\/\//i.test(url))return '';
     let path;
     try{path=new URL(url).pathname;}catch{return '';}
