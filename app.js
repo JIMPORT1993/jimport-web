@@ -390,8 +390,6 @@
     }
     dlg.querySelector('.jimport-dialog-close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();
     const share=document.createElement('button');share.type='button';share.className='button button-outline';share.textContent='Copiar enlace del producto';share.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'?producto='+encodeURIComponent(p.id));share.textContent='Enlace copiado';}catch{share.textContent='Copia la dirección del navegador';}};dlg.append(share);
-    const complementary=products.filter(x=>x.id!==p.id&&!/agot|sin stock/i.test(x.stock||'')&&((norm(p.category)==='cargadores'&&norm(x.category)==='cables')||(norm(p.category)==='cables'&&norm(x.category)==='cargadores'))).slice(0,3);
-    if(complementary.length){const section=document.createElement('section');section.className='jp-ai-section jp-related';section.innerHTML='<h4>Accesorios complementarios</h4><p>Confirma compatibilidad antes de comprar.</p>';for(const x of complementary){const b=document.createElement('button');b.type='button';b.textContent=x.name+' · '+displayPriceText(x);b.onclick=()=>openProductInfo(x);section.append(b);}dlg.append(section);}
 
 
   }

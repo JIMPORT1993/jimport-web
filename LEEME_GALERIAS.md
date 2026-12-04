@@ -1,0 +1,2 @@
+# Actualización
+Se elimina la sección de accesorios complementarios. Se incluyen 59 copias WebP de imágenes principales existentes. Las 224 candidatas nuevas no se publican: identidad y derechos no verificados. Desplegar primero el repositorio, luego ejecutar ACTUALIZAR_FOTOS_EXISTENTES.sql. No cambia precios ni inventario. El SQL omite imágenes principales modificadas desde el CSV. No probado contra Supabase real.
