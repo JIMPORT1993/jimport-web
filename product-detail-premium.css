@@ -87,3 +87,18 @@
 
 /* V37: lectura comercial */
 .jp-v4 .jp-sales-title{color:#8cddf5;font-size:clamp(17px,2.4vw,23px);margin:12px 0 6px}.jp-v4 .jp-rich-grid article{border-radius:16px}.jp-v4 .jp-v4-icon{width:30px;height:30px}.jp-v4 .jp-buy-guide{display:flex;align-items:flex-start;gap:14px;padding:16px;background:#122d40;border:1px solid #31536b;border-radius:14px;color:#eaf5ff}.jp-v4 .jp-buy-guide svg{flex-shrink:0}.jp-v4 .jp-buy-guide p{margin:5px 0 0;line-height:1.5}.jp-v4 .jp-v4-photos img{height:clamp(120px,18vw,210px)}
+
+/* V38 — superficie continua, tarjetas alineadas y lectura comercial */
+#jimportProductInfoDialog .jp-rich-description.jp-v4{background:#0b1c2d;border:1px solid #27465d;border-radius:22px;padding:clamp(14px,2.4vw,28px);gap:16px;color:#eaf5ff;box-sizing:border-box}
+#jimportProductInfoDialog .jp-v4 .jp-rich-heading{border:0;box-shadow:none;padding:8px 4px 12px;background:transparent}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid{align-items:stretch;gap:12px;grid-auto-rows:auto}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;background:linear-gradient(145deg,#17334a,#102337);border:1px solid #2c4b62;padding:20px;box-shadow:none;transform:none}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{color:#a7e6ff;font-size:18px;margin:10px 0;line-height:1.35}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{color:#e0edf7;font-size:15px;line-height:1.65;max-width:100%}
+#jimportProductInfoDialog .jp-v4 .jp-feature-label{font-size:19px;color:#f4f9ff;margin:4px 0 0}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article:last-child:nth-child(odd){grid-column:1/-1}
+#jimportProductInfoDialog .jp-v4 .jp-rich-metrics>div{background:#142e43;border-color:#365970}
+#jimportProductInfoDialog .jp-v4 .jp-v4-icon{color:#83dafa;flex-shrink:0}
+#jimportProductInfoDialog .jp-v4 .jp-rich-spec{background:#102337}
+#jimportProductInfoDialog .jp-v4 .jp-v4-photos img{object-fit:contain;width:100%;height:clamp(140px,20vw,240px)}
+@media(max-width:700px){#jimportProductInfoDialog .jp-rich-description.jp-v4{padding:12px;gap:12px;border-radius:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid{grid-template-columns:minmax(0,1fr)}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{padding:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{font-size:17px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{font-size:14px}}

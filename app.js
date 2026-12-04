@@ -241,7 +241,7 @@
   }
   function premiumDescription(p,gallery=[]){
     let raw=String(p.description||'').trim();if(!raw)return '';
-    raw=raw.replace(/milliamp_hours/gi,'mAh').replace(/&amp;|&Amp;/gi,'&').replace(/(?:^|\n)\s*(?:Sobre este artículo|›?\s*Ver los detalles del producto|Ver más|About this item|See more)\s*(?=\n|$)/gi,'').replace(/18 meses de garant[ií]a en Sri Lanka/gi,'');
+    raw=raw.replace(/milliamp_hours/gi,'mAh').replace(/&amp;|&Amp;/gi,'&').replace(/(?:^|\n)\s*(?:Sobre este artículo|›?\s*Ver los detalles del producto|Ver más|About this item|See more)\s*(?=\n|$)/gi,'').replace(/18 meses de garant[ií]a en Sri Lanka/gi,'').replace(/\bc hip\b/gi,'chip').replace(/\s+([,.])/g,'$1');
     const name=String(p.name||''), category=String(p.category||'');
     const profiles=[
       [/power bank/i,'Energía que te acompaña','Lleva una reserva de energía para tus dispositivos compatibles cuando estés lejos de un enchufe.','Comprueba la potencia y el protocolo de carga de tu equipo.'],
@@ -272,6 +272,9 @@
     // Iconografía semántica: el icono se elige leyendo título Y contenido del bloque,
     // además del nombre/categoría del producto. No se cambia ningún dato ni texto.
     const icons={
+      stability:'<path d="M2 12h4l3-7 5 14 3-7h5"/>',
+      refresh:'<path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 14-2m0 10a8 8 0 0 1-14 2"/>',
+      heat:'<path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0zM12 9v9"/>',
       audio:'<path d="M3 12h2l2-7 4 14 4-14 3 7h3"/>',
       weight:'<path d="M5 8h14l3 13H2z"/><circle cx="12" cy="5" r="3"/>',
       battery:'<path d="M3 7h16v10H3zM22 10v4M11 8l-3 5h5l-2 4"/>',
@@ -325,6 +328,11 @@
         [/compatibilidad|compatible|dispositivo|equipo/,'link']
       ];
       const heading=String(title||'').toLowerCase();
+      if(/estabilidad|estable|señal|interferencia/.test(heading))return 'stability';
+      if(/fluidez|frecuencia|\b\d+\s*hz/.test(heading)&&!/resoluci/.test(heading))return 'refresh';
+      if(/temperatura|disipaci|refrigeraci/.test(heading))return 'heat';
+      if(/compatibilidad/.test(heading))return 'link';
+      if(/resistente|duradero|durabilidad/.test(heading))return 'shield';
       if(/peso/.test(heading))return 'weight';
       if(/dimensi|tamaño/.test(heading))return 'size';
       if(/autonom|batería|capacidad/.test(heading))return 'battery';
@@ -351,7 +359,7 @@
     const specs=[['Marca',p.brand],['Modelo',p.model],['Categoría',p.category],...metrics.map(([k,v])=>[k,v])].filter(x=>x[1]);
     const rename={'Respetuoso con la piel y delgado':'Diseño delgado y cómodo','Doble potencia para todo el día':'Energía para tu día','Tamaño perfecto':'Dimensiones y portabilidad','Inalámbrico y con cable':'Carga inalámbrica y por cable'};
     const photos=[...new Map(gallery.map(u=>[photoKey(u),u])).values()].filter(Boolean).slice(1,4);
-    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><h5 class="jp-sales-title">${esc(profile[1])}</h5><p>${esc(profile[2])}</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div><aside class="jp-buy-guide">${icon('link')}<div><strong>Antes de elegir</strong><p>${esc(profile[3])}</p></div></aside>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
+    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><h5 class="jp-sales-title">${esc(profile[1])}</h5><p>${esc(profile[2])}</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<h5 class="jp-feature-label">Características destacadas</h5><div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div><aside class="jp-buy-guide">${icon('link')}<div><strong>Antes de elegir</strong><p>${esc(/usb.?c.*hdmi/i.test(name)?'Tu puerto USB-C debe admitir salida de video para utilizar este cable.':profile[3])}</p></div></aside>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
   }
   function editorialProductMarkup(p, gallery){
     const name=norm(p.name||''), cat=norm(p.category||'');
