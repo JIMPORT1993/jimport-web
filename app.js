@@ -241,6 +241,19 @@
   }
   function premiumDescription(p,gallery=[]){
     let raw=String(p.description||'').trim();if(!raw)return '';
+    raw=raw.replace(/milliamp_hours/gi,'mAh').replace(/&amp;|&Amp;/gi,'&').replace(/(?:^|\n)\s*(?:Sobre este artículo|›?\s*Ver los detalles del producto|Ver más|About this item|See more)\s*(?=\n|$)/gi,'').replace(/18 meses de garant[ií]a en Sri Lanka/gi,'');
+    const name=String(p.name||''), category=String(p.category||'');
+    const profiles=[
+      [/power bank/i,'Energía que te acompaña','Lleva una reserva de energía para tus dispositivos compatibles cuando estés lejos de un enchufe.','Comprueba la potencia y el protocolo de carga de tu equipo.'],
+      [/cargador|estación de carga/i,'Recarga a tu ritmo','Encuentra una solución de carga para tu rutina, en casa, oficina o de viaje.','La potencia efectiva depende del dispositivo y del cable compatible.'],
+      [/cable|extensión/i,'Conecta con confianza','Elige la conexión adecuada para tus equipos y aprovecha las funciones indicadas en esta ficha.','Verifica ambos conectores, longitud y funciones antes de comprar.'],
+      [/audífonos/i,'Tu contenido, a tu manera','Disfruta música, videos y conversaciones con un accesorio pensado para tu rutina.','Comprueba la conexión y las funciones compatibles con tu equipo.'],
+      [/micrófono/i,'Dale protagonismo a tu voz','Prepara tu espacio de grabación, comunicación o creación de contenido.','Verifica la conexión y los equipos compatibles.'],
+      [/hub|adaptador|splitter|lector|capturadora/i,'Más posibilidades de conexión','Organiza tus accesorios y amplía las posibilidades de tus equipos compatibles.','Comprueba los puertos y las funciones admitidas por tu dispositivo.'],
+      [/carcasa|estuche/i,'Organiza y protege tu equipo','Elige un accesorio adecuado para tu unidad de almacenamiento.','Verifica el formato y las dimensiones compatibles.'],
+      [/teclado/i,'Renueva tu espacio de trabajo y juego','Encuentra un teclado que se adapte a tu escritorio y a tu forma de usarlo.','Revisa la distribución, conexión y tipo de interruptor.']
+    ];
+    const profile=profiles.find(x=>x[0].test(name))||[null,'Tecnología para tu rutina','Descubre cómo este accesorio puede complementar tus equipos.','Consulta la compatibilidad antes de comprar.'];
     const headings=['Doble potencia para todo el día','Respetuoso con la piel y delgado','Inalámbrico y con cable','Tamaño perfecto','Seguridad superior','Diseñado para iPhone 17–12 Series'];
     for(const h of headings)raw=raw.split(h).join('\n## '+h+'\n');
     const blocks=[];let current={title:'Descripción general',lines:[]};
@@ -259,6 +272,8 @@
     // Iconografía semántica: el icono se elige leyendo título Y contenido del bloque,
     // además del nombre/categoría del producto. No se cambia ningún dato ni texto.
     const icons={
+      audio:'<path d="M3 12h2l2-7 4 14 4-14 3 7h3"/>',
+      weight:'<path d="M5 8h14l3 13H2z"/><circle cx="12" cy="5" r="3"/>',
       battery:'<path d="M3 7h16v10H3zM22 10v4M11 8l-3 5h5l-2 4"/>',
       power:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',
       magnet:'<path d="M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0zM4 8h5m6 0h5"/>',
@@ -309,6 +324,15 @@
         [/peso|dimensi[oó]n|tama[ñn]o|delgado|compacto|port[aá]til/,'size'],
         [/compatibilidad|compatible|dispositivo|equipo/,'link']
       ];
+      const heading=String(title||'').toLowerCase();
+      if(/peso/.test(heading))return 'weight';
+      if(/dimensi|tamaño/.test(heading))return 'size';
+      if(/autonom|batería|capacidad/.test(heading))return 'battery';
+      if(/potencia|carga rápida/.test(heading))return 'power';
+      if(/protección|seguridad/.test(heading))return 'shield';
+      if(/puertos|conexiones/.test(heading))return 'usb';
+      if(/wifi|wi-fi/.test(heading))return 'wifi';
+      for(const [rx,k] of rules)if(rx.test(heading))return k;
       for(const [rx,k] of rules)if(rx.test(t))return k;
       const product=(String(p.name||'')+' '+String(p.category||'')).toLocaleLowerCase('es');
       if(/auricular|aud[ií]fono|headphone/.test(product))return 'headphones';
@@ -322,12 +346,12 @@
       return '';
     };
     const source=String(p.name||'')+' '+raw;const metrics=[];
-    const rules=[['Capacidad','battery',/\b\d[\d.,]*\s*mAh\b/gi],['Potencia indicada','power',/\b\d+(?:[.,]\d+)?\s*W\b/gi],['Fuerza magnética','magnet',/\b\d+(?:[.,]\d+)?\s*N\b/g],['Peso indicado','size',/\b\d+(?:[.,]\d+)?\s*(?:gr|g)\b/gi],['Frecuencia','audio',/\b\d+(?:[.,]\d+)?\s*(?:kHz|Hz)\b/gi],['Almacenamiento / memoria','memory',/\b\d+(?:[.,]\d+)?\s*(?:GB|TB)\b/gi],['Bluetooth','link',/Bluetooth\s+\d+(?:\.\d+)?/gi],['Velocidad indicada','link',/\b\d+(?:[.,]\d+)?\s*(?:Gbps|Mbps)\b/gi],['Dimensiones','size',/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/gi]];
+    const rules=[['Capacidad','battery',/\b\d[\d.,]*\s*mAh\b/gi],['Potencia indicada','power',/\b\d+(?:[.,]\d+)?\s*W\b/gi],['Fuerza magnética','magnet',/\b\d+(?:[.,]\d+)?\s*N\b/g],['Peso indicado','weight',/\b\d+(?:[.,]\d+)?\s*(?:gr|g)\b/gi],['Frecuencia','audio',/\b\d+(?:[.,]\d+)?\s*(?:kHz|Hz)\b/gi],['Almacenamiento / memoria','memory',/\b\d+(?:[.,]\d+)?\s*(?:GB|TB)\b/gi],['Bluetooth','link',/Bluetooth\s+\d+(?:\.\d+)?/gi],['Velocidad indicada','link',/\b\d+(?:[.,]\d+)?\s*(?:Gbps|Mbps)\b/gi],['Dimensiones','size',/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/gi]];
     for(const [label,k,rx] of rules){const values=[...new Set((source.match(rx)||[]).map(v=>v.replace(/\s+/g,' ').trim()))];if(values.length===1)metrics.push([label,values[0],k]);}
     const specs=[['Marca',p.brand],['Modelo',p.model],['Categoría',p.category],...metrics.map(([k,v])=>[k,v])].filter(x=>x[1]);
     const rename={'Respetuoso con la piel y delgado':'Diseño delgado y cómodo','Doble potencia para todo el día':'Energía para tu día','Tamaño perfecto':'Dimensiones y portabilidad','Inalámbrico y con cable':'Carga inalámbrica y por cable'};
     const photos=[...new Map(gallery.map(u=>[photoKey(u),u])).values()].filter(Boolean).slice(1,4);
-    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><p>Conoce sus características y especificaciones.</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
+    return `<section class="jp-rich-description jp-v4"><div class="jp-rich-heading"><small>JIMPORT · TECNOLOGÍA PREMIUM</small><h4>${esc(p.name||'Información del producto')}</h4><h5 class="jp-sales-title">${esc(profile[1])}</h5><p>${esc(profile[2])}</p></div>${metrics.length?`<div class="jp-rich-metrics">${metrics.slice(0,4).map(([k,v,i])=>`<div>${icon(i)}<strong>${esc(v)}</strong><small>${esc(k)}</small></div>`).join('')}</div>`:''}<div class="jp-rich-grid">${blocks.map(b=>`<article>${kind(b.title,b.lines)?icon(kind(b.title,b.lines)):''}<h5>${esc(rename[b.title]||b.title)}</h5>${b.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</article>`).join('')}</div><aside class="jp-buy-guide">${icon('link')}<div><strong>Antes de elegir</strong><p>${esc(profile[3])}</p></div></aside>${photos.length?`<div class="jp-v4-photos" aria-label="Vistas adicionales del producto">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy"></a>`).join('')}</div>`:''}${specs.length?`<div class="jp-rich-spec"><h5>Especificaciones técnicas</h5><dl>${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`:''}</section>`;
   }
   function editorialProductMarkup(p, gallery){
     const name=norm(p.name||''), cat=norm(p.category||'');

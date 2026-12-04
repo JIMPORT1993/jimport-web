@@ -84,3 +84,6 @@
 .jp-text-block-editor label{display:grid;gap:6px;font-weight:600}
 .jp-text-block-editor input,.jp-text-block-editor textarea{width:100%;max-width:100%;box-sizing:border-box}
 .jp-text-block-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* V37: lectura comercial */
+.jp-v4 .jp-sales-title{color:#8cddf5;font-size:clamp(17px,2.4vw,23px);margin:12px 0 6px}.jp-v4 .jp-rich-grid article{border-radius:16px}.jp-v4 .jp-v4-icon{width:30px;height:30px}.jp-v4 .jp-buy-guide{display:flex;align-items:flex-start;gap:14px;padding:16px;background:#122d40;border:1px solid #31536b;border-radius:14px;color:#eaf5ff}.jp-v4 .jp-buy-guide svg{flex-shrink:0}.jp-v4 .jp-buy-guide p{margin:5px 0 0;line-height:1.5}.jp-v4 .jp-v4-photos img{height:clamp(120px,18vw,210px)}
