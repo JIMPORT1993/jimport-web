@@ -1,0 +1,1 @@
+Actualizar el repositorio con app.js, index.html y product-detail-premium.css. No ejecutar SQL: usa los datos actuales de Supabase. Se añadió orientación por tipo de producto y se ocultó la generación IA pública. No se añadieron fotografías ni se verificaron nuevas especificaciones. Prueba sintáctica Node; sin prueba visual ni conexión a Supabase.
