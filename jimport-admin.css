@@ -1507,3 +1507,46 @@ body.admin-body .jm-media-admin-item img{object-fit:contain!important;object-pos
 body.admin-body .compact-admin-body .panel :is(input,textarea)::placeholder{color:#526479!important;opacity:1!important}
 @media(max-width:600px){body.admin-body #adminProducts.jp-admin-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}body.admin-body #adminProducts .jp-admin-product-photo{height:112px!important;min-height:112px!important;max-height:112px!important;padding:8px!important}}
 @media(max-width:350px){body.admin-body #adminProducts.jp-admin-product-grid{grid-template-columns:1fr!important}}
+
+/* Unified admin visual system — scoped to administrator only */
+html body.admin-body {color-scheme:light;}
+html body.admin-body .admin-main :is(.sale-product-card,.jp-admin-product-card,.jx-choice-photo,.jp-pick>label){background:#fff!important;color:#17263a!important;border:1px solid #cbd5e1!important;box-shadow:0 2px 8px #14263a0d!important;border-radius:12px!important;min-width:0!important;opacity:1!important;transform:none!important;}
+html body.admin-body .admin-main :is(.sale-product-card.is-selected,.jx-choice-selected,.jp-pick>label.is-selected,.jp-pick>label:has(input:checked)){background:#ecfdf5!important;border-color:#059669!important;box-shadow:inset 0 0 0 1px #059669!important;}
+html body.admin-body .admin-main :is(.sale-product-card,.jp-admin-product-card,.jx-choice-photo,.jp-pick>label) :is(h3,strong,label,small,p,span){color:#24364b!important;opacity:1!important;text-shadow:none!important;}
+html body.admin-body .admin-main :is(.sale-card-info,.jp-admin-price-grid,.jx-choice-details) b{color:#08704f!important;}
+html body.admin-body .admin-main :is(.sale-card-image,.jp-admin-product-photo,.jx-choice-image,.jx-admin-combo-thumb,.mini-img){display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#fff!important;box-sizing:border-box!important;min-width:0!important;}
+html body.admin-body .admin-main :is(.sale-card-image,.jp-admin-product-photo,.jx-choice-image,.jx-admin-combo-thumb,.mini-img)>img{display:block!important;position:static!important;inset:auto!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:50% 50%!important;aspect-ratio:auto!important;transform:none!important;flex:0 1 auto!important;padding:5px!important;margin:0!important;box-sizing:border-box!important;}
+html body.admin-body .admin-main :is(#saleProductChoices,#saleComboChoices){grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr))!important;gap:10px!important;max-height:620px!important;scrollbar-width:thin;scrollbar-color:#94a3b8 #edf2f7;}
+html body.admin-body .admin-main .sale-product-card{padding:10px!important;gap:7px!important;display:flex!important;flex-direction:column!important;}
+html body.admin-body .admin-main .sale-card-image{height:112px!important;min-height:112px!important;max-height:112px!important;border:1px solid #e2e8f0!important;}
+html body.admin-body .admin-main .sale-card-info{display:grid!important;grid-template-rows:auto minmax(3.9em,1fr) auto auto;gap:5px!important;flex:1!important;}
+html body.admin-body .admin-main .sale-card-info strong{font-size:13px!important;line-height:1.3!important;overflow-wrap:anywhere;}
+html body.admin-body .admin-main .sale-card-info small{font-size:11px!important;color:#475569!important;font-weight:700;}
+html body.admin-body .admin-main .sale-card-info b{font-size:17px!important;}
+html body.admin-body .admin-main .sale-stock{color:#08704f!important;font-size:12px!important;}
+html body.admin-body .admin-main .sale-stock.empty{color:#b42318!important;}
+html body.admin-body .admin-main .sale-card-check{display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important;font-size:12px!important;}
+html body.admin-body .admin-main .sale-card-quantity{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;margin-top:auto!important;border-top:1px solid #e2e8f0;padding-top:8px;font-size:12px!important;}
+html body.admin-body .admin-main .sale-card-quantity input{width:65px!important;min-width:0!important;background:#fff!important;color:#17263a!important;border:1px solid #94a3b8!important;padding:7px!important;opacity:1!important;}
+html body.admin-body .admin-main .sale-card-quantity input:disabled{background:#e8edf3!important;color:#64748b!important;cursor:not-allowed;}
+html body.admin-body .admin-main #adminProducts .jp-admin-product-photo{height:120px!important;min-height:120px!important;max-height:120px!important;padding:8px!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-product-content{background:#fff!important;color:#17263a!important;}
+html body.admin-body .admin-main #adminProducts :is(.jp-admin-price-grid>div,.jp-admin-availability){background:#f1f5f9!important;border-color:#d5dee9!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-product-meta span{background:#e0f2fe!important;color:#075985!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-stock-pill{background:#dcfce7!important;color:#166534!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-stock-pill.critical{background:#fff0d2!important;color:#854d0e!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-stock-pill.unknown{background:#e2e8f0!important;color:#475569!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-visibility.is-visible{color:#166534!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-visibility.is-hidden{color:#854d0e!important;}
+html body.admin-body .admin-main #adminProducts .is-low-stock{border-color:#d97706!important;}
+html body.admin-body .admin-main #adminProducts .is-out-stock{border-color:#dc2626!important;}
+html body.admin-body .admin-main #adminProducts :is(input,select){background:#fff!important;color:#17263a!important;border-color:#94a3b8!important;}
+html body.admin-body .admin-main #adminProducts .jp-admin-product-actions .edit{background:#1764c0!important;color:white!important;}
+html body.admin-body .admin-main #adminProducts .button-danger{background:#fff1f2!important;color:#b42318!important;border-color:#fecdd3!important;}
+html body.admin-body .admin-main :is(#campaignPicker,#weeklyPicker) .jp-pick>label>img{width:100%!important;height:100%!important;min-height:0!important;max-height:116px!important;object-fit:contain!important;object-position:center!important;padding:5px!important;box-sizing:border-box!important;}
+html body.admin-body .admin-main :is(#campaignPicker,#weeklyPicker) .jp-pick>label.is-selected{background:#ecfdf5!important;border-color:#059669!important;}
+html body.admin-body .admin-main .jpa-product img{object-fit:contain!important;object-position:center!important;}
+html body.admin-body .admin-main :is(.jpa-block,.jpa-product,.jpa-term,.jpa-recommendations article){background:#fff!important;color:#17263a!important;border-color:#cbd5e1!important;}
+html body.admin-body .admin-main :is(.jpa-block,.jpa-product,.jpa-term,.jpa-recommendations article) :is(h3,strong,p,small){color:#24364b!important;}
+html body.admin-body .admin-main :is(.jpa-product-info,.jpa-term) b{color:#08704f!important;}
+@media(max-width:600px){html body.admin-body .admin-main :is(#saleProductChoices,#saleComboChoices){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}html body.admin-body .admin-main .sale-card-image{height:94px!important;min-height:94px!important;max-height:94px!important;}html body.admin-body .admin-main .sale-product-card{padding:7px!important;}html body.admin-body .admin-main .sale-card-quantity{flex-wrap:wrap!important;}html body.admin-body .admin-main #adminProducts .jp-admin-product-photo{height:100px!important;min-height:100px!important;max-height:100px!important;}}
