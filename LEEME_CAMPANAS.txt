@@ -1,0 +1,8 @@
+JIMPORT — actualización de campañas
+1. En Supabase > SQL Editor ejecuta JIMPORT_CAMPANAS.sql una sola vez. No elimina productos ni inventario. Conserva las políticas de acceso existentes.
+2. Sube el contenido del ZIP a tu repositorio GitHub y espera Vercel. No subas claves privadas.
+3. En admin.html > Configuración general de precios, selecciona campaña, año, inicio y fin (hora Ecuador continental), descuento y activa la casilla. Guarda. Solo una campaña global puede programarse a la vez. Las fechas sugeridas son comerciales, no un calendario oficial de feriados trasladados.
+4. Verifica en una ventana privada que el contador, catálogo, WhatsApp y precios coincidan. Al vencer se restaura el precio base. La campaña anterior sin fechas queda inactiva hasta configurarla.
+IMPORTANTE: el precio de venta es el precio base seleccionado. La referencia calculada se muestra solo si coincide con el precio público o anterior registrado; verifica que sea real. El porcentaje visible es el ahorro real redondeado hacia abajo. Los combos y promociones independientes mantienen sus precios; las ofertas semanales conservan su lógica anterior. Revisa márgenes antes de activar. Portadas son variantes CSS de la portada existente, no fotografías nuevas. No se ha probado contra la base de datos en vivo.
+
+Actualización: referencia = Math.round(precio base / (1 - porcentaje/100)). Los precios enteros se muestran sin decimales; si el precio base contiene centavos, se conservan para no alterar el cobro. El ahorro publicado se redondea hacia abajo y exige referencia real registrada.

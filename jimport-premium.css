@@ -1,0 +1,26 @@
+/* JIMPORT premium: presentation only */
+:root{--jp-ink:#101c36;--jp-accent:#275edb;--jp-magenta:#c638a6}
+body:not(.admin-body){background:#f5f7fc;color:var(--jp-ink)}
+.jp-hero:not([hidden]){border-radius:24px;overflow:hidden;box-shadow:0 18px 48px #10264c20}
+.jp-main-cta,.weekly-flyer-cta{border-radius:14px!important;box-shadow:0 8px 22px #245bce38;letter-spacing:.015em}
+#ofertas-semana{background:radial-gradient(ellipse at 90% 0%,#39215e 0%,transparent 52%),linear-gradient(125deg,#101b36,#18335e)!important;border-radius:24px!important;box-shadow:0 16px 42px #14274b28}
+#ofertas-semana .weekly-flyer-topline,#ofertas-semana .weekly-eyebrow,#ofertas-semana .weekly-flyer-copy h2,#ofertas-semana .weekly-flyer-copy p,#ofertas-semana .weekly-bottom-line{color:#fff!important}
+#ofertas-semana .weekly-flyer-copy h2 em{color:#f4a6e8!important}
+#ofertas-semana .weekly-carousel-card{border:1px solid #dce5f5!important;border-radius:20px!important;background:#fff!important;box-shadow:0 8px 24px #08152c25!important;overflow:hidden}
+#ofertas-semana .weekly-carousel-card .weekly-card-image{background:linear-gradient(145deg,#fff,#edf2fa)!important}
+#ofertas-semana .weekly-carousel-card .weekly-card-image>img{inset:32px 14px 12px!important;width:calc(100% - 28px)!important;height:calc(100% - 44px)!important;max-height:calc(100% - 44px)!important;object-fit:contain!important;transform:none!important}
+#ofertas-semana .weekly-card-badge{background:#172c50!important;color:white!important;animation:none!important;font-size:10px!important}
+#ofertas-semana .weekly-card-content{color:#101c36!important}
+#ofertas-semana .weekly-card-prices strong{font-size:clamp(24px,3vw,32px)!important;color:#2459c5!important;font-weight:850!important}
+#ofertas-semana .weekly-card-content a{background:linear-gradient(110deg,#2459c5,#4738a7)!important;color:#fff!important;border-radius:12px!important}
+#ofertas-semana .weekly-card-index{display:none!important}
+.catalog-teaser,.jp-showcase-card,.jp-bf-card{border-radius:18px!important;border:1px solid #e0e7f2!important;box-shadow:0 5px 18px #14274b0d!important;transition:box-shadow .2s,transform .2s}
+.catalog-card-media img,.jp-showcase-card img,.jp-bf-card img{object-fit:contain!important}
+.promo-reference{font-size:12px!important;color:#59667b!important;font-weight:500!important}.promo-reference del{color:inherit}
+.bf-discount-badge,.catalog-card-discount{background:#e9efff!important;color:#214eb0!important;border-radius:8px!important}
+.section-heading h2,.promo-heading h2{letter-spacing:-.035em}
+.jimport-search-box input{border-radius:14px!important;border:1px solid #d6e0ef!important}
+.admin-body .admin-main{color:#14213a}.admin-body .admin-toolbar,.admin-body .admin-bf-campaign{border-radius:16px!important}.admin-body .button{border-radius:10px!important}.admin-body input,.admin-body select{border-radius:9px!important}
+@media(hover:hover){.catalog-teaser:hover,.jp-showcase-card:hover,.jp-bf-card:hover{box-shadow:0 12px 30px #14274b20!important;transform:translateY(-3px)}}
+@media(max-width:600px){.jp-hero:not([hidden]),#ofertas-semana{border-radius:16px!important}.section-heading h2{font-size:clamp(22px,6vw,30px)}}
+@media(prefers-reduced-motion:reduce){.catalog-teaser,.jp-showcase-card,.jp-bf-card{transition:none!important}.catalog-teaser:hover,.jp-showcase-card:hover,.jp-bf-card:hover{transform:none!important}}

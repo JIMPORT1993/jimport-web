@@ -196,8 +196,8 @@
       sel.value=values.includes(current)?current:'';
     }
   }
-  for(const id of ['adminSearch','adminCategory','adminBrand','adminPageSize']) $(id).addEventListener(id==='adminSearch'?'input':'change',()=>{adminPage=1;draw();});
-  $('adminClearFilters').addEventListener('click',()=>{$('adminSearch').value='';$('adminCategory').value='';$('adminBrand').value='';$('adminPageSize').value='10';onlyLowStock=false;$('filterLowStock').textContent='🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed','false');adminPage=1;draw();});
+  for(const id of ['adminSearch','adminCategory','adminBrand','adminPageSize','adminStockFilter','adminImageFilter','adminPriceMin','adminPriceMax','adminSort']) $(id)?.addEventListener(['adminSearch','adminPriceMin','adminPriceMax'].includes(id)?'input':'change',()=>{adminPage=1;draw();});
+  $('adminClearFilters').addEventListener('click',()=>{$('adminSearch').value='';$('adminCategory').value='';$('adminBrand').value='';$('adminPageSize').value='12';if($('adminStockFilter'))$('adminStockFilter').value='';if($('adminImageFilter'))$('adminImageFilter').value='';if($('adminPriceMin'))$('adminPriceMin').value='';if($('adminPriceMax'))$('adminPriceMax').value='';if($('adminSort'))$('adminSort').value='newest';onlyLowStock=false;$('filterLowStock').textContent='🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed','false');adminPage=1;draw();});
   async function saveQuickAvailability(id,button){
     if(!authorized||!client)return;
     const product=rows.find(p=>String(p.id)===String(id));
@@ -225,20 +225,43 @@
     const el=$('adminProducts');
     const query=$('adminSearch').value.trim().toLocaleLowerCase('es');
     const category=$('adminCategory').value,brand=$('adminBrand').value;
-    const visible=rows.filter(p=>(!onlyLowStock||(privateInventory[p.id] && Number(privateInventory[p.id].quantity)<=Number(privateInventory[p.id].min_quantity)))&&(!category||(p.category||'VARIOS')===category)&&(!brand||(p.brand||'SIN MARCA')===brand)&&(!query||[p.name,p.model,p.brand,p.category,p.description].some(v=>String(v||'').toLocaleLowerCase('es').includes(query))));
-    const size=Number($('adminPageSize').value)||10,pages=Math.max(1,Math.ceil(visible.length/size));adminPage=Math.min(adminPage,pages);
-    $('adminResultCount').textContent=visible.length+' de '+rows.length+' productos encontrados';
+    const stockFilter=$('adminStockFilter')?.value||'',imageFilter=$('adminImageFilter')?.value||'';
+    const minRaw=$('adminPriceMin')?.value??'',maxRaw=$('adminPriceMax')?.value??'';
+    const minPrice=minRaw===''?null:Number(minRaw),maxPrice=maxRaw===''?null:Number(maxRaw);
+    const stockOf=p=>privateInventory[p.id]?.quantity==null?null:Number(privateInventory[p.id].quantity);
+    let visible=rows.filter(p=>{
+      const inv=privateInventory[p.id],qty=stockOf(p),minimum=Number(inv?.min_quantity??0),price=Number(p.price||0);
+      const low=qty!==null&&qty<=minimum;
+      return (!onlyLowStock||low)&&(!category||(p.category||'VARIOS')===category)&&(!brand||(p.brand||'SIN MARCA')===brand)&&
+        (!query||[p.name,p.model,p.brand,p.category,p.description].some(v=>String(v||'').toLocaleLowerCase('es').includes(query)))&&
+        (!stockFilter||(stockFilter==='untracked'?qty===null:stockFilter==='out'?qty===0:stockFilter==='low'?low:stockFilter==='available'?qty!==null&&qty>0:true))&&
+        (!imageFilter||(imageFilter==='yes'?!!p.image_url:!p.image_url))&&
+        (minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice);
+    });
+    const sort=$('adminSort')?.value||'newest';
+    visible.sort((a,b)=>sort==='name'?String(a.name||'').localeCompare(String(b.name||''),'es'):sort==='price-asc'?Number(a.price||0)-Number(b.price||0):sort==='price-desc'?Number(b.price||0)-Number(a.price||0):sort==='stock-asc'?(stockOf(a)??-1)-(stockOf(b)??-1):new Date(b.created_at||0)-new Date(a.created_at||0));
+    const size=Number($('adminPageSize').value)||12,pages=Math.max(1,Math.ceil(visible.length/size));adminPage=Math.min(adminPage,pages);
+    $('adminResultCount').textContent=visible.length+' de '+rows.length+' productos · '+(visible.filter(p=>p.image_url).length)+' con fotografía';
     const pagination=$('adminPagination');pagination.innerHTML='<button type="button" id="adminPrev" '+(adminPage===1?'disabled':'')+'>← Anterior</button><span>Página '+adminPage+' de '+pages+'</span><button type="button" id="adminNext" '+(adminPage===pages?'disabled':'')+'>Siguiente →</button>';
     $('adminPrev').onclick=()=>{adminPage--;draw();};$('adminNext').onclick=()=>{adminPage++;draw();};
     const pageRows=visible.slice((adminPage-1)*size,adminPage*size);
     if(!visible.length){el.innerHTML='<div class="empty">'+(rows.length?'No se encontraron productos con estos filtros. Prueba otra búsqueda o limpia los filtros.':'Aún no hay productos. Pulsa “Añadir producto”.')+'</div>';showInventory();return;}
     el.innerHTML=pageRows.map(p=>{
-      const inv=privateInventory[p.id], qty=inv?.quantity, minimum=inv?.min_quantity;
-      const low=inv && qty<=minimum, empty=inv && qty===0;
-      const tag=!inv?'Inventario sin registrar':empty?'AGOTADO · 0 unidades':low?'⚠ STOCK BAJO · '+qty+' unidades':'✓ '+qty+' unidades';
+      const inv=privateInventory[p.id],qty=inv?.quantity,minimum=inv?.min_quantity;
+      const low=inv&&Number(qty)<=Number(minimum),empty=inv&&Number(qty)===0;
+      const tag=!inv?'Inventario sin registrar':empty?'AGOTADO · 0 unidades':low?'STOCK BAJO · '+qty+' unidades':'EN STOCK · '+qty+' unidades';
       const availability=['En stock','Producto llegando','Bajo pedido','Agotado'];
       const currentAvailability=availability.includes(p.stock)?p.stock:'En stock';
-      return `<article class="admin-row ${low?'admin-low-stock':''} ${empty?'admin-no-stock':''}"><div class="mini-img">${p.image_url?`<img src="${safe(p.image_url)}" alt="">`:'✳'}</div><div class="admin-row-info"><b>${safe(p.name)}</b><span>${safe(p.brand)} · ${safe(p.model||'Sin modelo')} · Categoría: ${safe(p.category||'VARIOS')}</span><strong>${money(p.price)} · Mayorista: ${p.wholesale_price!=null?money(p.wholesale_price):"Igual al público"} · Costo: ${money(inv?.landed_cost||0)} · Utilidad bruta: ${money(Number(p.price)-Number(inv?.landed_cost||0))} · Mínimo: ${minimum??'—'} ${p.active?'':'· Oculto'}</strong><span class="admin-quantity-tag ${low?'critical':''}">${tag}</span></div><div class="admin-quick-availability"><label for="availability-${safe(p.id)}">Disponibilidad</label><select id="availability-${safe(p.id)}" class="availability-select" data-id="${safe(p.id)}">${availability.map(v=>`<option value="${safe(v)}" ${v===currentAvailability?'selected':''}>${safe(v)}</option>`).join('')}</select><button type="button" class="button button-outline save-availability" data-id="${safe(p.id)}">Guardar estado</button><small class="availability-feedback" data-feedback="${safe(p.id)}" aria-live="polite"></small></div><button class="button button-outline visibility" data-id="${safe(p.id)}">${p.active===false?"Mostrar en catálogo":"Ocultar del catálogo"}</button><button class="button button-outline edit" data-id="${safe(p.id)}">Editar</button><button class="button button-danger delete" data-id="${safe(p.id)}">Eliminar</button></article>`;
+      const price=money(p.price),wholesale=p.wholesale_price!=null?money(p.wholesale_price):'No configurado';
+      const margin=Number(p.price||0)-Number(inv?.landed_cost||0);
+      return `<article class="jp-admin-product-card ${low?'is-low-stock':''} ${empty?'is-out-stock':''}">
+        <div class="jp-admin-product-photo">${p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name||'Producto')}" loading="lazy">`:'<span>📦<small>Sin fotografía</small></span>'}<span class="jp-admin-visibility ${p.active===false?'is-hidden':'is-visible'}">${p.active===false?'Oculto':'Publicado'}</span></div>
+        <div class="jp-admin-product-content"><div class="jp-admin-product-meta"><span>${safe(p.brand||'SIN MARCA')}</span><span>${safe(p.category||'VARIOS')}</span></div>
+        <h3>${safe(p.name||'Producto sin nombre')}</h3><p class="jp-admin-model">Modelo / SKU: ${safe(p.model||'No registrado')}</p>
+        <div class="jp-admin-price-grid"><div><small>Precio público</small><b>${price}</b></div><div><small>Mayorista</small><b>${wholesale}</b></div><div><small>Costo llegada</small><b>${money(inv?.landed_cost||0)}</b></div><div><small>Margen bruto estimado</small><b>${money(margin)}</b></div></div>
+        <div class="jp-admin-stock-line"><span class="jp-admin-stock-pill ${low?'critical':!inv?'unknown':''}">${tag}</span><small>Mínimo: ${minimum??'—'}</small></div>
+        <div class="jp-admin-availability"><label for="availability-${safe(p.id)}">Disponibilidad en tienda</label><select id="availability-${safe(p.id)}" class="availability-select" data-id="${safe(p.id)}">${availability.map(v=>`<option value="${safe(v)}" ${v===currentAvailability?'selected':''}>${safe(v)}</option>`).join('')}</select><button type="button" class="button button-outline save-availability" data-id="${safe(p.id)}">Guardar estado</button><small class="availability-feedback" data-feedback="${safe(p.id)}" aria-live="polite"></small></div>
+        <div class="jp-admin-product-actions"><button class="button edit" data-id="${safe(p.id)}" type="button">Editar producto</button><button class="button button-outline visibility" data-id="${safe(p.id)}" type="button">${p.active===false?'Publicar':'Ocultar'}</button><button class="button button-danger delete" data-id="${safe(p.id)}" type="button">Eliminar</button></div></div></article>`;
     }).join('');showInventory();
     el.querySelectorAll('.visibility').forEach(b=>b.onclick=()=>{const p=rows.find(p=>String(p.id)===b.dataset.id);if(p)toggleCatalogVisibility(p,b);});
     el.querySelectorAll('.save-availability').forEach(b=>b.onclick=()=>saveQuickAvailability(b.dataset.id,b));
