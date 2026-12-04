@@ -1,0 +1,26 @@
+JIMPORT SMART CATALOG MATCH V11
+
+CORRECCIONES
+1. El botón «Usar esta coincidencia» ahora abre el producto correcto desde el catálogo cargado.
+2. Al elegir la coincidencia, se carga el enlace NOVUS e inicia automáticamente Product Intelligence.
+3. Product Intelligence preselecciona hasta 6 imágenes encontradas en NOVUS: la primera queda como portada y las demás como galería.
+4. Para aplicarlas, marca la casilla de autorización comercial. Las imágenes se aplican al formulario automáticamente; después debes guardar el producto.
+5. La galería se guarda en products.gallery_images y la portada en products.image_url.
+
+ARCHIVOS A REEMPLAZAR / AÑADIR
+- admin.html (reemplazar)
+- admin.js (reemplazar)
+- catalog-match-admin.js (reemplazar)
+- catalog-match-admin.css (reemplazar)
+- product-intelligence-admin.js (reemplazar)
+- api/novus-catalog-search.js (añadir/reemplazar)
+- api/product-research.js (añadir/reemplazar)
+
+SUPABASE
+Ejecuta JIMPORT_GALERIA_MIGRACION_SEGURA.sql una sola vez si products.gallery_images aún no existe. Si ya existe, el SQL no la modifica.
+
+IMPORTANTE
+- Las imágenes se leen como URLs HTTPS desde la página de NOVUS. No se descargan ni se alojan en JIMPORT.
+- Marca la autorización comercial solo si tienes permiso para usar esas fotografías.
+- Después de investigar, revisa los datos y pulsa «Guardar producto». La selección de coincidencia por sí sola no modifica el catálogo.
+- No se modifican precios, inventario, campañas ni otras tablas.
