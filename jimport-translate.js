@@ -1,16 +1,9 @@
-// Traducción local de Chrome; no envía datos a servicios externos.
-window.JIMPORT_TRANSLATE_ES=async function(text){
- const original=String(text||'');
- const english=/\b(the|with|for|and|your|charging|compatible with|features|designed|supports|built-in|cable length|fast charging|noise cancellation)\b/i.test(original);
- if(!english)return original;
- if(globalThis.Translator){let translator;try{
- const options={sourceLanguage:'en',targetLanguage:'es'};
- if(await Translator.availability(options)!=='unavailable'){
- translator=await Translator.create(options);
- const lines=[];for(const line of original.split('\n'))lines.push(line.trim()?await translator.translate(line):line);
- const translated=lines.join('\n');if(translated.trim())return translated;
- }
- }catch(e){console.warn('Traducción local no disponible',e);}finally{translator?.destroy?.();}}
- const translated=prompt('La traducción automática de Chrome no está disponible. Pega una traducción al español del texto siguiente (Cancelar conserva el original para revisión):\n\n'+original, '');
- return translated?.trim()||original;
-};
+// Traducción EN→ES: Chrome local y alternativa pública MyMemory.
+(() => {
+ const cache=new Map(), encoder=new TextEncoder();
+ const english=/\b(the|with|for|and|your|charging|features|designed|supports?|built-in|length|fast|noise|wireless|compatible|buy|meter|warranty|transfer speeds|durable|braided|up to|high speed|power|device|devices|includes|microphone|headphones|output|input)\b/i;
+ const spanish=/\b(con|para|del|los|las|una|carga|hasta|compatible con|diseñado|incluye|potencia|dispositivos)\b/i;
+ function chunks(line){const out=[];let part='';for(const word of line.match(/\S+\s*|\s+/gu)||[]){if(encoder.encode(part+word).length>480){if(part)out.push(part.trim());part='';}if(encoder.encode(word).length>480)throw Error('Texto demasiado largo sin espacios para traducir.');part+=word;}if(part.trim())out.push(part.trim());return out;}
+ async function remote(text){if(cache.has(text))return cache.get(text);const q=new URLSearchParams({q:text,langpair:'en|es'});const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch('https://api.mymemory.translated.net/get?'+q,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});const d=await r.json();if(!r.ok||Number(d.responseStatus)!==200||d.quotaFinished||!d.responseData?.translatedText)throw Error('Traductor gratuito no disponible o cuota agotada. Intenta más tarde.');const t=String(d.responseData.translatedText).trim();if(!t||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))throw Error('Traducción no disponible.');cache.set(text,t);return t;}finally{clearTimeout(timer);}}
+ window.JIMPORT_TRANSLATE_ES=async function(text){const original=String(text||'');if(!english.test(original))return original;let translator;try{if(globalThis.Translator){const options={sourceLanguage:'en',targetLanguage:'es'};if(await Translator.availability(options)==='available')translator=await Translator.create(options);}}catch{}try{const lines=[];for(const line of original.split('\n')){if(!english.test(line)||(spanish.test(line)&&! /\b(with|and|charging|supports|designed|the|your|wireless|fast|braided|warranty|buy)\b/i.test(line))){lines.push(line);continue;}let translated='';if(translator){try{translated=await translator.translate(line);}catch{}}if(!translated){const parts=[];for(const part of chunks(line))parts.push(await remote(part));translated=parts.join(' ');}lines.push(translated);}return lines.join('\n');}catch(e){throw Error('No se pudo traducir automáticamente. La ficha no se ha aprobado. '+(e.message||''));}finally{translator?.destroy?.();}};
+})();
