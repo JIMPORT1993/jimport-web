@@ -1464,3 +1464,26 @@ body.admin-body{background:#0b1422!important;color:#eaf2fc!important}
 .jpa-recommendations{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .jpa-recommendations article{padding:14px;border:1px solid #34465c;border-radius:13px;background:#111d2b}
 .jpa-recommendations strong{color:#eaf5ff}.jpa-recommendations p{margin:8px 0 0;line-height:1.55}
+
+/* JIMPORT: inventario compacto, exclusivamente administrador */
+#adminProducts.jp-admin-product-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))!important;gap:12px!important;align-items:stretch!important}
+#adminProducts .jp-admin-product-card{border-radius:13px!important;background:#142033!important;box-shadow:0 3px 12px #0002!important;min-width:0!important}
+#adminProducts .jp-admin-product-photo{display:flex!important;align-items:center!important;justify-content:center!important;height:132px!important;min-height:132px!important;max-height:132px!important;padding:8px!important;box-sizing:border-box!important;background:#fff!important;overflow:hidden!important}
+#adminProducts .jp-admin-product-photo img{display:block!important;position:static!important;width:100%!important;height:100%!important;min-height:0!important;max-height:116px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;transform:none!important;aspect-ratio:auto!important}
+#adminProducts .jp-admin-visibility{top:6px!important;right:6px!important;padding:4px 7px!important;font-size:10px!important}
+#adminProducts .jp-admin-product-content{padding:10px!important;gap:7px!important}
+#adminProducts .jp-admin-product-content h3{color:#f4f7fb!important;font-size:13px!important;line-height:1.35!important;margin:0!important;min-height:35px;overflow-wrap:anywhere}
+#adminProducts .jp-admin-model{color:#b6c7da!important;font-size:11px!important;margin:0!important}
+#adminProducts .jp-admin-product-meta{gap:4px!important}
+#adminProducts .jp-admin-product-meta span{padding:3px 5px!important;font-size:9px!important}
+#adminProducts .jp-admin-price-grid{gap:5px!important}
+#adminProducts .jp-admin-price-grid>div{padding:6px!important;border-radius:7px!important}
+#adminProducts .jp-admin-price-grid small{font-size:10px!important;color:#b6c7da!important;margin-bottom:2px!important}
+#adminProducts .jp-admin-price-grid b{font-size:13px!important}
+#adminProducts .jp-admin-stock-pill{padding:4px 6px!important;font-size:10px!important}
+#adminProducts .jp-admin-availability{padding:6px!important;gap:5px!important;grid-template-columns:minmax(0,1fr)!important}
+#adminProducts .jp-admin-availability select,#adminProducts .jp-admin-availability .button,#adminProducts .jp-admin-product-actions .button{min-height:32px!important;padding:6px!important;font-size:11px!important;line-height:1.2!important}
+#adminProducts .jp-admin-product-actions{grid-template-columns:1fr 1fr!important;gap:5px!important}
+#adminProducts .jp-admin-product-actions .edit{grid-column:1/-1!important}
+@media(max-width:600px){#adminProducts.jp-admin-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#adminProducts .jp-admin-product-photo{height:108px!important;min-height:108px!important;max-height:108px!important}#adminProducts .jp-admin-product-photo img{max-height:92px!important}#adminProducts .jp-admin-product-content{padding:7px!important}#adminProducts .jp-admin-price-grid{grid-template-columns:1fr!important}}
+@media(max-width:350px){#adminProducts.jp-admin-product-grid{grid-template-columns:1fr!important}}
