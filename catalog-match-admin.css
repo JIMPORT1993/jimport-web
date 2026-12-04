@@ -23,3 +23,12 @@
 .jp-pending-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;}
 .jp-pending-actions .button{min-height:38px;}
 @media(max-width:760px){.jp-match-card{grid-template-columns:minmax(0,1fr)!important;}.jp-pending-card{grid-template-columns:minmax(0,1fr);}.jp-pending-actions{grid-column:auto;}.jp-match-product img,.jp-match-candidate img,.jp-pending-product img,.jp-match-no-image{width:64px!important;height:64px!important;flex-basis:64px!important;}}
+/* V10: estado visible y persistente de la fuente seleccionada */
+.jp-candidate-selected{border:2px solid #16a085!important;background:#effcf8!important;box-shadow:0 0 0 2px rgba(22,160,133,.08)}
+.jp-selected-pill{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:5px 9px;border-radius:999px;background:#d1fae5;color:#065f46;font-size:11px;font-weight:850;letter-spacing:.02em}
+.jp-selected-button{background:#087f5b!important;border-color:#087f5b!important;color:#fff!important;font-weight:800}
+.jp-selected-note{color:#166534!important;font-weight:650;line-height:1.45}
+.jp-selected-source{display:grid;gap:4px;margin:5px 0;padding:9px 10px;border:1px solid #86efac;border-radius:9px;background:#f0fdf4}
+.jp-selected-source b{color:#166534;font-size:12px}
+.jp-selected-source a{font-weight:700}
+.jp-selected-source small{color:#166534!important;line-height:1.4}
