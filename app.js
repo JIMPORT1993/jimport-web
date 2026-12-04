@@ -212,12 +212,30 @@
     return {intro,description:details||'JIMPORT todavía no ha registrado una descripción técnica detallada para este producto.',benefit:benefits[key]||'Accesorio seleccionado por JIMPORT. Consulta las especificaciones registradas y confirma la compatibilidad con tu equipo antes de realizar la compra.',hasDetails:!!details};
   }
 
+  function visualImage(value){
+    if(typeof value!=='string')return '';
+    const url=value.trim();
+    if(/^\/assets\/fichas-tecnicas\/[0-9a-f-]{36}\.webp$/.test(url))return url;
+    if(!/^https?:\/\//i.test(url))return '';
+    let path;
+    try{path=new URL(url).pathname;}catch{return '';}
+    return discardedProductPhotos.has(path)?'':url;
+  }
+
   function visualStory(p,gallery){
-    const custom=Array.isArray(p.detail_blocks)?p.detail_blocks:null;
-    const lines=String(p.description||'').split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^https?:|^referencia de consulta$/i.test(x));
-    const title=lines[0]||p.name; const body=lines.slice(1).filter(x=>! /^(Identificación del producto|Especificaciones técnicas|Compatibilidad y uso|Contenido del paquete)$/i.test(x));
-    const blocks=custom??[{title,text:body.slice(0,3).join('\n'),image:gallery[0]},...gallery.slice(1).map((image,i)=>({title:i===0?'Conoce el producto':'Vista '+(i+2),text:'',image}))];
-    return `<section class="jp-visual-story"><header><small>${esc(p.brand||'JIMPORT')} · TECNOLOGÍA PREMIUM</small><h2>${esc(p.name)}</h2></header>${blocks.filter(b=>b&&b.hidden!==true).map(b=>`<article>${b.title?`<h3>${esc(b.title)}</h3>`:''}${b.text?`<p>${esc(b.text)}</p>`:''}${/^https:\/\//i.test(b.image||'')?`<img src="${esc(b.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`:''}</article>`).join('')}</section>`;
+    const custom=Array.isArray(p.detail_blocks)?p.detail_blocks:[];
+    const seen=new Set(gallery.map(photoKey));
+    const blocks=[];
+    for(const block of custom){
+      if(!block||block.hidden===true)continue;
+      const url=visualImage(block.image);
+      const key=photoKey(url);
+      const image=key&&!seen.has(key)?url:'';
+      if(image)seen.add(key);
+      if(block.text||image)blocks.push({...block,image});
+    }
+    if(!blocks.length)return '';
+    return `<section class="jp-visual-story">${blocks.map(b=>`<article>${b.title?`<h3>${esc(b.title)}</h3>`:''}${b.text?`<p>${esc(b.text)}</p>`:''}${b.image?`<img src="${esc(b.image)}" alt="${b.image.startsWith('/')?'':esc(p.name)}" loading="lazy" decoding="async">`:''}</article>`).join('')}</section>`;
   }
   function editorialProductMarkup(p, gallery){
     const name=norm(p.name||''), cat=norm(p.category||'');
@@ -226,6 +244,10 @@
     const flatten=v=>!v?[]:Array.isArray(v)?v.flatMap(flatten):typeof v==='object'?Object.entries(v).flatMap(([k,x])=>flatten(x).map(t=>k+': '+t)):String(v).split(/\n+/).map(clean).filter(Boolean);
     const sections={};let key='Descripción';
     for(const line of flatten(raw)){if(/^(especificaciones técnicas|identificación del producto|compatibilidad y uso|contenido del paquete|referencia de consulta|beneficios|características principales)$/i.test(line)){key=line;continue;} (sections[key]??=[]).push(line);}
+    const hasTechnicalCard=Array.isArray(p.detail_blocks)&&p.detail_blocks.some(block=>typeof block?.image==='string'&&block.image.startsWith('/assets/fichas-tecnicas/'));
+    if(hasTechnicalCard){
+      return `<section class="jp-editorial jp-use">${Object.entries(sections).map(([label,lines])=>`<section class="jp-use-card"><h4>${esc(label)}</h4>${lines.map(line=>`<p>${esc(line)}</p>`).join('')}</section>`).join('')}</section>`;
+    }
     const profiles=[
       [/power bank/, 'Energía de respaldo donde la necesites', ['Recarga tus dispositivos cuando no tengas un enchufe cerca: viajes, clases, trabajo o emergencias.','La capacidad en mAh indica la reserva de energía; los vatios indican la potencia de carga, no la autonomía.','La cantidad de recargas depende de la batería del equipo y las pérdidas de conversión.'], 'Comprueba el conector, protocolo y potencia requerida. Una laptop solo puede cargarse si admite la salida y el protocolo de esta batería.'],
       [/cargador/, 'Recarga tus equipos con el adaptador adecuado', ['Úsalo para recuperar batería en casa, oficina o durante desplazamientos, según el tipo de cargador.','La potencia anunciada es un límite; el dispositivo negocia la potencia que admite.','Si tiene varias salidas, la potencia puede repartirse al conectar varios equipos.'], 'Comprueba el puerto, protocolo de carga y cable de tu dispositivo.'],
@@ -281,10 +303,367 @@
     target.innerHTML=`<div class="jp-ai-generated"><span class="jp-ai-generated-label">✦ CONTENIDO GENERADO CON IA</span><p>${esc(data.description)}</p>${section('Características principales',list(data.features))}${section('Compatibilidad',list(data.compatibility))}${section('Usos recomendados',list(data.use_cases))}${data.caution?`<p class="jp-ai-note">${esc(data.caution)}</p>`:''}</div>`;
   }
 
+  const discardedProductPhotos=new Set([
+  "/assets/productos/0298ee11-b5f2-4be0-97f7-4983c7512b91/43478b16560998c8.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/0f8ea1da1d065b04.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/36060f04848b59db.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/37db4f77ae3d9bd8.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/849b9f327d030ef8.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/a00e9ebe33754bb7.webp",
+  "/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/d053e71fc3f2f476.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/4dc8b79a34fad8b3.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/4ecc89ed79047e45.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/7edea68ccedc25b4.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/d4389544daf247a8.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/dfd4d20f725c0c2d.webp",
+  "/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/e3ff19a68fb0a96e.webp",
+  "/assets/productos/123b6847-7ec2-414e-89d4-617bf4b73260/02eeaf1ee0e24650.webp",
+  "/assets/productos/13062d25-85fc-4d9a-b0bb-f424701e2a15/a167849424b8dbdb.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/0511ce0af248faa0.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/12f250339c0bf99d.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/5494aa709d1900c7.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/ca0d970100e7c696.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/d89080821d241e2d.webp",
+  "/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/f6caa8b75922b1e5.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/31669474cd0c927f.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/517e66477aa08207.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/8f7ded3ac0a98ee7.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/b5775e53ded987a9.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/db70c38186340edb.webp",
+  "/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/f3145616c1089067.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/04f542c6c890dcd4.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/16d3da99cbc9cff9.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/1f7d3708ce89226d.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/2b38a07511a92c2c.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/8884f2c8e6375d96.webp",
+  "/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/df00724a8e3568b6.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/2c8c6ebb7dd275a5.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/545d931edf3f8cc8.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/65a4a68b3b211ed8.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/7500bc1ba6d52132.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/79bfad3d4d0268b5.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/a4ddb8188673b44e.webp",
+  "/assets/productos/18967a43-2627-4776-89a3-9fbe639870c9/a4fb87c85307c561.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/134b8da6b7afc1a2.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/1cfab1b0f5911103.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/2004e7e916c374a3.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/9e74f3bd67e3de38.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/b076dd63cb10a50a.webp",
+  "/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/fe9bf9ac1e98ab6a.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/1780dbe10c0c9d45.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/1d3bfe9e6ac04e92.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/78a933e4f119032f.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/9af8e306d628d671.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/c3860c8d4a6cd249.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/c819c558c01bb5c7.webp",
+  "/assets/productos/3199259e-d1a3-4421-902d-ab020d99e5ff/f673031309cb65bb.webp",
+  "/assets/productos/35452a96-f496-4724-9e43-4172c01d9fcf/40d8ac3e8d067517.webp",
+  "/assets/productos/35452a96-f496-4724-9e43-4172c01d9fcf/b5eab7c61eb541cf.webp",
+  "/assets/productos/3738a3b3-962a-466a-acfb-a0dadd98888a/20faedc10d8e33d7.webp",
+  "/assets/productos/3738a3b3-962a-466a-acfb-a0dadd98888a/3bb42ab9e2e9d388.webp",
+  "/assets/productos/3738a3b3-962a-466a-acfb-a0dadd98888a/ba7baebe31a20892.webp",
+  "/assets/productos/3738a3b3-962a-466a-acfb-a0dadd98888a/d28684acaceb7ee3.webp",
+  "/assets/productos/3934beba-4ddd-4fee-bd51-363a114cdd23/69cd5d4dcd362ce5.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/2338a8c8c9a89a5f.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/2ca46d129d125d5d.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/51d30b9832b0ad2e.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/5d5ee436ba0b0ffc.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/a83960e94807d722.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/e3dfe2f4394880b9.webp",
+  "/assets/productos/3b542586-96e2-49b3-9ac9-efcbfe0ce0b0/edf8f6d63d116b1e.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/65c99bffc3c72c69.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/7bf026a1e5513070.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/91831b93b551265a.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/a370dfb811c357a2.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/a9a41213955fe0fe.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/e30af289e7f48ad4.webp",
+  "/assets/productos/3f6a717d-546f-4e62-9285-113ad41cc2dc/f6526440665ac290.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/0934b91ad69f1af8.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/34070eb59daddc5c.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/6f575344969b94d5.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/9eab968cb2a81dd5.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/d549d74e7bd1a572.webp",
+  "/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/fc3e302a46b7ba53.webp",
+  "/assets/productos/53ed89eb-1060-452b-94ec-2f446ead31c4/ce947eb57efadbf2.webp",
+  "/assets/productos/5423fc77-ae37-4bff-89b6-87c09553babe/983ab2db0ee128e1.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/127b2bcef91f95e9.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/41719f26c883c4ab.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/431b761d9fa7c023.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/540fcc8e983b7a0c.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/54d1cdcb6370fd74.webp",
+  "/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/b07935335ff7737b.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/48e47cf4c20598d2.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/6462955c701595ee.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/74dbf5cc84706b59.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/8c9f057ec5fc519a.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/94462ae1356295fc.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/cbe1dd7850f675ae.webp",
+  "/assets/productos/5f6c2894-b0d3-4751-8c22-e153a4b3a85f/fc7140a26514404e.webp",
+  "/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/2a32a72f327d8bf6.webp",
+  "/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/3d6bf4c3f76f7069.webp",
+  "/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/46a4838dcf8e7b32.webp",
+  "/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/67bafc774232d788.webp",
+  "/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/b2a45855c0d1b0cd.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/27b7426a141ba5dd.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/2a6591c38b71eaab.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/394ce5ec1eafa147.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/832f478506a551a3.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/919dc9824d579b42.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/c2ee96045157d5b5.webp",
+  "/assets/productos/61b8e255-37bb-484f-b314-67902e921742/da2df004d821d590.webp",
+  "/assets/productos/621a820b-897e-44fc-9345-8601f8802ee6/0dcf968b9421a74f.webp",
+  "/assets/productos/621a820b-897e-44fc-9345-8601f8802ee6/7ccc8f0fc52a4928.webp",
+  "/assets/productos/621a820b-897e-44fc-9345-8601f8802ee6/cca52fb2c2eac16b.webp",
+  "/assets/productos/68e0c65a-d206-4915-8db0-83dd3ed172a2/6452ad88120d43d5.webp",
+  "/assets/productos/745f403a-f2ae-4c44-8684-5d63b421b365/79a9ab7dd0415937.webp",
+  "/assets/productos/77124626-967c-48ea-82f7-3f1411191e26/4cd8357e2520c793.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/192e77197f6f82dc.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/5e35980c8907596b.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/61fa715da7205f0a.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/8181d96772514306.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/837860e3db894731.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/977904c68770a8f9.webp",
+  "/assets/productos/77c2cb4f-53fd-405e-9cb3-73c128bd60d4/bd1c68ea7d071dd4.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/1c259a72ffebe86c.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/34285faf21e1ceeb.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/734758b8a8fc39c4.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/a0bb48aee7ee5683.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/acf6637d6e71e73a.webp",
+  "/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/cfd51581c109565a.webp",
+  "/assets/productos/8300928e-5c90-4d5c-9970-d841706faa07/7f8c66a754cb7871.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/0f325b22a242d2d7.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/246d61245cf8d1d7.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/30d193507d5b524d.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/471ad9618204c698.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/668c2d5ad1f8ab1e.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/6d45a7cbafb0a1a7.webp",
+  "/assets/productos/89989750-eb11-46a3-a863-8ef910d20daa/b2d757bf1c73982c.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/0d7ef46335f79c67.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/328f374a1ebdfd15.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/441e8d394457bfe0.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/5fd8d94dc3ff1984.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/6c0311aaabafacd6.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/852a404da3a1b393.webp",
+  "/assets/productos/94de4476-c8a7-496f-ac14-555edafd55e8/cf72ce03d7f8c5f1.webp",
+  "/assets/productos/953b9884-2124-4ec4-8209-2cf9e5b4e244/2c99ff85538e4969.webp",
+  "/assets/productos/98243a60-e51a-4546-8fb6-f06b26293a9b/f58d4a80fceb721a.webp",
+  "/assets/productos/98c22439-b634-41ff-bed1-c527f5c99093/0c58ed347f70ec34.webp",
+  "/assets/productos/98c22439-b634-41ff-bed1-c527f5c99093/434e7321bd267569.webp",
+  "/assets/productos/98c22439-b634-41ff-bed1-c527f5c99093/f6910531bfe5ae6f.webp",
+  "/assets/productos/9ab3e4a3-5333-495b-81f7-5ffd285a741b/083175767ded0623.webp",
+  "/assets/productos/9ab3e4a3-5333-495b-81f7-5ffd285a741b/5319c9a8ee91bfba.webp",
+  "/assets/productos/9ab3e4a3-5333-495b-81f7-5ffd285a741b/c2f1e52529f21ec4.webp",
+  "/assets/productos/9e563c96-6f97-4e2c-9487-c9911d28f3fd/11f6e22fdb40cd07.webp",
+  "/assets/productos/9e563c96-6f97-4e2c-9487-c9911d28f3fd/7124eb2cdd8fbd74.webp",
+  "/assets/productos/9e563c96-6f97-4e2c-9487-c9911d28f3fd/f185e697d1a4d5ba.webp",
+  "/assets/productos/a03f8b59-11d1-4241-9c55-d27a77aa98a4/1e60f23e3375051e.webp",
+  "/assets/productos/a03f8b59-11d1-4241-9c55-d27a77aa98a4/8495b129aef0e506.webp",
+  "/assets/productos/a03f8b59-11d1-4241-9c55-d27a77aa98a4/861ab856645fd241.webp",
+  "/assets/productos/a03f8b59-11d1-4241-9c55-d27a77aa98a4/d1c110c40dcc7e38.webp",
+  "/assets/productos/a4243bfb-928a-4b21-b206-9a1267fbb03e/25f8df65d4e228d5.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/26e6553bc616a532.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/5a792f77bf474699.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/8997e2fd7da0d29e.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/a57fcf72bde903cd.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/a6783cc5a9d13dc8.webp",
+  "/assets/productos/a93274ca-e3de-44be-bfe3-e1053efcf79a/ad7e5777d806e687.webp",
+  "/assets/productos/af0b303f-910c-4619-b809-7d983a8f685b/066aa356e48fba7b.webp",
+  "/assets/productos/af0b303f-910c-4619-b809-7d983a8f685b/3c8d6e2f9985b545.webp",
+  "/assets/productos/af0b303f-910c-4619-b809-7d983a8f685b/40367dc5423e231e.webp",
+  "/assets/productos/af0b303f-910c-4619-b809-7d983a8f685b/e7ed14167b604fd0.webp",
+  "/assets/productos/b6c24ea5-56b5-466b-961b-7101523e3f26/27c5a28986354896.webp",
+  "/assets/productos/b6c24ea5-56b5-466b-961b-7101523e3f26/574c4a8454ae9fbb.webp",
+  "/assets/productos/b6c24ea5-56b5-466b-961b-7101523e3f26/b2f350d6f2ccd138.webp",
+  "/assets/productos/b7231988-e8d4-4b89-bca9-05159f4e839f/6e76491d404f7c95.webp",
+  "/assets/productos/b8932e6c-a67d-4469-90a3-fbbbdc53c5e8/149d9327a87b6c5d.webp",
+  "/assets/productos/b8932e6c-a67d-4469-90a3-fbbbdc53c5e8/5bfe7aa42c282f07.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/216f7a7e4444f854.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/5003db4854b530a5.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/8d1c6e2b86380edb.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/8f6321158ce10cd9.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/a95b4a77ef7218cc.webp",
+  "/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/ef69e529057a98db.webp",
+  "/assets/productos/c76b9747-5434-47c8-91b9-4a365a603c84/5b0e716189e1ee97.webp",
+  "/assets/productos/c76b9747-5434-47c8-91b9-4a365a603c84/95118f8a66500b03.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/2785cc6aeab4b6b6.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/3d2c32f2c47347ac.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/558178a133edda22.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/731bac825158e83f.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/8feab5dd6b611ae0.webp",
+  "/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/e0e0cf0393d94546.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/2e0657879d755fd8.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/5e6a0380a2ddc581.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/9624c35cbc58d1cd.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/a28b075fffeb0021.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/b29c5f12ff3d1103.webp",
+  "/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/df0d603bc57f8f0b.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/05473a8325a5d911.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/22a861a33fa1b31a.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/23d72749af8b8005.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/4bbe9364b21e33e3.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/5d12c5ceaa3cc2d2.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/a091dc439ce15401.webp",
+  "/assets/productos/da69399b-1e98-4a42-854b-2151367993f9/f3027089a6654f83.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/4444fe97f3fbe6da.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/4f4ea3de3b903f44.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/5e6a505238c04378.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/9665cdfe075e7f97.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/a14f6c64cd79d5d2.webp",
+  "/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/e7464d71c9601561.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/14c1931a52bafbee.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/5583e65f92bd4a9d.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/5c4694fc567b512c.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/8c27f78756262b76.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/b705d8dcc44cf39c.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/f372240f0d557b99.webp",
+  "/assets/productos/e439b505-22e1-4ad8-bddf-98d7fd66a168/fd597b81750bd515.webp",
+  "/assets/productos/eda4d119-9fc8-4df5-ac73-372e6d1d1baf/bccc34e51d5c583e.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/027faa7b1b9e857a.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/1ba7e7c986283370.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/231d81178eb43978.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/7fc010ad2e025b5d.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/91eca963445c1bd5.webp",
+  "/assets/productos/f02b5340-3231-42ed-a806-a5db416e2be0/c94f7af4943774f9.webp",
+  "/assets/productos/f058a8ab-d068-4c34-a601-3e74d92abae6/3e32b2111d5930e7.webp",
+  "/assets/productos/f713c25f-33aa-4dce-b514-65dd5dc0845e/db0dbf2e1e61677f.webp",
+  "/assets/productos/fb60c8ae-9843-4905-b6b9-c0fce6a2977c/9372694817f9a87a.webp",
+  "/assets/productos/fe8fd323-f3b9-47d1-8739-d55884e592c9/b94f901d677c9098.webp"
+]);
+  const photoAliases={
+  "https://jimport-web.vercel.app/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/e49d0070f57e669f.webp": "46dd63e17a43c49d90d38a01dc2902a97898406872ab3dc4c460d3e80fd940df",
+  "https://jimport-web.vercel.app/assets/productos/1d8d7320-dcbe-4a43-a5ab-e71b2a780181/d42a1073a0ac6e6b.webp": "db5b7923a9f7d6c49dd04b4b021385d76654c285b59d30635ef3a255efcddbff",
+  "https://jimport-web.vercel.app/assets/productos/a8a213c9-0d8f-499c-af41-a4a80de129f3/d5d625a25fc775d7.webp": "4cd8914bdef1058173b4af0ddb442f414f39833ee05702df57f170730311f3da",
+  "https://jimport-web.vercel.app/assets/productos/0a0f5120-f25e-462f-83b5-340ee0b83aa6/eb2a3e869615c29e.webp": "1ed35b5a7e8bee1bfe8b52eb5ce5ef2a1f56523a82c23e0bfe6dc633fe664faa",
+  "https://jimport-web.vercel.app/assets/productos/52cc861e-29cf-4940-b05f-557af92c2232/22266c4fd3631c29.webp": "7746c6fd07283fd0ea8e1b24289bd756d123aad7f87d3891d58869cd0b7d902c",
+  "https://jimport-web.vercel.app/assets/productos/ff25e01b-7bfc-4497-9230-fe6366027b5f/be69855dedaa1deb.webp": "726f4a656dd48f32aebe1983c279bb63718aac395783193c895dc99423be57ad",
+  "https://jimport-web.vercel.app/assets/productos/618e38ea-9fdb-49dd-8221-de7c6df6508d/1d3e41b3148e866b.webp": "010da2139a1c114ea9849325092bbbbd65bd0de7b8b905c9122cc9819fb970cb",
+  "https://jimport-web.vercel.app/assets/productos/6ea87305-1702-4452-8eec-6085b3ef48bb/855a1f116ddebf4e.webp": "7ae6ae4032b45fd6c2ba2add42c462ce5a713b0efac9dade7687c3009cde7cfc",
+  "https://jimport-web.vercel.app/assets/productos/35452a96-f496-4724-9e43-4172c01d9fcf/c72c5b1d8dfd3d48.webp": "caeab80019cf007a971bde7ffb756bd18f72e357e5cb27e5517d37d93026a8ea",
+  "https://jimport-web.vercel.app/assets/productos/98c22439-b634-41ff-bed1-c527f5c99093/43ef8bfd1fd646b0.webp": "472afd6e8b02ad652e2f314f8767777678b58540c8d544f9fe01437dda80136e",
+  "https://jimport-web.vercel.app/assets/productos/7b08ac82-67d2-48e0-aec1-30c035a4afb0/f44706958deff077.webp": "f57b403f01b030ebcd6247ca08479175ec08d29de75585ab7bf5b05ea0942125",
+  "https://jimport-web.vercel.app/assets/productos/98243a60-e51a-4546-8fb6-f06b26293a9b/69312ff60364d4c1.webp": "c8b684be346a3c9163f5f6c013bad0a8a2e531584998ea4e9413d9b6cb735bc0",
+  "https://jimport-web.vercel.app/assets/productos/3f8f8c13-9424-4ccd-84b2-58b4f3672562/c3eb0777c8ccf1d2.webp": "d70a41810e5c47ae9e72ca01f3187967cf471f623de1ec6b7e1a72c47c6e7fa4",
+  "https://jimport-web.vercel.app/assets/productos/418eccf0-0799-457e-bd81-58f57b6de7e4/7d1c4ab8c9335c55.webp": "da5f6cb4c2da99c0f7b66b47cb96247f202146cb587e0ef5c044c17d3d5e8ef9",
+  "https://jimport-web.vercel.app/assets/productos/8f4ee625-cb3e-41f5-9489-103892a232ac/8de364d91db166b3.webp": "193c7e7026ad7d3502370b853b84a110adcc392479a7f949d7ca5db275a91df9",
+  "https://jimport-web.vercel.app/assets/productos/52cf1a22-3949-47d8-9e4d-ae12c29e1f46/54a9714eff476478.webp": "561464ab7ba20ac8da9a0dd9e6803a000502876e54a6f39c38d5c531ace88d8d",
+  "https://jimport-web.vercel.app/assets/productos/b8932e6c-a67d-4469-90a3-fbbbdc53c5e8/13113de88e6bca47.webp": "8b0d7dd407ca4e105c0796bab39c961625bc4872e1d6db8461aa7ad9c5dc2f64",
+  "https://jimport-web.vercel.app/assets/productos/d67569f7-899d-4bd9-9831-55e7e5f1bf77/ebdcfaa0c94c6c18.webp": "e0e588331791928ed7e540bb7341d4a1537f90ab63c4078acb5f03c6e085d006",
+  "https://jimport-web.vercel.app/assets/productos/bf0f4744-58ba-49c9-9b11-be60a252a246/2d191b75a2b27af8.webp": "0887799a74435cfad905898901d86e7cb2a6769bac317231449e7827ebf09e19",
+  "https://jimport-web.vercel.app/assets/productos/d85a046d-b907-44cd-96c6-c71d95bfb480/8aef407fe3933504.webp": "724bfdc3b4b00f1b8a18f948dc58e28549e3b059ddfcf2737a48bcc22d097431",
+  "https://jimport-web.vercel.app/assets/productos/3934beba-4ddd-4fee-bd51-363a114cdd23/5738256f4f5ead54.webp": "568b44fb5af5833db409d1de7bacb953d2ff552c5bd40a0e9737fecc8cbea8f7",
+  "https://jimport-web.vercel.app/assets/productos/1dc3c496-f336-4dce-b491-0d3da54e297f/d9f67165bd45dd51.webp": "cfe90566b295df23160b672e8a90dbb126871ac1ad981e0f8907761b9243c4bf",
+  "https://jimport-web.vercel.app/assets/productos/c6a5fb2f-0ee9-4f6c-85bc-82e5e6552038/1b6bc439e18512f9.webp": "e3b22c19cb3dec3ef1d3d965625dcbef4da37c68eca9ca7a99c88551eca29eda",
+  "https://jimport-web.vercel.app/assets/productos/53ed89eb-1060-452b-94ec-2f446ead31c4/811b4248109da90a.webp": "8f25ec256356099b2a04af5565ae41799e26d80d81d869b3856049de391b4221",
+  "https://jimport-web.vercel.app/assets/productos/9ab3e4a3-5333-495b-81f7-5ffd285a741b/72745315caae2285.webp": "e4d91106c0673320e53090b85151052ddf59fe1cd89e413a09c85411ac9f301f",
+  "https://jimport-web.vercel.app/assets/productos/793a3f37-f1c1-440a-be23-b0f85cf57b04/1ce4974c18df0aaa.webp": "5d2631a607dd536bdf983bf568c970537b081a76d3568195a317bc6c3474ab7d",
+  "https://jimport-web.vercel.app/assets/productos/170011d7-41fa-4b86-a489-5e5d9a1c8991/0d3a20bd3142e6f2.webp": "fee34e6ce48dee1028410fb66a59258b1b7f41df9cdcedf9d7cb3498fb16318e",
+  "https://jimport-web.vercel.app/assets/productos/1444e0b6-8858-4155-a7d0-83988fb9e697/aba285e6b04fbb6f.webp": "5213d0826a6a61a5fa5d97fbd73447a16bd5e64dead3c07c00f661c227b88ab9",
+  "https://jimport-web.vercel.app/assets/productos/ff4f585d-cccf-479b-b4f2-2781b5a394c4/a0164c3b56a65348.webp": "a771bc538c2368d54be18d964f0365bcf7b797f208e2f27b55b523b084ec04b0",
+  "https://jimport-web.vercel.app/assets/productos/2668c986-34dc-4df4-9189-ffa335d9187c/5e33b2c5e220db1c.webp": "1f57fb60f3759918613abd85d52b74b256e63379873e2a0beba4b4e4e62e9396",
+  "https://jimport-web.vercel.app/assets/productos/323c5b43-ec43-446b-95f9-c473d2a68286/f0a22d293b369112.webp": "9f0da28839440147bdad392f5d09a50f4b6921d9dba696e4b01645324a58b127",
+  "https://jimport-web.vercel.app/assets/productos/b2cedaad-aa17-43e3-9667-2ead7af3ed23/fb1a5ab9a76ae097.webp": "35d30a6569576046336a79cb6ea3783b9c475ba22d408c0f1f0a2d7d10086321",
+  "https://jimport-web.vercel.app/assets/productos/a03f8b59-11d1-4241-9c55-d27a77aa98a4/d494a24efad2c21d.webp": "194c0be77f874a082096f3699de543597890be2a4ba60f3f0b3062b65cd3956a",
+  "https://jimport-web.vercel.app/assets/productos/a0fca570-3ed9-423a-8f6b-9b439b7bcf50/5aaaa2b0bde29cc7.webp": "747be66bb54edd7a1fa387a95ea6fd905cacce13230481ac40f498642af6e26d",
+  "https://jimport-web.vercel.app/assets/productos/eda4d119-9fc8-4df5-ac73-372e6d1d1baf/00116f7023c8f378.webp": "5a41986531acc089debaf10e3f849859beba9eec9b2e0c375bde5c4699fddc71",
+  "https://jimport-web.vercel.app/assets/productos/e0933a65-22e2-4e63-8209-ace3e6a47f20/6234d481f7e48eba.webp": "89c3b0acb48b32f45de0cfc500919e585dd0de6ff4e700d0f3bd09c5d77eda69",
+  "https://jimport-web.vercel.app/assets/productos/7d2b6d9d-d21b-4a14-a436-3569120e6d93/517c0d366e931ff9.webp": "a9d5de60fb5ea0a8d73c4e500a7ef8d348eb2e629a745b080889b777378f1952",
+  "https://jimport-web.vercel.app/assets/productos/7e66e7f3-0b9d-4070-a011-e2067c93dfb7/67efd21cd936dd18.webp": "39b21318a4c816913fa176c6a49c1a4ce5cf408bf7724185f22f3c8ef21a5cc2",
+  "https://jimport-web.vercel.app/assets/productos/b6c24ea5-56b5-466b-961b-7101523e3f26/55bc817f1a2dd4ee.webp": "d2ab024bb098e742a81d73bd43c81c9f595690e7c4dcccb6778804f1cff4e0d7",
+  "https://jimport-web.vercel.app/assets/productos/a4243bfb-928a-4b21-b206-9a1267fbb03e/672630c2cd8a60eb.webp": "754ba5b83ae54e74bab7ced170054ad25e8d0313998df398f02376d7a81967f1",
+  "https://jimport-web.vercel.app/assets/productos/04e97f94-4e9b-4a0e-828c-251b0eb96ce9/ea2ebed4aa3aab60.webp": "7fb2629244b8d3c43c311c5a0b9b8cc347d129f5b3313101d40177f3e720089c",
+  "https://jimport-web.vercel.app/assets/productos/cc66d816-e971-4413-ae9b-b66601ad6a6a/3f6bc32956d11916.webp": "477a5331ff0d9a8e23e1e17df9839fc4c94bd2420aac410065e058b6bb5d06b5",
+  "https://jimport-web.vercel.app/assets/productos/ce287cb5-1776-4de1-866c-28f627f91d34/d6e0c8b9972b1a8e.webp": "35848bd52cb96cbb79feab723980c5f3ddfcc7bbceb6ffff5e20f7b3d7fcad64",
+  "https://jimport-web.vercel.app/assets/productos/f1391ffa-bf06-460d-be37-2efa9ccd1b73/56a7092b519f49e1.webp": "aa042bbc2b94e1e9d1df4c472cf1d029d219a34be325fdb7a42f14f09611510b",
+  "https://jimport-web.vercel.app/assets/productos/1609292c-421c-44a1-b81c-6ed8a329846f/a82475960d6b6b4e.webp": "25c77dd323f378911de3716c61b8b6f477e0394c99e681c3efc6996001e21fc3",
+  "https://jimport-web.vercel.app/assets/productos/fa999dcc-defd-4379-a1b6-1eeb72756108/cc2b6197b85ec877.webp": "6fe5318f266acdc6f3146746a04b1496ab4c2909a9cccb3424fbc37f821b49f9",
+  "https://jimport-web.vercel.app/assets/productos/148e0567-332b-475c-b613-bc4b7cc65ea3/1dbf64783680760c.webp": "fcf4f311d1e64ccba41dfb98b63af4eb1825c5b49a9ba3c0e1e6f377d9ea70d4",
+  "https://jimport-web.vercel.app/assets/productos/123b6847-7ec2-414e-89d4-617bf4b73260/760cd68736ea5d70.webp": "3e15119ad0ddec44d55e69283c7a669aadc12e57cf541cb6e1bd0e6218b02b8c",
+  "https://jimport-web.vercel.app/assets/productos/be6bc73d-3036-4bdb-9511-54f9bf030b2c/a533aeeab1d276a4.webp": "aefae1b1a4ea683fbb86c43ffc37acef8d558d78db888de69922e0cc77ed2eb0",
+  "https://jimport-web.vercel.app/assets/productos/46230ff1-f6db-4c89-8e0c-8a3960fb1ea5/c90635e4b1194aee.webp": "151ba8400e46326c73fd66eff0ac07cf754fad5028bd6f36a8f0e0ccbb6dad24",
+  "https://jimport-web.vercel.app/assets/productos/5423fc77-ae37-4bff-89b6-87c09553babe/80585fa1d2ec6fd5.webp": "a5a7f90e47d27671725c09470297bf8f328b00b84eb159c3c6e8a854cd23f054",
+  "https://jimport-web.vercel.app/assets/productos/d989d7ea-6bda-44fd-8b1b-ca6dbae890e6/de21682591f07cf5.webp": "149db6ffd665a7eaf9b8401f327d80114fe8199750bffbc6822038d7a5fe2ca3",
+  "https://jimport-web.vercel.app/assets/productos/f058a8ab-d068-4c34-a601-3e74d92abae6/22f28ee0ef3c41e2.webp": "90d40262a7f005f88d15b9aa6e78693eebdd5fa700598f06b3c1e3462e4b25ea",
+  "https://jimport-web.vercel.app/assets/productos/8dacc8a1-44f7-4a6d-900c-17fa2ae12570/91e1390ee9313b8b.webp": "73289dcd81e9617028cdb9541abd551e5d920ae14b74502a1c7d1c76fc9f55c4",
+  "https://jimport-web.vercel.app/assets/productos/555bcdb3-d5b0-4b78-b052-76c1b6634997/15f39f90aeaa0218.webp": "eede2c312614dd16ae2ca31dbd815e87b88e83d9822e71b63e0a4342f822861d",
+  "https://jimport-web.vercel.app/assets/productos/d5ddb682-7df8-4661-8570-f159e6068624/86fd2409b9e53c57.webp": "68375e15431114b3de81c9f861c54e9ebeff9361acf11212197290f9c412b2aa",
+  "https://jimport-web.vercel.app/assets/productos/5560da62-1124-4b5b-8d49-8d2e1b7e11df/c661ae74e4291048.webp": "c939e9d60afd9a761ec27d5869255f35f92e858e9ac24c935196b5748d8af582",
+  "https://jimport-web.vercel.app/assets/productos/0298ee11-b5f2-4be0-97f7-4983c7512b91/7b3d6b077c64e33f.webp": "36be0fc17b5fcd30ba53c8a43d26abede89bd678214fb8d1fe62147e84366cbb",
+  "https://jimport-web.vercel.app/assets/productos/4a01418f-1370-41cc-b41c-a5b1c73bfa33/fac211691f4338cb.webp": "bae54716dd6d03d3c8c6e924e5f2dc4c5a162067dfcf458c7af6ea3a6a84e051",
+  "https://ae-pic-a1.aliexpress-media.com/kf/S7ed24abb98d04cc0bb147942029df60fU.jpg": "36be0fc17b5fcd30ba53c8a43d26abede89bd678214fb8d1fe62147e84366cbb",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0qP8BUYkSweS7JUCOa2hcQS29t0ItoEzjwBojxViiPY0Td7I6obpxF6s&s=10": "7fb2629244b8d3c43c311c5a0b9b8cc347d129f5b3313101d40177f3e720089c",
+  "https://ik.imagekit.io/intercompras/images/product/UGREEN_85351_260918132802.jpg": "1ed35b5a7e8bee1bfe8b52eb5ce5ef2a1f56523a82c23e0bfe6dc633fe664faa",
+  "https://static.wixstatic.com/media/ebc592_1af3f1da82f4441f9a7b3895c3692fe7~mv2.png/v1/fill/w_560,h_560,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ebc592_1af3f1da82f4441f9a7b3895c3692fe7~mv2.png": "46dd63e17a43c49d90d38a01dc2902a97898406872ab3dc4c460d3e80fd940df",
+  "https://cdn.shopify.com/s/files/1/1161/3498/files/UgreenPowerBankBateriaExternaCargaRapidaUSBC_USBA20_000mAh145W_55992B_1.jpg?v=1778876274": "3e15119ad0ddec44d55e69283c7a669aadc12e57cf541cb6e1bd0e6218b02b8c",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQC9bVbElX0-op26l8NK-fx08_BkjzeKI5zGstz7yiolg&s=10": "5213d0826a6a61a5fa5d97fbd73447a16bd5e64dead3c07c00f661c227b88ab9",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXo3AdyqrGWzJHygjquCrwQDbZeTYtGm9uhVj_qbaxsDEHOKkyGCOGvPQ&s=10": "fcf4f311d1e64ccba41dfb98b63af4eb1825c5b49a9ba3c0e1e6f377d9ea70d4",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm45Z-qIa9GHVddtfOcjlcHoMbr44BTFnXcn71-eEPARO3-q1mccUlrGIi&s=10": "25c77dd323f378911de3716c61b8b6f477e0394c99e681c3efc6996001e21fc3",
+  "https://tecnomarket.ec/cdn/shop/files/Clipboard_25_05df4d9a-22f4-41fc-acd5-3ccb3bf73aff.jpg?v=1781909312&width=1214": "fee34e6ce48dee1028410fb66a59258b1b7f41df9cdcedf9d7cb3498fb16318e",
+  "https://lavictoria.ec/wp-content/uploads/2025/02/CARGADOR-DE-PARED-65W-2-USB-C-1-USB-A-08-03-065-CD361-UGREEN-2.jpg": "db5b7923a9f7d6c49dd04b4b021385d76654c285b59d30635ef3a255efcddbff",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnY5Rk4rQatJYeGPddRT4kAu9qUqqW_F26MFaI0hTHWWcBgYCOqJ14E5o&s=10": "cfe90566b295df23160b672e8a90dbb126871ac1ad981e0f8907761b9243c4bf",
+  "https://static.wixstatic.com/media/ebc592_3d71aa84faaf4fd9b4c7fe404bd36d1d~mv2.jpg/v1/fill/w_560,h_559,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/ebc592_3d71aa84faaf4fd9b4c7fe404bd36d1d~mv2.jpg": "1f57fb60f3759918613abd85d52b74b256e63379873e2a0beba4b4e4e62e9396",
+  "https://http2.mlstatic.com/D_NQ_NP_713258-MEC109236306026_042026-O.webp": "9f0da28839440147bdad392f5d09a50f4b6921d9dba696e4b01645324a58b127",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPs4wyGyYQZxJ95hDJRM0iZkT2RuEgBhC7BPRKixxcZw&s=10": "caeab80019cf007a971bde7ffb756bd18f72e357e5cb27e5517d37d93026a8ea",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4f9RE9GEg9YFxW_Z9-IrqxMkJtEjIx_mE5mvLU8vgyAa19jkLdD5Gzm2i&s=10": "568b44fb5af5833db409d1de7bacb953d2ff552c5bd40a0e9737fecc8cbea8f7",
+  "https://nanotech-market.com/wp-content/uploads/2026/06/Diseno-sin-titulo-2026-02-25T101711.133-1.png": "d70a41810e5c47ae9e72ca01f3187967cf471f623de1ec6b7e1a72c47c6e7fa4",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQedRV2N0YnarBCObBQsw2fcs9NMm2M-zUXGUMO-kobkXJbXA7iHS2ep2k&s=10": "da5f6cb4c2da99c0f7b66b47cb96247f202146cb587e0ef5c044c17d3d5e8ef9",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkKGlRakX6ylTy5haZafT0316KVVma5oFzIbyTuf6ndGCJHvj1KwrKktA&s=10": "151ba8400e46326c73fd66eff0ac07cf754fad5028bd6f36a8f0e0ccbb6dad24",
+  "https://ugreen.lk/wp-content/uploads/2026/02/UGREEN-10000mAh-20W-Magnetic-Wireless-Power-Bank--Space-Gray-PB561-25919-1-Year-Warranty-ugreenlk_-2.webp": "bae54716dd6d03d3c8c6e924e5f2dc4c5a162067dfcf458c7af6ea3a6a84e051",
+  "https://static.wixstatic.com/media/ebc592_358960f500e04b6090d0b01f4e782d2d~mv2.webp/v1/fill/w_980,h_980,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ebc592_358960f500e04b6090d0b01f4e782d2d~mv2.webp": "7746c6fd07283fd0ea8e1b24289bd756d123aad7f87d3891d58869cd0b7d902c",
+  "https://m.media-amazon.com/images/I/51Z2Q5StKZL._AC_SY741_.jpg": "561464ab7ba20ac8da9a0dd9e6803a000502876e54a6f39c38d5c531ace88d8d",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAXlSQUtUqAkcSb48TVNaO7dJcqHB2RS32_Kb-KnSN9DWSvP-3BnjUV8Gj&s=10": "8f25ec256356099b2a04af5565ae41799e26d80d81d869b3856049de391b4221",
+  "https://b4473592.assetcdn.net/2.0/4473592/wp-content/uploads/2026/06/BUSCADOR-INTELIGENTE-CM816-45297-UGREEN-1-600x600.jpg?lossy=2&strip=1&webp=1": "a5a7f90e47d27671725c09470297bf8f328b00b84eb159c3c6e8a854cd23f054",
+  "https://m.media-amazon.com/images/I/61uU9CZyXOL.jpg": "eede2c312614dd16ae2ca31dbd815e87b88e83d9822e71b63e0a4342f822861d",
+  "https://nanotech-market.com/wp-content/uploads/2025/10/NANOTECH-PRODUCT-48.png": "c939e9d60afd9a761ec27d5869255f35f92e858e9ac24c935196b5748d8af582",
+  "https://macrowork.pe/publico/img_data/conector-de-red-plug-cat-6-rj45-8p8c-paq-x100-ugreen-nw120-60558-1.webp": "010da2139a1c114ea9849325092bbbbd65bd0de7b8b905c9122cc9819fb970cb",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYX2Xt5Wwtx2plOTm4nMSrC2AabeFojrHWiWzr5bo2jIZuUbDjzLQwCNQA&s=10": "7ae6ae4032b45fd6c2ba2add42c462ce5a713b0efac9dade7687c3009cde7cfc",
+  "https://maxxicomp.com/8281-large_default/teclado-mecanico-60-marvo-saber-61-kg933g-sp-negro-mech-usb-rgb.jpg": "5d2631a607dd536bdf983bf568c970537b081a76d3568195a317bc6c3474ab7d",
+  "https://nanotech-market.com/wp-content/uploads/2024/11/NomadaWare_ugreen_nexode_rg_30w_usb_c_gan_charger_blue-1-1.webp": "f57b403f01b030ebcd6247ca08479175ec08d29de75585ab7bf5b05ea0942125",
+  "https://tecnomarket.ec/cdn/shop/files/61nfEYBhrcL._AC_SL1500.jpg?v=1788371302&width=1214": "a9d5de60fb5ea0a8d73c4e500a7ef8d348eb2e629a745b080889b777378f1952",
+  "https://mustafacomputers.pk/cdn/shop/files/ugreen-nexode-power-bank-25000mah-200w-672523.jpg?v=1779448010": "39b21318a4c816913fa176c6a49c1a4ce5cf408bf7724185f22f3c8ef21a5cc2",
+  "https://gadgetmelody.com/wp-content/uploads/2025/12/anker-nano-45w-gan-fast-charger-a121d-smart-display-white.webp": "73289dcd81e9617028cdb9541abd551e5d920ae14b74502a1c7d1c76fc9f55c4",
+  "https://store.telalca.com/wp-content/uploads/2025/11/cargador-anker.jpg": "193c7e7026ad7d3502370b853b84a110adcc392479a7f949d7ca5db275a91df9",
+  "https://tecnogame.ec/wp-content/uploads/2020/08/Xtrike-Me-GK-989.jpg.webp": "c8b684be346a3c9163f5f6c013bad0a8a2e531584998ea4e9413d9b6cb735bc0",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFxcHwHMHk8q4an1VYzraNY5kQBzu-8bBSB8x_p1QHvV4hrL4S1nuue5Y&s=10": "472afd6e8b02ad652e2f314f8767777678b58540c8d544f9fe01437dda80136e",
+  "https://www.ugreenindia.com/cdn/shop/files/25157_01.jpg?v=1763833760&width=1214": "e4d91106c0673320e53090b85151052ddf59fe1cd89e413a09c85411ac9f301f",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5sZ-9RcF_vvQ_7Dyie-EIE6DytSK2DlXFmEpdj03EXE38h0xflz01hmI&s=10": "194c0be77f874a082096f3699de543597890be2a4ba60f3f0b3062b65cd3956a",
+  "https://http2.mlstatic.com/D_NQ_NP_691380-MEC116636432884_092026-O.webp": "747be66bb54edd7a1fa387a95ea6fd905cacce13230481ac40f498642af6e26d",
+  "https://http2.mlstatic.com/D_NQ_NP_2X_900627-MLA99443945864_112025-F.webp": "754ba5b83ae54e74bab7ced170054ad25e8d0313998df398f02376d7a81967f1",
+  "https://m.media-amazon.com/images/I/61Sx3b93TrL._SY1000_.jpg": "4cd8914bdef1058173b4af0ddb442f414f39833ee05702df57f170730311f3da",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR9iQXiFxdU8ZBTIwcTkC8tEfshpJgbGk0K5um41uJNRy1Ou_EGf8CQh8gu&s=10": "35d30a6569576046336a79cb6ea3783b9c475ba22d408c0f1f0a2d7d10086321",
+  "https://acp-tecnopolis.com/wp-content/uploads/2026/10/UGREEN-US286.jpg": "d2ab024bb098e742a81d73bd43c81c9f595690e7c4dcccb6778804f1cff4e0d7",
+  "https://www.ugreenindia.com/cdn/shop/files/11202.jpg?v=1790149446&width=1500": "8b0d7dd407ca4e105c0796bab39c961625bc4872e1d6db8461aa7ad9c5dc2f64",
+  "https://m.media-amazon.com/images/I/71X958n3iYL._AC_SL1500_.jpg": "aefae1b1a4ea683fbb86c43ffc37acef8d558d78db888de69922e0cc77ed2eb0",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_8HsrM3M8HZ9CtwhxxHIlYBwqP4D3eKeSKCtLMmniH_O3OkXRl4IGnm8&s=10": "0887799a74435cfad905898901d86e7cb2a6769bac317231449e7827ebf09e19",
+  "https://m.media-amazon.com/images/I/6132m-fHnjL._AC_SL1500_.jpg": "e3b22c19cb3dec3ef1d3d965625dcbef4da37c68eca9ca7a99c88551eca29eda",
+  "https://i.ebayimg.com/images/g/qbsAAeSw90VpZVDF/s-l1200.jpg": "477a5331ff0d9a8e23e1e17df9839fc4c94bd2420aac410065e058b6bb5d06b5",
+  "https://www.ugreen.com/cdn/shop/files/61iFYHpchmL_2048x2048.jpg?v=1765189983&width=1445": "35848bd52cb96cbb79feab723980c5f3ddfcc7bbceb6ffff5e20f7b3d7fcad64",
+  "https://cdn.shopify.com/s/files/1/1161/3498/files/UgreenHubUSB3.0Ultradelgado5en15GbpsCM219_50985.jpg?v=1771870841": "68375e15431114b3de81c9f861c54e9ebeff9361acf11212197290f9c412b2aa",
+  "https://m.media-amazon.com/images/I/51rqZkrsvPL._AC_UF1000,1000_QL80_.jpg": "e0e588331791928ed7e540bb7341d4a1537f90ab63c4078acb5f03c6e085d006",
+  "https://ugreen.lk/wp-content/uploads/2025/10/UGREEN-HiTune-S3-True-Wireless-Earbuds-Black-WS209-45785-Ugreenlk-1-e1789400132670.webp": "724bfdc3b4b00f1b8a18f948dc58e28549e3b059ddfcf2737a48bcc22d097431",
+  "https://mmstoreperu.com/cdn/shop/files/CARGADORUGREENUNORGX68845514B_3xTIPO-C_USB_100W_1024x.png?v=1789678914": "149db6ffd665a7eaf9b8401f327d80114fe8199750bffbc6822038d7a5fe2ca3",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsCOmRMEBiP6cghfzW-gXs6SVkQT3fU6JRIvt_Ara8Svws9rVDvIugyE-D&s=10": "89c3b0acb48b32f45de0cfc500919e585dd0de6ff4e700d0f3bd09c5d77eda69",
+  "https://cdn.shopify.com/s/files/1/0581/3780/4899/files/65764_01.jpg?width=600": "5a41986531acc089debaf10e3f849859beba9eec9b2e0c375bde5c4699fddc71",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-OI8Yl6foKVMmSy4gpMqfrIB-p-PvuOQJ_bFwpSUAYqxmVZ6JM-Jtfxg&s=10": "90d40262a7f005f88d15b9aa6e78693eebdd5fa700598f06b3c1e3462e4b25ea",
+  "https://www.achorao.com/cdn/shop/files/cm570portada.webp?v=1792533022": "aa042bbc2b94e1e9d1df4c472cf1d029d219a34be325fdb7a42f14f09611510b",
+  "https://i0.wp.com/ugreen.com.co/wp-content/uploads/2025/02/Diseno-sin-titulo-12.png?fit=1080%2C1080&ssl=1": "6fe5318f266acdc6f3146746a04b1496ab4c2909a9cccb3424fbc37f821b49f9",
+  "https://storage.googleapis.com/catalog-pictures-carrefour-es/catalog/pictures/hd_510x_/6957303878895_1.jpg": "726f4a656dd48f32aebe1983c279bb63718aac395783193c895dc99423be57ad",
+  "https://tecnomarket.ec/cdn/shop/files/UGREENUno100WCablePurpura1Metro.webp?v=1785217389&width=1214": "a771bc538c2368d54be18d964f0365bcf7b797f208e2f27b55b523b084ec04b0"
+};
+
+  function photoKey(url){
+    return photoAliases[url]||url;
+  }
+
   function productGallery(p){
     const extras=Array.isArray(p.gallery_images)?p.gallery_images:(Array.isArray(p.images)?p.images:[]);
-    const urls=[p.image_url,...extras].filter(v=>typeof v==='string'&&/^https?:\/\//i.test(v));
-    return [...new Set(urls)].slice(0,12);
+    const unique=new Map();
+    for(const value of [p.image_url,...extras]){
+      const url=visualImage(value);
+      if(!url||!url.startsWith('http'))continue;
+      const key=photoKey(url);
+      if(!unique.has(key))unique.set(key,url);
+    }
+    return [...unique.values()].slice(0,12);
   }
   // SEO por producto: cada ficha tiene una URL compartible e indexable.
   const homeTitle=document.title;
@@ -338,7 +717,7 @@
     const waPrice=whatsappProductPrice(p);
     const smart=smartProductCopy(p), gallery=productGallery(p);
     const galleryHtml=gallery.length?`<div class="jp-ai-gallery" aria-label="Fotografías del producto">${gallery.map((url,i)=>`<button type="button" class="jp-ai-photo ${i===0?'is-active':''}" data-gallery-index="${i}" aria-label="Ver fotografía ${i+1}"><img src="${esc(url)}" alt="${esc(p.name)} fotografía ${i+1}" loading="lazy" decoding="async"></button>`).join('')}</div>`:'<p class="jp-ai-no-photos">No hay fotografías adicionales registradas todavía.</p>';
-    dlg.innerHTML=`<div class="jimport-dialog-head"><strong>Información del producto</strong><button type="button" aria-label="Cerrar características" class="jimport-dialog-close">✕</button></div><div class="jp-ai-main-photo">${gallery[0]?`<img id="jpAiMainPhoto" src="${esc(gallery[0])}" alt="${esc(p.name)}">`:'<div class="jp-ai-photo-empty">📦 Fotografía no disponible</div>'}</div>${galleryHtml}<h3>${esc(p.name)}</h3><p class="jimport-dialog-model">${esc(p.brand||'JIMPORT')} ${p.model?'· '+esc(p.model):''} ${p.category?'· '+esc(p.category):''}</p>${visualStory(p,gallery)}${editorialProductMarkup(p,gallery)}<div data-jp-current-price>${priceBlock}</div><button type="button" class="button jp-dialog-cart" id="jpDialogCart" ${/agot|sin stock/i.test(String(p.stock||''))?'disabled':''}>Añadir al carrito</button><a class="button" target="_blank" rel="noopener" href="${wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+waPrice+productPhoto(p))}">Consultar por WhatsApp ↗</a>`;
+    dlg.innerHTML=`<div class="jimport-dialog-head"><strong>Información del producto</strong><button type="button" aria-label="Cerrar características" class="jimport-dialog-close">✕</button></div><div class="jp-ai-main-photo">${gallery[0]?`<img id="jpAiMainPhoto" src="${esc(gallery[0])}" alt="${esc(p.name)}">`:'<div class="jp-ai-photo-empty">📦 Fotografía no disponible</div>'}</div>${galleryHtml}<h3>${esc(p.name)}</h3><p class="jimport-dialog-model">${esc(p.brand||'JIMPORT')} ${p.model?'· '+esc(p.model):''} ${p.category?'· '+esc(p.category):''}</p>${editorialProductMarkup(p,gallery)}${visualStory(p,gallery)}<div data-jp-current-price>${priceBlock}</div><button type="button" class="button jp-dialog-cart" id="jpDialogCart" ${/agot|sin stock/i.test(String(p.stock||''))?'disabled':''}>Añadir al carrito</button><a class="button" target="_blank" rel="noopener" href="${wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+waPrice+productPhoto(p))}">Consultar por WhatsApp ↗</a>`;
     const photo=dlg.querySelector('.jp-ai-main-photo'), thumbs=dlg.querySelector('.jp-ai-gallery'), heading=dlg.querySelector('h3'), model=dlg.querySelector('.jimport-dialog-model');
     const layout=document.createElement('div');layout.className='jp-detail-layout';const media=document.createElement('div');media.className='jp-detail-media';const info=document.createElement('div');info.className='jp-detail-info';photo.before(layout);layout.append(media,info);media.append(photo);if(thumbs)media.append(thumbs);info.append(heading,model);const stock=document.createElement('p');stock.className='jp-detail-stock';stock.textContent=/agot|sin stock/i.test(String(p.stock||''))?'Agotado':/lleg|pedido|próxim/i.test(String(p.stock||''))?'Próximamente / bajo consulta':/stock|disponib/i.test(String(p.stock||''))?'Disponible · confirma stock':'Consulta disponibilidad';info.append(stock);info.append(dlg.querySelector('[data-jp-current-price]'),dlg.querySelector('#jpDialogCart'),dlg.querySelector('a[href^="https://wa.me/"]'));const main=photo.querySelector('img');if(main){const zoom=document.createElement('button');zoom.type='button';zoom.className='jp-zoom';zoom.textContent='Ampliar fotografía';zoom.onclick=()=>{photo.classList.toggle('jp-zoomed');zoom.textContent=photo.classList.contains('jp-zoomed')?'Reducir fotografía':'Ampliar fotografía';};media.append(zoom);}
     dlg.querySelector('#jpDialogCart')?.addEventListener('click',e=>{if(window.JIMPORT_CART_ADD?.(String(p.id),1,!!p.__weeklyOffer))e.currentTarget.textContent='✓ Añadido al carrito';});
@@ -702,7 +1081,7 @@ let catalogPage=0, catalogFilterKey=null;
   window.addEventListener('popstate',()=>{
     const productId=new URLSearchParams(location.search).get('producto');
     const dlg=document.getElementById('jimportProductInfoDialog');
-    if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
+    if(productId){const product=rawProducts.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
     else if(dlg?.open)dlg.close();else restoreHomeSEO();
   });
   document.getElementById("jpQuickSearch")?.addEventListener("click",()=>search.focus());
@@ -712,7 +1091,7 @@ let catalogPage=0, catalogFilterKey=null;
   load().then(()=>{
     restartHero();
     const productId=new URLSearchParams(location.search).get('producto');
-    if(productId){const product=products.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
+    if(productId){const product=rawProducts.find(item=>String(item.id)===productId);if(product)openProductInfo(product,false);}
   });
   loadPromotions();
 })();
