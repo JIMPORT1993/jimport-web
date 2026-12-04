@@ -7,7 +7,7 @@ const ALLOWED = new Set([
 const clean=(v,n=2200)=>String(v??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim().slice(0,n);
 function structuredDescription(value){
  const raw=String(value??'').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
- return raw.replace(/<h[1-6]\b[^>]*>/gi,'\n\n## ').replace(/<\/h[1-6]>/gi,'\n').replace(/<li\b[^>]*>/gi,'\n• ').replace(/<\/(?:p|div|li|tr|section|ul|ol)>|<br\s*\/?\s*>/gi,'\n').split(/\n/).map(x=>clean(x,5000)).filter(Boolean).join('\n').slice(0,5000);
+ return raw.replace(/<h[1-6]\b[^>]*>/gi,'\n\n## ').replace(/<\/h[1-6]>/gi,'\n').replace(/<li\b[^>]*>/gi,'\n• ').replace(/<\/(?:p|div|li|tr|section|ul|ol)>|<br\s*\/?\s*>/gi,'\n').split(/\n/).map(x=>clean(x,5000)).filter(x=>x&&!/^#+$/.test(x)).join('\n').slice(0,5000);
 }
 function meta(html,key){const k=key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]+content=["']([^"']*)["']|<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${k}["']`,'i');const m=html.match(re);return clean(m?.[1]||m?.[2]||'',1800);}
 function productLd(html){for(const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{const parsed=JSON.parse(m[1]);const q=[...(Array.isArray(parsed)?parsed:[parsed])];while(q.length){const x=q.shift();if(!x||typeof x!=='object')continue;if(Array.isArray(x)){q.push(...x);continue;}if(x['@graph'])q.push(...x['@graph']);if([].concat(x['@type']||[]).some(t=>String(t).toLowerCase()==='product'))return x;for(const v of Object.values(x))if(v&&typeof v==='object')q.push(v);}}catch{}}return null;}
