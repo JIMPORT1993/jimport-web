@@ -10,7 +10,7 @@
   const waIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.7-.4-2.3.6.6-2.3-.4-.7A8 8 0 0 1 12 4zm-3 3c-.6 0-1.5 1-1.5 2.3 0 2.8 3.5 6.5 6.6 7.2 1.4.3 2.9-.6 3-1.6.1-.5-2.5-1.8-2.8-1.6l-1 1.1c-1.5-.6-3-2-3.5-3.5l.8-.9c.2-.3-.8-3-1.6-3z"/></svg>';
   const waBadge = (href) => `<a class="jp-card-wa" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" href="${esc(href)}">${waIcon}</a>`;
   const productWa = p => waBadge(wa("Hola JIMPORT, deseo información sobre "+p.name+"\n"+whatsappProductPrice(p)+productPhoto(p)+"\n"+location.origin+location.pathname+"?producto="+encodeURIComponent(p.id)));
-  ["headerWhatsapp","contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); el.href=wa(); });
+  ["contactWhatsapp","floatWhatsapp"].forEach(id => { const el=document.getElementById(id); if(el) el.href=wa(); });
   document.getElementById("year").textContent = new Date().getFullYear();
   let rawProducts = [], products = [], heroIndex = 0, heroTimer = null, promotedProductIds = new Set(), displayPriceMode = "retail", blackFridayEnabled = false, blackFridayPercent = 6, liveShowDiscount = true;
   let campaignName = "Black Friday";
