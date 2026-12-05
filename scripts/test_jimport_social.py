@@ -1,14 +1,15 @@
-import io, unittest
+import io, unittest, hashlib
 from unittest.mock import patch, MagicMock
 from PIL import Image
 import jimport_social as m
 
 P={'id':'00000000-0000-4000-8000-000000000001','title':'UGREEN Cargador UNO 30W','description':'Cargador compacto','brand':'UGREEN','price':'30.00 USD','link':m.SITE+'/?producto=1','availability':'in stock','image_link':'https://example.invalid/photo.jpg'}
+_b=io.BytesIO();Image.new('RGB',(1080,1350),'white').save(_b,'JPEG');JPEG=_b.getvalue()
 class Fake(m.Worker):
     def __init__(self,fail=False):
         self.make_url='https://hook.us2.make.com/fake';self.make_key='fake'
         self.row={'product_id':P['id'],'facebook_status':'pending','instagram_status':'pending'}
-        self.calls=[];self.fail=fail
+        self.calls=[];self.fail=fail;self.base='https://example.invalid'; self.row.update(approved_at='now',approved_image_path='approved/'+P['id']+'/00000000-0000-4000-8000-000000000002.jpg',approved_caption='Texto aprobado',approved_price=P['price'],approved_hash=hashlib.sha256(JPEG).hexdigest())
     def rest(self,*args):return [dict(self.row)]
     def update(self,id,values,guard=''):
         self.calls.append(('update',dict(values)))
@@ -19,7 +20,7 @@ class Fake(m.Worker):
         if self.fail:raise RuntimeError('timeout')
 class Test(unittest.TestCase):
     def setUp(self):
-        b=io.BytesIO();Image.new('RGB',(500,200),'white').save(b,'JPEG');self.img=b.getvalue()
+        self.img=JPEG
     def test_render(self):
         result=Image.open(io.BytesIO(m.render(P,Image.open(io.BytesIO(self.img)))))
         self.assertEqual(result.size,(1080,1350));self.assertEqual(result.format,'JPEG')
@@ -42,6 +43,23 @@ class Test(unittest.TestCase):
     def test_partial_status(self):
         f=Fake();f.row['instagram_status']='review'
         with patch.object(m,'feed',return_value={P['id']:P}):f.run()
+        self.assertEqual(f.calls,[])
+    def test_no_approval(self):
+        f=Fake();f.row['approved_at']=None
+        with patch.object(m,'feed',return_value={P['id']:P}):f.run()
+        self.assertEqual(f.calls,[])
+    def test_price_changed(self):
+        f=Fake();f.row['approved_price']='99.00 USD'
+        with patch.object(m,'feed',return_value={P['id']:P}):f.run()
+        self.assertEqual(f.calls,[])
+    def test_revoked_before_claim(self):
+        f=Fake();f.update=MagicMock(return_value=[])
+        with patch.object(m,'feed',return_value={P['id']:P}),patch.object(m,'http',return_value=self.img):f.run()
+        self.assertEqual(f.calls,[])
+    def test_modified_image(self):
+        f=Fake()
+        with patch.object(m,'feed',return_value={P['id']:P}),patch.object(m,'http',return_value=b'changed'):
+            with self.assertRaises(RuntimeError):f.run()
         self.assertEqual(f.calls,[])
     def test_confirmation(self):
         for body in [b'Accepted',b'JIMPORT_PUBLICADO']:

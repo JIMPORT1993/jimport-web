@@ -105,7 +105,7 @@ class Worker:
         http(self.base+'/storage/v1/object/'+path,method='POST',headers={**self.headers,'Content-Type':'image/jpeg','x-upsert':'true'},data=jpeg)
         return self.base+'/storage/v1/object/public/'+path
     def publish(self,p,url):
-        payload={'product_id':p['id'],'title':p['title'],'caption':caption(p,'both'),
+        payload={'product_id':p['id'],'title':p['title'],'caption':p.get('approved_caption') or caption(p,'both'),
                  'price':p['price'],'image_url':url,'product_url':p['link'],'test':False}
         req=urllib.request.Request(self.make_url, data=json.dumps(payload,ensure_ascii=False).encode('utf-8'),
             method='POST',headers={'x-make-apikey':self.make_key,'Content-Type':'application/json'})
@@ -120,35 +120,35 @@ class Worker:
     def run(self,dry=False):
         if not dry:self.check_make()
         eligible=feed()
-        rows=self.rest('jimport_social_queue?select=*&facebook_status=eq.pending&instagram_status=eq.pending&order=queued_at.asc&limit=1000')
-        candidates=[r for r in rows if r['product_id'] in eligible and r['facebook_status']=='pending' and r['instagram_status']=='pending']
-        if not candidates:
-            print('No hay productos disponibles para publicar en esta ejecución.');return
-        Image.MAX_IMAGE_PIXELS=30_000_000
-        logo_path=ROOT/'assets/logo-jimport.png'
-        logo=Image.open(logo_path) if logo_path.exists() else None
+        rows=self.rest('jimport_social_queue?select=*&approved_at=not.is.null&facebook_status=eq.pending&instagram_status=eq.pending&order=approved_at.asc&limit=1000')
         selected=None
-        for candidate in candidates[:5]:
-            p=eligible[candidate['product_id']]
-            urls=[p['image_link']]+p.get('additional_image_link','').split(',')
-            for image_url in dict.fromkeys(urls[:3]):
-                if not image_url.startswith('https://'):continue
-                try:
-                    photo=Image.open(io.BytesIO(http(image_url,timeout=8)))
-                    jpeg=render(p,photo,logo)
-                    selected=candidate;break
-                except Exception:
-                    continue
-            if selected:break
-            if not dry:self.update(p['id'],{'last_error':'No se pudo leer una foto pública. Revisar enlace de imagen.'})
+        for r in rows:
+            p=eligible.get(r['product_id'])
+            if not p or not r.get('approved_at') or r.get('facebook_status')!='pending' or r.get('instagram_status')!='pending':continue
+            path=r.get('approved_image_path') or ''
+            digest=r.get('approved_hash') or ''
+            message=r.get('approved_caption') or ''
+            if not re.fullmatch(r'approved/'+re.escape(r['product_id'])+r'/[0-9a-f-]{36}[.]jpg',path):continue
+            if not re.fullmatch(r'[a-f0-9]{64}',digest) or not message.strip() or len(message)>2200:continue
+            if p['price'] != r.get('approved_price'):
+                print('Precio cambiado: requiere nueva aprobación.',p['id']);continue
+            url=self.base+'/storage/v1/object/public/jimport-social/'+path
+            jpeg=http(url,limit=8_388_608)
+            if hashlib.sha256(jpeg).hexdigest()!=digest:raise RuntimeError('La imagen aprobada cambió; no se publica.')
+            with Image.open(io.BytesIO(jpeg)) as pic:
+                if pic.format!='JPEG' or pic.size!=(1080,1350):raise RuntimeError('Diseño aprobado inválido.')
+                pic.verify()
+            selected=r
+            p=dict(p,approved_caption=message)
+            break
         if not selected:
-            raise RuntimeError('No se pudo generar imagen para los productos elegibles')
+            print('No hay productos aprobados y disponibles. No se publica nada.');return
         if dry:
-            print('Prueba correcta: imagen generada, no se publicó ni modificó la cola.'); Path('jimport-social-preview.jpg').write_bytes(jpeg);return
-        url=self.upload(p['id'],jpeg)
-        guard='&facebook_status=eq.pending&instagram_status=eq.pending'
+            Path('jimport-social-preview.jpg').write_bytes(jpeg)
+            print('Simulación: diseño aprobado verificado; no se publicó.');return
+        guard='&facebook_status=eq.pending&instagram_status=eq.pending&approved_at=not.is.null&approved_image_path=eq.'+urllib.parse.quote(path,safe='')+'&approved_hash=eq.'+digest
         if not self.update(p['id'],{'facebook_status':'publishing','instagram_status':'publishing'},guard):
-            return
+            print('Aprobación retirada o modificada. No se publica.');return
         publishing_guard='&facebook_status=eq.publishing&instagram_status=eq.publishing'
         try:
             self.publish(p,url)
