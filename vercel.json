@@ -3,6 +3,10 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
+    },
+    {
+      "source": "/api/meta-catalog.csv",
+      "destination": "/api/meta-catalog"
     }
   ],
   "headers": [
