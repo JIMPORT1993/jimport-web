@@ -44,8 +44,8 @@ const campaignUrl = id => SITE+'/social-campaign.html?id='+encodeURIComponent(id
 const productById = id => state.products.find(p=>p.id===id);
 const imageUrl = path => db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 function productState(p) {
-  const c=state.campaigns.find(x=>x.product_id===p.id);
-  if(c&&c.status!=='archived')return c.status;
+  const c=state.campaigns.find(x=>x.product_id===p.id&&x.status!=='archived');
+  if(c)return c.status;
   const legacy=state.legacyQueue.get(p.id);
   if(!legacy)return 'pending';
   if(legacy.facebook_status==='published'&&legacy.instagram_status==='published')return 'published';
@@ -80,34 +80,25 @@ function setPreview(blob) {
   updateButtons();
 }
 function updateButtons() {
-  const hasProduct=!!state.activeProduct, hasImage=!!state.imageBlob;
-  $('aiCampaignGenerate').disabled=!hasProduct||state.busy;
-  $('aiCampaignCopyPrompt').disabled=!hasProduct||state.busy;
-  $('aiCampaignChoose').disabled=!hasProduct||state.busy;
-  $('aiCampaignPaste').disabled=!hasProduct||state.busy;
-  $('aiCampaignPhotoRef').disabled=!hasProduct||state.busy;
-  $('aiCampaignLogoRef').disabled=state.busy;
-  $('aiCampaignClear').disabled=!hasImage||state.busy;
-  $('aiCampaignSave').disabled=!hasProduct||!hasImage||state.busy||(!state.imageDirty&&!state.metaDirty);
-  const c=state.activeCampaign;
-  $('aiCampaignApprove').disabled=!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked;
-  $('aiCampaignPublishFB').disabled=!c||c.status==='generated'||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy;
-  $('aiCampaignPublishIG').disabled=!c||c.status==='generated'||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy;
+  const hasProduct=!!state.activeProduct,hasImage=!!state.imageBlob,c=state.activeCampaign;
+  const disable=(id,value)=>{const el=$(id);if(el)el.disabled=!!value;};
+  disable('aiCampaignGenerate',!hasProduct||state.busy);
+  disable('aiCampaignChoose',!hasProduct||state.busy);
+  disable('aiCampaignClear',!hasImage||state.busy);
+  disable('aiCampaignStartOver',!hasProduct||state.busy);
+  disable('aiCampaignSave',!hasProduct||!hasImage||state.busy||(!state.imageDirty&&!state.metaDirty));
+  disable('aiCampaignApprove',!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
+  disable('aiCampaignPublishFB',!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
+  disable('aiCampaignPublishIG',!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&c.status!=='generated'?campaignUrl(c.id):'';
-  $('aiCampaignPublicLink').value=link;
-  $('aiCampaignCopyLink').disabled=!link;
-  $('aiCampaignOpenLink').hidden=!link;
-  if(link)$('aiCampaignOpenLink').href=link;else $('aiCampaignOpenLink').removeAttribute('href');
-  $('aiCampaignFacebookState').textContent=channelLabel(c?.facebook_status);
-  $('aiCampaignInstagramState').textContent=channelLabel(c?.instagram_status);
-  $('aiCampaignFacebookState').className='badge '+statusClass(c?.facebook_status);
-  $('aiCampaignInstagramState').className='badge '+statusClass(c?.instagram_status);
+  const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
+  if(publicLink)publicLink.value=link;
+  if(openLink){openLink.hidden=!link;if(link)openLink.href=link;else openLink.removeAttribute('href');}
+  const fb=$('aiCampaignFacebookState'),ig=$('aiCampaignInstagramState');
+  if(fb){fb.textContent=channelLabel(c?.facebook_status);fb.className='badge '+statusClass(c?.facebook_status);}
+  if(ig){ig.textContent=channelLabel(c?.instagram_status);ig.className='badge '+statusClass(c?.instagram_status);}
   const errorBox=$('aiCampaignLastError');
-  if(errorBox){
-    const detail=String(c?.last_error||'').trim();
-    errorBox.textContent=detail?'Detalle del último intento: '+detail:'';
-    errorBox.hidden=!detail;
-  }
+  if(errorBox){const detail=String(c?.last_error||'').trim();errorBox.textContent=detail?'Detalle del último intento: '+detail:'';errorBox.hidden=!detail;}
 }
 function updateCounts() {
   const counts={pending:0,generated:0,approved:0,published:0};
@@ -133,7 +124,7 @@ function renderProductList() {
   });
   if(!visible.length){const p=document.createElement('p');p.className='muted';p.textContent='No hay productos en esta lista.';box.append(p);return;}
   for(const product of visible){
-    const campaign=state.campaigns.find(c=>c.product_id===product.id);
+    const campaign=state.campaigns.find(c=>c.product_id===product.id&&c.status!=='archived');
     const legacy=state.legacyQueue.get(product.id);
     const row=document.createElement('button');row.type='button';row.className='ai-campaign-product'+(state.activeProduct?.id===product.id?' active':'');row.style.width='100%';row.style.textAlign='left';
     const img=document.createElement('img');img.src=product.image_link;img.alt=product.title;img.loading='lazy';
@@ -206,29 +197,34 @@ function moveCarouselItem(id,delta) {
 function buildPrompt() {
   const p=state.activeProduct;if(!p)return '';
   const related=selectedProductItems().slice(1).map(x=>x.title).join(', ')||'No hay productos adicionales seleccionados';
+  const photoUrl=p.image_link,logoUrl=SITE+'/assets/logo-jimport.png';
   return [
     'Actúa como director de arte publicitario senior para JIMPORT Ecuador.',
-    'Genera UNA IMAGEN final de publicidad profesional, lista para Instagram y Facebook, formato vertical 4:5 (1080 × 1350 o equivalente de alta resolución).',
-    'Usa la fotografía real del producto principal y el archivo adjunto del logo original de JIMPORT como referencias obligatorias separadas. Conserva el producto exacto: forma, conectores, materiales, marca, proporciones y componentes. No redibujes el logo.',
-    'DIRECCIÓN ARTÍSTICA: editorial tecnológico de alta gama, composición profesional, producto protagonista grande, iluminación de estudio y escena relacionada con su utilidad real. Diseño único, elegante y convincente.',
-    'REGLA ABSOLUTA: no incluyas precios, valores, símbolos monetarios, descuentos, cuotas ni porcentajes. No inventes características, compatibilidades, disponibilidad, garantías o certificaciones. No agregues productos que no sean el protagonista.',
-    'Texto: titular breve específico, una línea comercial y hasta dos características verificadas. Incluye discretamente jimport-web.vercel.app. Español natural y correcto. Usa el logo original una sola vez, sin duplicarlo.',
-    'Producto principal: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+clean(p.description)+'.',
-    'Productos relacionados que aparecerán DESPUÉS en el carrusel web, no dentro del flyer: '+related+'.',
-    'La imagen es una sola portada publicitaria; el carrusel de productos se construirá aparte en la página web de JIMPORT.'
+    'Genera UNA IMAGEN final de publicidad profesional, lista para Instagram y Facebook, formato vertical 4:5 (1080 × 1350).',
+    'REFERENCIAS VISUALES PÚBLICAS: fotografía real del producto: '+photoUrl+' | logo original JIMPORT: '+logoUrl+'. Si puedes abrir las referencias, úsalas directamente. Conserva exactamente el producto, sus componentes, marca, materiales y proporciones. No redibujes ni deformes el logo.',
+    'DIRECCIÓN ARTÍSTICA: editorial tecnológico de alta gama, iluminación de estudio, producto protagonista, composición elegante y realista. No uses plantillas infantiles ni marcos blancos.',
+    'REGLA ABSOLUTA: NO incluyas precios, símbolos monetarios, descuentos, cuotas ni porcentajes. No inventes especificaciones, compatibilidades, accesorios, disponibilidad o garantías.',
+    'Incluye un titular breve, beneficios verificados y el logo original de JIMPORT una sola vez. Texto en español impecable, márgenes seguros y contraste alto.',
+    'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+clean(p.description)+'.',
+    'Productos relacionados para el carrusel nativo de redes y la página de destino: '+related+'. No los agregues al flyer principal.',
+    'Entrega únicamente el flyer final, no una plantilla ni una hoja de referencia.'
   ].join('\n\n');
 }
 function syncPrompt() {
   state.prompt=buildPrompt();
-  $('aiCampaignPrompt').value=state.prompt;
-  $('aiCampaignGenerate').disabled=!state.activeProduct||state.busy;
-  $('aiCampaignCopyPrompt').disabled=!state.activeProduct||state.busy;
+  const field=$('aiCampaignPrompt');if(field)field.value=state.prompt;
+  const button=$('aiCampaignGenerate');if(button)button.disabled=!state.activeProduct||state.busy;
 }
-async function copyPrompt(openChat=true) {
+async function copyPrompt() {
   syncPrompt();if(!state.prompt)return;
-  const chatWindow=openChat?window.open('https://chatgpt.com/','_blank','noopener,noreferrer'):null;
-  try{await navigator.clipboard.writeText(state.prompt);setMessage(openChat?'Prompt copiado. Adjunta la foto real y el logo original en ChatGPT, genera el flyer y vuelve para importarlo.':'Prompt copiado.');}
-  catch{ $('aiCampaignPrompt').focus();$('aiCampaignPrompt').select();setMessage('No se pudo copiar automáticamente. Copia el texto seleccionado y pégalo en ChatGPT.',true);if(chatWindow)chatWindow.close();}
+  const chatWindow=window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+  try{
+    await navigator.clipboard.writeText(state.prompt);
+    setMessage('ChatGPT está abierto y el texto quedó preparado. Pégalo en el chat, genera el flyer y luego impórtalo aquí.');
+  }catch{
+    if(chatWindow)chatWindow.close();
+    setMessage('El navegador bloqueó el portapapeles. Vuelve a pulsar Generar flyer con ChatGPT y permite el acceso al portapapeles.',true);
+  }
 }
 function productCaption(p) {
   const desc=clean(p.description).slice(0,240);
@@ -242,7 +238,7 @@ async function selectProduct(id,force=false) {
       $('aiCampaignProduct').value=state.activeProduct.id;return;
     }
   }
-  state.activeProduct=p;state.activeCampaign=state.campaigns.find(c=>c.product_id===id)||null;
+  state.activeProduct=p;state.activeCampaign=state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
   state.selectedItems=new Set([id]);state.items=[];
   $('aiCampaignProduct').value=id;
   $('aiCampaignCaption').value=state.activeCampaign?.caption||productCaption(p);
@@ -360,7 +356,7 @@ async function saveCampaign() {
     }));
     const {error:itemError}=await db.rpc('jimport_ai_campaign_replace_items',{p_campaign_id:campaign.id,p_items:itemRows});
     if(itemError)throw itemError;
-    state.imageBlob=blob;state.imageDirty=false;state.metaDirty=false;state.activeCampaign=campaign;
+    state.items=itemRows;state.imageBlob=blob;state.imageDirty=false;state.metaDirty=false;state.activeCampaign=campaign;
     $('aiCampaignImageState').textContent='Imagen guardada en la nube · 1080 × 1350 · sin precio.';
     setMessage('Imagen generada y guardada. El producto salió de Pendientes y ahora aparece en Imagen generada.');
     updateCounts();renderProductList();renderHistory();updateButtons();
@@ -394,6 +390,64 @@ async function authHeaders() {
 async function blobToDataUrl(blob) {
   return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 }
+async function startOver() {
+  const p=state.activeProduct;if(!p||state.busy)return;
+  const c=state.activeCampaign;
+  if(c){
+    const alreadyPublished=c.facebook_status==='published'||c.instagram_status==='published';
+    const inFlight=c.facebook_status==='publishing'||c.instagram_status==='publishing';
+    if(!alreadyPublished&&!inFlight&&c.status!=='archived'){
+      const {data,error}=await db.from('jimport_ai_campaigns').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',c.id).select('*').maybeSingle();
+      if(error){setMessage('No se pudo retirar el borrador: '+error.message,true);return;}
+      if(data)state.campaigns=state.campaigns.map(x=>x.id===data.id?data:x);
+    }
+  }
+  state.activeCampaign=null;state.items=[];state.selectedItems=new Set([p.id]);
+  state.imageDirty=false;state.metaDirty=false;$('aiCampaignNoPrice').checked=false;
+  setPreview(null);$('aiCampaignCaption').value=productCaption(p);
+  $('aiCampaignImageState').textContent='Nuevo borrador. Genera un flyer para comenzar.';
+  renderCarouselOptions();renderProductList();renderHistory();updateCounts();updateButtons();
+  setMessage('Empezaste una nueva versión. Las publicaciones anteriores permanecen en el historial.');
+}
+async function prepareCarouselImages(campaign) {
+  let items=state.items;
+  if(!items.length){
+    const {data,error}=await db.from('jimport_ai_campaign_items').select('*').eq('campaign_id',campaign.id).order('position');
+    if(error)throw error;
+    items=data||[];state.items=items;
+  }
+  if(!items.length)throw Error('Esta campaña no tiene productos guardados para construir el carrusel.');
+  const candidates=[{url:imageUrl(campaign.image_path),label:'Flyer principal',primary:true}];
+  for(const item of items)candidates.push({url:item.image_url,label:item.title_snapshot||'Producto'});
+  for(const item of items){
+    const p=productById(item.product_id);
+    if(!p)continue;
+    const extras=String(p.additional_image_link||'').split(',').map(x=>x.trim()).filter(Boolean);
+    for(const url of extras)candidates.push({url,label:p.title||'Fotografía adicional'});
+  }
+  const seen=new Set(),unique=[];
+  for(const item of candidates){
+    if(!item.url||unique.length>=10)break;
+    let key=item.url;try{const u=new URL(item.url);key=u.origin+u.pathname;}catch{}
+    if(seen.has(key))continue;
+    seen.add(key);unique.push(item);
+  }
+  if(unique.length<2)throw Error('El carrusel necesita al menos dos imágenes diferentes. Añade otra fotografía del producto en el catálogo.');
+  const urls=[];
+  for(let i=0;i<unique.length;i++){
+    const item=unique[i];
+    if(item.primary){urls.push(item.url);continue;}
+    const response=await fetch(item.url,{mode:'cors',cache:'no-store'});
+    if(!response.ok)throw Error('No se pudo preparar la fotografía de '+item.label+'. Comprueba que la imagen del catálogo sea pública.');
+    const jpeg=await normalizeImage(await response.blob());
+    const hash=await sha256(jpeg);
+    const path='social-carousel/'+campaign.id+'/'+i+'-'+hash.slice(0,12)+'.jpg';
+    const {error}=await db.storage.from(BUCKET).upload(path,jpeg,{contentType:'image/jpeg',upsert:true});
+    if(error)throw Error('No se pudo guardar una diapositiva del carrusel: '+error.message);
+    urls.push(db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+  }
+  return urls;
+}
 async function publishChannel(channel) {
   const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy)return;
   const key=channel==='Facebook'?'facebook_status':'instagram_status';
@@ -408,13 +462,17 @@ async function publishChannel(channel) {
     const editedCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
     const {error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id);
     if(markError)throw markError;
-    const response=await fetch(imageUrl(c.image_path),{cache:'no-store'});if(!response.ok)throw Error('No se pudo recuperar la imagen guardada.');
-    const jpeg=await normalizeImage(await response.blob());
-    const caption=($('aiCampaignCaption').value.trim()||c.caption||'').slice(0,1800)+'\n\nDescubre los productos aquí: '+campaignUrl(c.id);
+    const carouselImages=await prepareCarouselImages(c);
+    const primaryItem=state.items[0];
+    const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
+    const landingUrl=campaignUrl(c.id);
+    const suffix=[productUrl?'Compra directa: '+productUrl:'','Ver carrusel y productos: '+landingUrl].filter(Boolean).join('\n');
+    const rawCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
+    const caption=(rawCaption.slice(0,Math.max(0,2150-suffix.length))+'\n\n'+suffix).slice(0,2200);
     const headers=await authHeaders();
     apiAttempted=true;
     const api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
-      action:'publish',platform:channel,job:c.id,caption,image:await blobToDataUrl(jpeg)
+      action:'publish',platform:channel,job:c.id,caption,images:carouselImages
     })});
     const payload=await api.json().catch(()=>({}));
     if(!api.ok){
@@ -553,40 +611,23 @@ async function connectMetaAccount() {
     location.href=data.url;
   }catch(e){$('aiCampaignMetaStatus').textContent='Conexión Meta pendiente: '+e.message;button.disabled=false;}
 }
-$('aiCampaignPhotoRef').addEventListener('click',()=>{
-  const p=state.activeProduct;if(p)downloadReference(p.image_link,'JIMPORT-foto-'+p.title.replace(/[^a-z0-9_-]/gi,'-')+'.jpg');
-});
-$('aiCampaignLogoRef').addEventListener('click',()=>downloadReference('/assets/logo-jimport.png','JIMPORT-logo-original.png'));
 $('aiCampaignCheckMeta').addEventListener('click',checkMetaStatus);
 $('aiCampaignConnectMeta').addEventListener('click',connectMetaAccount);
 $('aiCampaignProduct').addEventListener('change',e=>selectProduct(e.target.value));
 $('aiCampaignSearch').addEventListener('input',renderProductList);
 $('aiCampaignFilter').addEventListener('change',renderProductList);
 $('aiCarouselSearch').addEventListener('input',renderCarouselOptions);
-$('aiCampaignGenerate').addEventListener('click',()=>copyPrompt(true));
-$('aiCampaignCopyPrompt').addEventListener('click',()=>copyPrompt(false));
+$('aiCampaignGenerate').addEventListener('click',copyPrompt);
 $('aiCampaignChoose').addEventListener('click',()=>$('aiCampaignFile').click());
 $('aiCampaignFile').addEventListener('change',e=>{importFile(e.target.files?.[0]);e.target.value='';});
-$('aiCampaignPaste').addEventListener('click',async()=>{
-  try{
-    const items=await navigator.clipboard.read();
-    for(const item of items){const type=['image/png','image/jpeg','image/webp'].find(t=>item.types.includes(t));if(type){importFile(await item.getType(type));return;}}
-    setMessage('No hay una imagen en el portapapeles. Copia el flyer en ChatGPT primero.',true);
-  }catch{setMessage('El navegador bloqueó el portapapeles. Descarga el flyer y usa Elegir imagen.',true);}
-});
-document.addEventListener('paste',e=>{
-  if(!root.contains(document.activeElement))return;
-  const file=Array.from(e.clipboardData?.items||[]).find(x=>x.kind==='file'&&x.type.startsWith('image/'))?.getAsFile();
-  if(file){e.preventDefault();importFile(file);}
-});
-$('aiCampaignClear').addEventListener('click',()=>{setPreview(null);setMessage('Imagen retirada.');});
+$('aiCampaignStartOver').addEventListener('click',()=>startOver());
+$('aiCampaignClear').addEventListener('click',()=>{setPreview(null);$('aiCampaignNoPrice').checked=false;setMessage('Flyer retirado. Puedes importar otro o empezar una nueva versión.');});
 $('aiCampaignCaption').addEventListener('input',()=>{state.metaDirty=true;updateButtons();});
 $('aiCampaignSave').addEventListener('click',saveCampaign);
 $('aiCampaignApprove').addEventListener('click',approveCampaign);
 $('aiCampaignNoPrice').addEventListener('change',updateButtons);
 $('aiCampaignPublishFB').addEventListener('click',()=>publishChannel('Facebook'));
 $('aiCampaignPublishIG').addEventListener('click',()=>publishChannel('Instagram'));
-$('aiCampaignCopyLink').addEventListener('click',copyCampaignLink);
 $('aiCampaignRefresh').addEventListener('click',()=>refreshCampaigns().catch(e=>setMessage('No se pudo actualizar: '+e.message,true)));
 $('aiCampaignProductList').addEventListener('click',()=>{});
 $('aiCampaignFilter').addEventListener('change',renderProductList);
