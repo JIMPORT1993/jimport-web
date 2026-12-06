@@ -389,16 +389,31 @@ async function loadStudioAnalytics(){
   $('analyticsStatus').textContent='Datos reales de Supabase. Las métricas comienzan a acumularse después del despliegue y la migración.';
  }catch(e){const p=document.createElement('p');p.className='muted';p.textContent='No se pudieron consultar las analíticas. Ejecuta JIMPORT_STUDIO_2.0.sql. Detalle: '+e.message;list.append(p);$('analyticsStatus').textContent='';}
 }
+function metaDiagnosticDetails(data){
+ const d=data?.diagnostics||{},parts=[];
+ if(d.appId)parts.push('App ID: '+d.appId);
+ if(d.domain)parts.push('Dominio: '+d.domain);
+ if(d.redirectUri)parts.push('URI OAuth: '+d.redirectUri);
+ if(Array.isArray(d.missing)&&d.missing.length)parts.push('Faltan variables en Vercel: '+d.missing.join(', '));
+ else if(d.ready)parts.push('Variables privadas completas.');
+ if(data?.connectionStoreReady===false)parts.push(data.connectionStoreError||'No se pudo leer la conexión guardada en Supabase.');
+ return parts.join(' · ');
+}
 async function marketingApi(body){
  const headers=await aiAuth();const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify(body)});
- const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'No se pudo consultar la conexión de redes.');
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error([data.error,metaDiagnosticDetails(data)].filter(Boolean).join(' · ')||'No se pudo consultar la conexión de redes.');
  return data;
 }
 async function checkSocialConnections(){
  const box=$('socialNetworkStatus');box.replaceChildren();
- try{const data=await marketingApi({action:'status'});const entries=[['Facebook',data.networks?.Facebook],['Instagram',data.networks?.Instagram],['Telegram',data.networks?.Telegram]];
+ try{
+  const data=await marketingApi({action:'status'}),entries=[['Facebook',data.networks?.Facebook],['Instagram',data.networks?.Instagram],['Telegram',data.networks?.Telegram]];
   for(const [name,connected] of entries){const tile=document.createElement('div');tile.className='progress-tile';const n=document.createElement('strong');n.textContent=connected?'Conectado':'No conectado';const l=document.createElement('small');l.textContent=name;tile.append(n,l);box.append(tile);}
-  $('socialStatus').textContent=data.account?'Cuenta Meta conectada: '+data.account:'Estado consultado. Si Meta no está configurado, revisa las variables privadas de Vercel.';
+  const params=new URLSearchParams(location.search),result=params.get('meta'),reason=params.get('reason');
+  const callbackMessages={connected:'Autorización de Meta completada.',facebook_connected:'Facebook conectado; falta vincular Instagram profesional a la página.',cancelled:'Autorización cancelada.',error:'Meta no pudo completar la autorización.'};
+  const summary=[data.account?'Página conectada: '+data.account:'Estado de conexión consultado.',metaDiagnosticDetails(data),result&&callbackMessages[result]?callbackMessages[result]+(reason?' Código: '+reason+'.':''):null].filter(Boolean).join(' · ');
+  $('socialStatus').textContent=summary;
  }catch(e){const tile=document.createElement('div');tile.className='progress-tile';tile.textContent='Conexión pendiente de configurar';box.append(tile);$('socialStatus').textContent=e.message;}
 }
 async function connectMeta(){
