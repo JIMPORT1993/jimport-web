@@ -485,6 +485,9 @@ function metaDiagnosticSummary(data){
   if(Array.isArray(d.missing)&&d.missing.length)parts.push('Faltan variables en Vercel: '+d.missing.join(', '));
   else if(d.ready)parts.push('Variables privadas completas.');
   if(data?.connectionStoreReady===false)parts.push(data.connectionStoreError||'No se pudo leer la conexión guardada en Supabase.');
+  const appCheck=data?.appCredentialCheck;
+  if(appCheck?.status==='verified')parts.push('Credenciales App ID + App Secret verificadas por Meta.');
+  else if(appCheck?.status==='failed')parts.push('Credenciales de la app rechazadas: '+(appCheck.message||'Meta no aceptó el App ID y App Secret.')+(appCheck.code?' Código Meta: '+appCheck.code+'.':'')+(appCheck.trace?' Referencia: '+appCheck.trace+'.':''));
   const params=new URLSearchParams(location.search),result=params.get('meta'),reason=params.get('reason'),detail=params.get('detail'),trace=params.get('trace');
   const callbackMessages={connected:'Autorización de Facebook e Instagram completada.',facebook_connected:'Facebook conectado. Falta vincular una cuenta profesional de Instagram a la página.',cancelled:'Se canceló la autorización de Meta.',error:'Meta no pudo completar la autorización.'};
   if(result&&callbackMessages[result])parts.push(callbackMessages[result]+(reason?' Código: '+reason+'.':''));
