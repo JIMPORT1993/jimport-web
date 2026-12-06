@@ -82,6 +82,7 @@ async function callback(req,res){
    providerType:error?.providerType||null,
    providerSubcode:error?.providerSubcode||null,
    providerMessage:error?.providerMessage||null,
+   providerTitle:error?.providerTitle||null,
    fbtraceId:error?.fbtraceId||null
   };
   console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
@@ -95,7 +96,7 @@ async function callback(req,res){
    safeNumber(detail.providerCode)?'code'+safeNumber(detail.providerCode):null,
    safeNumber(detail.providerSubcode)?'subcode'+safeNumber(detail.providerSubcode):null
   ].filter(Boolean).join('_');
-  return finish('error',reason,{detail:detail.providerMessage,trace:detail.fbtraceId});
+  return finish('error',reason,{detail:[detail.providerTitle,detail.providerMessage].filter(Boolean).join(': '),trace:detail.fbtraceId});
  }
 }
 
@@ -112,8 +113,9 @@ async function request(url,opts={}){
   error.providerCode=d?.error?.code??d?.code??null;
   error.providerType=d?.error?.type??null;
   error.providerSubcode=d?.error?.error_subcode??null;
-  error.providerMessage=clean(d?.error?.message||d?.message||'',180);
-  error.fbtraceId=d?.error?.fbtrace_id||null;
+  error.providerMessage=clean(d?.error?.message||d?.error?.error_user_msg||d?.message||'',180);
+  error.providerTitle=clean(d?.error?.error_user_title||'',120);
+  error.fbtraceId=d?.error?.fbtrace_id||r.headers.get('x-fb-trace-id')||r.headers.get('x-fb-request-id')||null;
   throw error;
  }
  return d;
@@ -133,7 +135,18 @@ if(diagnostic.ready){
 }
 const creds=connection?{FB_PAGE_ID:connection.page,FB_PAGE_TOKEN:connection.token,IG_USER_ID:connection.ig,IG_ACCESS_TOKEN:connection.token}:diagnostic.ready?{}:env;
 const available=p=>p==='Facebook'?Boolean(creds.FB_PAGE_ID&&creds.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION):p==='Instagram'?Boolean(creds.IG_USER_ID&&creds.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION):configured(p);
-if(b.action==='status')return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,available(p)]))});
+if(b.action==='status'){
+ let appCredentialCheck={status:'not_checked',message:'No se pudo comprobar la aplicación.'};
+ if(diagnostic.ready){
+  try{
+   const probe=await request(graph()+'oauth/access_token?'+new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,grant_type:'client_credentials'}));
+   appCredentialCheck={status:probe?.access_token?'verified':'failed',message:probe?.access_token?'Meta aceptó el App ID y el App Secret.':'Meta no devolvió un token de aplicación.'};
+  }catch(error){
+   appCredentialCheck={status:'failed',message:error.providerMessage||'Meta rechazó las credenciales de la aplicación.',code:error.providerCode||null,httpStatus:error.httpStatus||null,trace:error.fbtraceId||null};
+  }
+ }
+ return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,appCredentialCheck,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,available(p)]))});
+}
 if(b.action==='publish'){const p=b.platform;if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});const caption=clean(b.caption,p==='Telegram'?1024:2200);if(!caption.trim()||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image||'')||b.image.length>3500000)return res.status(400).json({error:'Texto o imagen JPG inválidos (máximo 2.6 MB)'});const bytes=Buffer.from(b.image.split(',')[1],'base64');if(bytes[0]!==255||bytes[1]!==216)return res.status(400).json({error:'JPG inválido'});const table=base+'/rest/v1/jimport_marketing_posts';const claim=await fetch(table,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:b.job,platform:p,status:'pending',caption})});if(claim.status===409)return res.status(409).json({error:'Este envío ya fue registrado; consulta historial antes de repetir'});if(!claim.ok)return res.status(503).json({error:'Ejecuta primero el SQL de Marketing IA'});const update=async(status,external_id)=>{const r=await fetch(table+'?job=eq.'+b.job+'&platform=eq.'+p,{method:'PATCH',headers:{...sh,'Content-Type':'application/json'},body:JSON.stringify({status,external_id})});return r.ok};let id;try{const graph='https://graph.facebook.com/'+env.META_GRAPH_VERSION+'/';const file=new Blob([bytes],{type:'image/jpeg'});if(p==='Facebook'){const form=new FormData();form.append('source',file,'jimport.jpg');form.append('caption',caption);form.append('access_token',creds.FB_PAGE_TOKEN);const d=await request(graph+encodeURIComponent(creds.FB_PAGE_ID)+'/photos',{method:'POST',body:form});id=d.post_id||d.id;}else if(p==='Telegram'){const form=new FormData();form.append('chat_id',env.TELEGRAM_CHAT_ID);form.append('caption',caption);form.append('photo',file,'jimport.jpg');const d=await request('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendPhoto',{method:'POST',body:form});id=d.result?.message_id;}else{const path=b.job+'.jpg';const r=await fetch(base+'/storage/v1/object/jimport-marketing/'+path,{method:'POST',headers:{...sh,'Content-Type':'image/jpeg','x-upsert':'false'},body:bytes});if(!r.ok)throw Error('No se pudo guardar imagen de Instagram');const url=base+'/storage/v1/object/public/jimport-marketing/'+path;const root=graph+encodeURIComponent(creds.IG_USER_ID);const d=await post(root+'/media',{image_url:url,caption,access_token:creds.IG_ACCESS_TOKEN});if(!d.id)throw Error('Sin contenedor');const result=await post(root+'/media_publish',{creation_id:d.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;}if(!id)throw Error('Sin identificador de publicación');}catch{await update('uncertain',null).catch(()=>{});return res.status(502).json({error:'Envío no confirmado. Revisa la red social antes de reintentar; no se reenvía automáticamente.'});}const logged=await update('published',String(id)).catch(()=>false);return res.json({id:String(id),logged});}
 if(b.action==='history'){const d=await request(base+'/rest/v1/jimport_marketing_posts?select=job,platform,status,external_id,created_at&order=created_at.desc&limit=50',{headers:sh});return res.json({history:d});}return res.status(400).json({error:'Acción desconocida'});
 }catch(e){return res.status(502).json({error:clean(e.message,200)});}};
