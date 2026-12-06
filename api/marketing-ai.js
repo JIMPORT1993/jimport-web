@@ -70,24 +70,75 @@ async function callback(req,res){
   const permissionStatus=Object.fromEntries(permissionRows.map(p=>[String(p.permission||''),String(p.status||'unknown')]));
   const requiredPermissions=['pages_show_list','pages_read_engagement','pages_manage_posts'];
   const missingPermissions=requiredPermissions.filter(name=>permissionStatus[name]!=='granted');
+  const bearer={headers:{Authorization:'Bearer '+long.access_token}};
+  const pageFields='id,name,access_token,instagram_business_account';
+  const pageParams=()=>new URLSearchParams({fields:pageFields,limit:'100'});
+  const accessiblePages=[];
+  const addPages=rows=>{for(const item of (Array.isArray(rows)?rows:[])){if(item?.id&&!accessiblePages.some(p=>String(p.id)===String(item.id)))accessiblePages.push(item);}};
+  let userPageCount=0,businessCount=0,businessPageCount=0,businessLookupError=null;
 
+  // First try the standard user Pages edge.
   stage='facebook_page_lookup';
-  const pages=await request(graph()+'me/accounts?'+new URLSearchParams({fields:'id,name,access_token,instagram_business_account',limit:'100'}),{headers:{Authorization:'Bearer '+long.access_token}});
-  const accessiblePages=Array.isArray(pages.data)?pages.data:[];
-  const pageById=accessiblePages.find(p=>String(p.id)===String(env.FB_PAGE_ID));
-  // If the saved Page ID is stale, allow an exact, unique match to the intended JIMPORT Page.
-  // Never fall back to an arbitrary Page: that could publish to the wrong business.
-  const normalizePageName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase().replace(/\\s+/g,' ');
-  const targetName='jimport tecnologia premium';
-  const namedMatches=accessiblePages.filter(p=>normalizePageName(p.name)===targetName);
-  const page=pageById||(namedMatches.length===1?namedMatches[0]:null);
-  if(!accessiblePages.length){
-   if(missingPermissions.length)return finish('error','meta_permissions_not_granted',{detail:'Meta no confirmó estos permisos: '+missingPermissions.join(', ')+'. Se solicitará autorización de nuevo.'});
-   return finish('error','facebook_profile_has_no_page_access',{detail:'Meta confirmó los permisos, pero el perfil autorizado no tiene páginas asignadas o no tiene acceso a JIMPORT. Revisa el acceso de ese perfil en la configuración de la página o del portafolio comercial.'});
+  try{
+   const pages=await request(graph()+'me/accounts?'+pageParams(),bearer);
+   addPages(pages.data);
+   userPageCount=accessiblePages.length;
+  }catch(error){
+   businessLookupError=error?.providerMessage||'No se pudo consultar la lista de páginas del perfil.';
   }
+
+  const normalizePageName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+  const targetName='jimport tecnologia premium';
+  const findTarget=()=>{
+   const byId=accessiblePages.find(p=>String(p.id)===String(env.FB_PAGE_ID));
+   if(byId)return byId;
+   const named=accessiblePages.filter(p=>normalizePageName(p.name)===targetName);
+   return named.length===1?named[0]:null;
+  };
+  let page=findTarget();
+
+  // Pages assigned through a Business Portfolio may not appear in /me/accounts.
+  // If the user granted business_management, also inspect only businesses they administer.
+  if(!page&&permissionStatus.business_management==='granted'){
+   stage='facebook_business_page_lookup';
+   try{
+    const businessResult=await request(graph()+'me/businesses?'+new URLSearchParams({fields:'id,name',limit:'100'}),bearer);
+    const businesses=Array.isArray(businessResult.data)?businessResult.data:[];
+    businessCount=businesses.length;
+    for(const business of businesses.slice(0,25)){
+     if(!business?.id)continue;
+     for(const edge of ['owned_pages','client_pages']){
+      try{
+       const result=await request(graph()+encodeURIComponent(String(business.id))+'/'+edge+'?'+pageParams(),bearer);
+       const before=accessiblePages.length;
+       addPages(result.data);
+       businessPageCount+=accessiblePages.length-before;
+      }catch(error){
+       if(!businessLookupError)businessLookupError=error?.providerMessage||'Meta no permitió consultar las páginas del portafolio comercial.';
+      }
+     }
+    }
+    page=findTarget();
+   }catch(error){
+    businessLookupError=error?.providerMessage||'Meta no permitió consultar los portafolios comerciales.';
+   }
+  }
+
+  console.info('[JIMPORT_META_PAGE_LOOKUP]',JSON.stringify({
+   userPageCount,
+   businessCount,
+   businessPageCount,
+   businessManagementGranted:permissionStatus.business_management==='granted',
+   targetPageFound:Boolean(page)
+  }));
+
   if(!page){
-   const reason=namedMatches.length>1?'multiple_jimport_pages_found':accessiblePages.length===1?'configured_page_id_mismatch_verify_jimport_page':'jimport_page_not_found_check_page_access';
-   return finish('error',reason,{detail:'Meta devolvió '+accessiblePages.length+' páginas accesibles; ninguna coincide con el ID configurado ni con el nombre exacto JIMPORT Tecnología Premium.'});
+   if(missingPermissions.length)return finish('error','meta_permissions_not_granted',{detail:'Meta no confirmó estos permisos: '+missingPermissions.join(', ')+'. Se solicitará autorización de nuevo.'});
+   if(permissionStatus.business_management!=='granted')return finish('error','business_management_permission_required',{detail:'Meta autorizó los permisos de páginas, pero no devolvió JIMPORT desde el perfil. La página pertenece al portafolio comercial. Falta conceder business_management para consultar sus activos. Habilita ese permiso en el caso de uso de Meta y vuelve a conectar.'});
+   if(businessLookupError)return finish('error','business_pages_lookup_failed',{detail:'No se pudieron consultar los activos del portafolio comercial: '+businessLookupError});
+   const namedMatches=accessiblePages.filter(p=>normalizePageName(p.name)===targetName);
+   const reason=namedMatches.length>1?'multiple_jimport_pages_found':accessiblePages.length===1?'configured_page_id_mismatch_verify_jimport_page':accessiblePages.length?'jimport_page_not_found_check_page_access':'facebook_profile_has_no_page_access';
+   return finish('error',reason,{detail:'Meta devolvió '+accessiblePages.length+' páginas accesibles en total (perfil y portafolio), pero ninguna coincide con el ID configurado ni con el nombre exacto JIMPORT Tecnología Premium.'});
   }
   if(!page.access_token)return finish('error','page_access_token_missing');
 
@@ -147,7 +198,7 @@ function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
 const b=req.body||{};try{
-if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
+if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
 if(b.action==='disconnect-meta'){if(!metaReady())throw Error('Meta no configurado');const r=await fetch(table+'?id=eq.meta',{method:'DELETE',headers:db()});if(!r.ok)throw Error('No se pudo desconectar');return res.json({ok:true});}
 const diagnostic=metaDiagnostics();
 let connection=null,connectionStoreReady=null,connectionStoreError=null;
