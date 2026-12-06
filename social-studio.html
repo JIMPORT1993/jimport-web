@@ -3,9 +3,46 @@
 :root{color-scheme:dark;--bg:#0b0e17;--panel:#151b29;--border:#2b3548;--muted:#a9b6ca;--accent:#92ffdb}*{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:var(--bg);color:#f8faff;margin:0}header{display:flex;justify-content:space-between;align-items:center;padding:18px 5%;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap}a{color:var(--accent);text-decoration:none}main{max-width:1280px;padding:28px 22px 60px;margin:auto}h1{font-size:clamp(30px,5vw,56px);letter-spacing:-.055em;margin:8px 0 10px}h2{font-size:20px;margin:0 0 16px}.eyebrow{font-size:12px;color:var(--accent);letter-spacing:.17em;font-weight:800}.muted,small{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:24px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:22px}.preview{background:#080b13;text-align:center}canvas{width:100%;max-width:435px;border-radius:12px;background:#101523;display:block;margin:auto;height:auto}label{display:block;font-weight:650;margin:15px 0 7px}input,select,textarea{display:block;width:100%;background:#0c111d;color:white;border:1px solid #354055;border-radius:9px;padding:12px;min-width:0;font:inherit}textarea{resize:vertical}button{background:#283348;color:#fff;border:1px solid #43516a;border-radius:9px;padding:11px 14px;font:inherit;font-weight:650;cursor:pointer}button.primary{background:var(--accent);color:#092319;border-color:transparent}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.styles button{padding:12px 4px;font-size:13px}.styles button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}.swatch{height:28px;border-radius:5px;margin:0 6px 6px;display:block}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--border)}.row small{display:block}.badge{font-size:12px;border:1px solid var(--border);border-radius:20px;padding:5px 9px;white-space:nowrap}.badge.ok{color:var(--accent)}#status{white-space:pre-wrap;min-height:24px;color:var(--accent)}[hidden]{display:none!important}#login{max-width:500px}.warning{padding:12px;background:#2b2419;border-radius:8px;color:#ffdf9b;margin-top:15px}.history{margin-top:22px}.row .thumb{width:52px;height:65px;object-fit:contain;border-radius:6px}.grow{flex:1;min-width:0;overflow-wrap:anywhere}@media(max-width:720px){.layout{grid-template-columns:1fr}.panel{padding:16px}.row{flex-wrap:wrap}.preview{grid-row:1}} 
 .ai-box{margin-top:20px;padding:16px;border:1px solid #477b72;border-radius:14px;background:linear-gradient(145deg,#192a33,#151b29)}.ai-box details{margin-top:16px}.ai-box summary{cursor:pointer;color:var(--accent);font-weight:650}.ai-box p{line-height:1.5}.ai-box button.primary{flex:1}  .progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:14px 0}.progress-tile{background:#0c111d;border:1px solid var(--border);border-radius:10px;padding:12px}.progress-tile strong{font-size:23px;display:block}.progress-tile small{font-size:12px}.brand-logo{width:155px;max-width:45%;height:auto;object-fit:contain}.workflow-actions button.primary{width:100%;min-height:46px}.draft-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.draft-line button{font-size:12px}.status-pill{font-weight:700;color:var(--accent);font-size:13px}#progressList{max-height:420px;overflow:auto}#progressList button{font-size:12px;padding:6px 10px} .import-zone{margin-top:18px;padding:16px;border:1px dashed #477b72;border-radius:12px;text-align:left}.import-zone:focus,.import-zone.dragging{outline:2px solid var(--accent)}.import-zone .actions button{flex:1}.import-zone p{font-size:13px;line-height:1.5}#importState{color:var(--accent);min-height:1em}.workflow-actions button.primary{min-height:48px}.ai-box details textarea{margin-bottom:12px}.video-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px}#videoPreview{width:100%;max-height:360px;background:#05070b;border-radius:12px;margin-top:12px}#videoList .row{align-items:flex-start}#videoList .row button{font-size:12px;padding:7px 9px}#videoShareUrl{font-size:13px}@media(max-width:720px){.video-layout{grid-template-columns:1fr}}
 .studio-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}.studio-nav a{padding:9px 12px;border:1px solid var(--border);border-radius:999px;background:#121a28;font-size:13px;font-weight:700}.studio-nav a:hover{border-color:var(--accent);background:#1b2937}.creative-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}.creative-options label{margin-top:4px}.no-price-lock{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:14px 0;border:1px solid #684b87;background:#241b35;border-radius:12px;flex-direction:column}.no-price-lock strong{color:#e2b5ff}.no-price-lock span{color:var(--muted);font-size:13px}.asset-thumb{width:76px;height:92px;object-fit:contain;border-radius:8px;background:#0b0e17;border:1px solid var(--border)}.metric{font-size:26px;font-weight:800;display:block}.metric-label{font-size:12px;color:var(--muted)}@media(max-width:720px){.studio-nav{gap:6px}.studio-nav a{font-size:12px;padding:8px 10px}}
+
+.ai-campaign-layout{display:grid;grid-template-columns:minmax(245px,.8fr) minmax(0,1.7fr);gap:16px;margin-top:16px;align-items:start}
+.ai-campaign-list,.ai-campaign-step{background:#0d1421;border:1px solid var(--border);border-radius:14px;padding:15px}
+.ai-campaign-product-list{max-height:620px;overflow:auto;margin-top:12px}
+.ai-campaign-product{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:9px}
+.ai-campaign-product:hover,.ai-campaign-product.active{background:#202b40;outline:1px solid #8e57d8}
+.ai-campaign-product img{width:52px;height:58px;object-fit:contain;background:#fff;border-radius:7px}
+.ai-campaign-product strong{display:block;font-size:13px}
+.ai-campaign-product small{display:block;font-size:11px}
+.ai-campaign-workspace{display:grid;gap:12px}
+.ai-carousel-select{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;max-height:230px;overflow:auto;margin-top:9px}
+.ai-carousel-option{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--border);border-radius:9px;background:#151e2d}
+.ai-carousel-option input{width:auto;margin:0}
+.ai-carousel-option img{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:6px}
+.ai-carousel-option small{display:block;font-size:11px}
+.ai-campaign-preview{display:block;max-width:min(100%,420px);max-height:560px;object-fit:contain;background:#080b13;border:1px solid var(--border);border-radius:12px;margin:12px auto}
+.ai-publish-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ai-publish-status>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px;background:#151e2d;border-radius:9px}
+.ai-history-item{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(170px,.8fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.ai-history-item img{width:60px;height:72px;object-fit:contain;background:#fff;border-radius:7px}
+.ai-history-item strong,.ai-history-item small{display:block}
+.ai-history-channels{display:grid;gap:5px;font-size:12px}
+.ai-status-published{color:#8cffc9;border-color:#28765d}
+.ai-status-uncertain{color:#ffd18c;border-color:#88622c}
+.ai-status-failed{color:#ff9b9b;border-color:#8a4545}
+@media(max-width:820px){.ai-campaign-layout{grid-template-columns:1fr}.ai-campaign-product-list{max-height:300px}.ai-history-item{grid-template-columns:56px minmax(0,1fr)}.ai-history-channels{grid-column:2}}
+
+
+.ai-carousel-preview-wrap{margin-top:12px;padding:11px;border:1px solid var(--border);border-radius:10px;background:#111b2a}
+.ai-carousel-preview{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.ai-carousel-chip{min-width:145px;max-width:170px;display:flex;gap:7px;align-items:center;padding:7px;background:#202c40;border:1px solid #3b4a62;border-radius:9px}
+.ai-carousel-chip img{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:6px}
+.ai-carousel-chip span{flex:1;font-size:11px;min-width:0;overflow-wrap:anywhere}
+.ai-carousel-chip button{padding:3px 7px;font-size:11px}
+.ai-carousel-chip .order-controls{display:flex;flex-direction:column;gap:3px}
+.ai-carousel-option{margin:0}
+
 </style></head><body><header><div style="display:flex;align-items:center;gap:12px"><img class="brand-logo" src="/assets/logo-jimport.png" alt="Logo original JIMPORT"><b class="muted">SOCIAL STUDIO</b></div><a href="/admin.html">Volver al administrador ↗</a></header><main><div class="eyebrow">MARKETING · CONTROL CREATIVO · CHATGPT</div><h1>JIMPORT Studio 2.0</h1><p class="muted">Crea, organiza, aprueba y mide el contenido de tus productos desde un solo lugar.</p>
 <nav class="studio-nav" aria-label="Secciones de JIMPORT Studio">
-<a href="#creativeStudio">Creative Studio</a><a href="#videoStudio">Video Studio</a><a href="#calendarStudio">Calendario</a><a href="#libraryStudio">Biblioteca</a><a href="#analyticsStudio">Analíticas</a><a href="#socialStudio">Redes sociales</a>
+<a href="#creativeStudio">Creative Studio</a><a href="#aiImageCatalog">AI Image & Social Catalog</a><a href="#videoStudio">Video Studio</a><a href="#calendarStudio">Calendario</a><a href="#libraryStudio">Biblioteca</a><a href="#analyticsStudio">Analíticas</a><a href="#socialStudio">Redes sociales</a>
 </nav><p id="status" role="status">Comprobando sesión…</p>
 <section class="panel" id="login" hidden><h2>Acceso de administrador</h2><p>Inicia sesión desde tu panel habitual para entrar.</p><a href="/admin.html">Abrir administrador →</a></section>
 <div id="studio" hidden><div class="layout"><section class="panel" id="creativeStudio"><h2>01 / Elige tu producto</h2><label for="search">Buscar</label><input id="search" placeholder="UGREEN, ANKER, DJI…"><label for="filterState">Mostrar productos</label><select id="filterState"><option value="all">Todos</option><option value="pending">Faltan flyers</option><option value="requested">En preparación ChatGPT</option><option value="generated">Flyer generado</option><option value="approved">Aprobados</option><option value="published">Publicados en ambas redes</option><option value="review">En proceso / revisión</option></select><label for="product">Producto disponible</label><select id="product"></select><div class="draft-line"><span id="draftStatus" class="status-pill"></span><button id="restoreDraft" hidden>Restaurar flyer guardado</button><button id="deleteDraft" hidden>Borrar borrador local</button></div><label for="photo">Fotografía del catálogo</label><select id="photo"></select><label for="realPhoto">Subir fotografía real (si el catálogo no carga)</label><input id="realPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>Opcional. Se utiliza la fotografía real sin deformar el producto.</small>
@@ -25,6 +62,104 @@
 <p class="muted" id="aiState" role="status">Selecciona un producto para preparar la foto y el prompt.</p></div><label for="headline">Frase principal</label><input id="headline" maxlength="65" value="Tecnología premium"><div class="no-price-lock"><strong>Precios desactivados en flyers</strong><span>Esta regla es fija para los diseños visuales. Los precios comerciales del catálogo no se modifican.</span></div><div class="actions"><button id="reset">Volver al diseño</button><button id="saveCreative" class="primary" disabled>Guardar en biblioteca en la nube</button></div><label><input type="checkbox" id="logoOverlay" style="width:auto;display:inline"> Aplicar logo original automáticamente al flyer importado</label><small>Activa solo si el flyer generado no incluye el logo. Por defecto se conserva la imagen de ChatGPT sin añadir otro logo.</small>
 <h2 style="margin-top:26px">03 / Publicación con enlace</h2><div class="ai-box"><h2>Compartir como ficha</h2><p class="muted">Facebook: el enlace de cada publicación abre la ficha exacta. Para una tarjeta clicable, usa Compartir enlace en Facebook. Instagram: copia el enlace y añádelo como sticker de enlace a una historia. Las fotos del feed no son enlaces clicables salvo funciones comerciales habilitadas por Meta.</p><div class="actions"><button id="copyProduct" disabled>Copiar enlace</button><button id="shareFB" disabled>Compartir enlace en Facebook</button><a id="openProduct" target="_blank" rel="noopener" hidden>Ver ficha real ↗</a></div><p id="shareStatus" class="muted" role="status"></p></div><label for="caption">Descripción editable</label><textarea id="caption" rows="6" maxlength="2200"></textarea><label class="no-price-lock"><span><input id="noPriceConfirm" type="checkbox" style="width:auto;display:inline"> Confirmo que revisé el flyer y no contiene precios ni símbolos monetarios.</span></label><div class="actions"><button class="primary" id="approve" disabled>Aprobar para publicar</button><button id="download" disabled>Descargar JPG</button></div><small>Al aprobar se guarda exactamente este JPG y este texto. Sale en el siguiente horario si el precio y la disponibilidad siguen vigentes. Nunca sale un producto no aprobado.</small></section>
 <section class="panel preview"><div class="eyebrow">VISTA PREVIA · 1080 × 1350</div><p class="muted">Esta es la imagen que se enviará</p><canvas id="canvas" width="1080" height="1350" aria-label="Vista previa del flyer"></canvas><p id="imageState" class="muted" aria-live="polite"></p><div id="importZone" class="import-zone" tabindex="0"><div class="eyebrow">04 · IMPORTAR DESDE CHATGPT</div><div class="actions"><button class="primary" id="pasteFlyer" disabled>✦ Pegar flyer en vista previa</button><button id="chooseFlyer" disabled>Elegir imagen</button></div><input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="muted">Copia la imagen generada en ChatGPT, vuelve aquí y pulsa Pegar flyer. También puedes arrastrarla o usar Ctrl+V. En celular, si no funciona la copia, descarga la imagen y elígela aquí.</p><p id="importState" role="status"></p></div></section></div>
+
+<section class="panel history" id="aiImageCatalog">
+ <div class="eyebrow">✦ JIMPORT STUDIO · IA + PUBLICACIONES</div>
+ <h2>AI Image & Social Catalog</h2>
+ <p class="muted">Genera el flyer con ChatGPT, impórtalo, crea un carrusel interactivo con productos relacionados y controla por separado Facebook e Instagram. Los flyers no llevan precios.</p>
+ <div class="progress-grid" id="aiCampaignCounts">
+  <div class="progress-tile"><strong>—</strong><small>Pendientes</small></div>
+  <div class="progress-tile"><strong>—</strong><small>Generados</small></div>
+  <div class="progress-tile"><strong>—</strong><small>Aprobados</small></div>
+  <div class="progress-tile"><strong>—</strong><small>Publicados</small></div>
+ </div>
+ <div class="ai-campaign-layout">
+  <div class="ai-campaign-list">
+   <label for="aiCampaignSearch">Buscar productos</label>
+   <input id="aiCampaignSearch" placeholder="Nombre, marca o modelo…">
+   <label for="aiCampaignFilter">Ver estado</label>
+   <select id="aiCampaignFilter">
+    <option value="pending">Pendientes de generar</option>
+    <option value="generated">Imagen generada</option>
+    <option value="approved">Aprobados / por publicar</option>
+    <option value="published">Publicados</option>
+    <option value="all">Todos los productos</option>
+   </select>
+   <div id="aiCampaignProductList" class="ai-campaign-product-list"><p class="muted">Cargando productos…</p></div>
+  </div>
+  <div class="ai-campaign-workspace">
+   <div class="ai-campaign-step">
+    <div class="eyebrow">01 / PRODUCTO PRINCIPAL</div>
+    <label for="aiCampaignProduct">Producto que protagoniza el flyer</label>
+    <select id="aiCampaignProduct"></select>
+    <div class="eyebrow" style="margin-top:16px">02 / PRODUCTOS DEL CARRUSEL</div>
+    <p class="muted">Selecciona hasta 8 productos. El producto principal se agrega automáticamente como primera tarjeta.</p>
+    <input id="aiCarouselSearch" placeholder="Buscar productos para el carrusel…">
+    <div id="aiCarouselProducts" class="ai-carousel-select"></div><div class="ai-carousel-preview-wrap"><strong>Orden del carrusel</strong><div id="aiCarouselPreview" class="ai-carousel-preview"></div></div>
+   </div>
+   <div class="ai-campaign-step">
+    <div class="eyebrow">03 / GENERAR IMAGEN CON CHATGPT</div>
+    <div class="actions">
+     <button class="primary" id="aiCampaignGenerate" type="button" disabled>✦ Copiar prompt y abrir ChatGPT</button>
+     <button id="aiCampaignCopyPrompt" type="button" disabled>Copiar prompt</button>
+     <button id="aiCampaignPhotoRef" type="button" disabled>Descargar foto real</button>
+     <button id="aiCampaignLogoRef" type="button">Descargar logo original</button>
+    </div>
+    <label for="aiCampaignPrompt">Prompt de publicidad</label>
+    <textarea id="aiCampaignPrompt" rows="7" readonly placeholder="Selecciona un producto para preparar el prompt…"></textarea>
+    <p class="muted">ChatGPT generará la imagen en una pestaña aparte. Vuelve aquí e importa el resultado. La generación utiliza tu cuenta de ChatGPT; no consume créditos API de JIMPORT.</p>
+   </div>
+   <div class="ai-campaign-step">
+    <div class="eyebrow">04 / IMPORTAR Y REVISAR</div>
+    <div class="actions">
+     <button id="aiCampaignPaste" type="button" disabled>Pegar imagen copiada</button>
+     <button id="aiCampaignChoose" type="button" disabled>Elegir imagen generada</button>
+     <button id="aiCampaignClear" type="button" disabled>Quitar imagen</button>
+    </div>
+    <input id="aiCampaignFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <img id="aiCampaignPreview" class="ai-campaign-preview" alt="Vista previa de la imagen publicitaria" hidden>
+    <p id="aiCampaignImageState" class="muted" role="status">Todavía no has importado una imagen.</p>
+    <label for="aiCampaignCaption">Texto para Facebook e Instagram</label>
+    <textarea id="aiCampaignCaption" rows="5" maxlength="2200" placeholder="Descripción comercial sin precios. El enlace a la campaña se añadirá al publicar."></textarea>
+    <label class="no-price-lock"><span><input id="aiCampaignNoPrice" type="checkbox" style="width:auto;display:inline"> Confirmo que el flyer no contiene precios, símbolos monetarios ni descuentos inventados.</span></label>
+    <div class="actions">
+     <button class="primary" id="aiCampaignSave" type="button" disabled>Guardar imagen generada</button>
+     <button id="aiCampaignApprove" type="button" disabled>Aprobar campaña</button>
+    </div>
+    <p id="aiCampaignStatus" class="muted" role="status"></p>
+   </div>
+   <div class="ai-campaign-step">
+    <div class="eyebrow">05 / PUBLICAR Y SEGUIR</div>
+    <div class="ai-publish-status">
+     <div><strong>Facebook</strong><span id="aiCampaignFacebookState" class="badge">Sin publicar</span></div>
+     <div><strong>Instagram</strong><span id="aiCampaignInstagramState" class="badge">Sin publicar</span></div>
+    </div>
+    <div class="actions">
+     <button class="primary" id="aiCampaignPublishFB" type="button" disabled>Publicar en Facebook</button>
+     <button class="primary" id="aiCampaignPublishIG" type="button" disabled>Publicar en Instagram</button>
+     <button id="aiCampaignCheckMeta" type="button">Comprobar Meta</button>
+     <button id="aiCampaignConnectMeta" type="button">Conectar Meta</button>
+    </div>
+    <p id="aiCampaignMetaStatus" class="muted" role="status">Comprueba la conexión de Facebook e Instagram antes de publicar.</p>
+    <label for="aiCampaignPublicLink">Carrusel web interactivo</label>
+    <input id="aiCampaignPublicLink" readonly placeholder="Se crea al guardar la campaña">
+    <div class="actions">
+     <button id="aiCampaignCopyLink" type="button" disabled>Copiar enlace del carrusel</button>
+     <a id="aiCampaignOpenLink" target="_blank" rel="noopener" hidden>Abrir carrusel ↗</a>
+    </div>
+    <p class="muted">Facebook puede abrir el enlace desde la publicación. En Instagram, el enlace del pie de foto no es clicable; compártelo también mediante el sticker de enlace de una historia o tu biografía.</p>
+   </div>
+  </div>
+ </div>
+ <div class="ai-campaign-step" style="margin-top:18px">
+  <div class="eyebrow">06 / HISTORIAL POR PRODUCTO Y RED SOCIAL</div>
+  <h2>Publicaciones generadas</h2>
+  <p class="muted">Aquí verás qué productos ya tienen flyer, cuáles están aprobados y si Facebook e Instagram confirmaron la publicación.</p>
+  <div id="aiCampaignHistory"><p class="muted">Cargando historial…</p></div>
+  <button id="aiCampaignRefresh" type="button">Actualizar estados</button>
+ </div>
+</section>
+
 <section class="panel history" id="videoStudio">
   <div class="eyebrow">✦ JIMPORT STUDIO · VIDEO MARKETING</div>
   <h2>Videos propios y enlaces a productos</h2>
@@ -97,4 +232,4 @@
  <p id="socialStatus" class="muted" role="status"></p>
  <div class="warning">TikTok queda preparado para gestión de contenido y enlaces. La publicación directa requiere una app aprobada por TikTok y credenciales propias; no se simulará una conexión inexistente.</div>
 </section>
-<section class="panel history"><h2>05 / Registro de avance</h2><div class="progress-grid" id="progressCounts"></div><p class="muted">Los borradores y solicitudes a ChatGPT se guardan en este navegador. Las aprobaciones y publicaciones se sincronizan con Supabase. El estado publicado se confirma mediante la cola, no por abrir un enlace.</p><details><summary>Ver todos los productos y su estado</summary><div id="progressList"></div></details><h2 style="margin-top:24px">Cola y publicaciones confirmadas</h2><p class="muted">Retira una aprobación antes de que comience el envío. Revisa los casos no confirmados en ambas redes.</p><div class="actions"><button id="refresh">Actualizar historial</button><a href="https://github.com/JIMPORT1993/jimport-web/actions/workflows/jimport-social.yml" target="_blank" rel="noopener">Ejecutar un envío ahora desde GitHub ↗</a></div><div id="history"></div></section></div></main><script src="jimport-social-studio.js?v=studio2-20261206"></script></body></html>
+<section class="panel history"><h2>05 / Registro de avance</h2><div class="progress-grid" id="progressCounts"></div><p class="muted">Los borradores y solicitudes a ChatGPT se guardan en este navegador. Las aprobaciones y publicaciones se sincronizan con Supabase. El estado publicado se confirma mediante la cola, no por abrir un enlace.</p><details><summary>Ver todos los productos y su estado</summary><div id="progressList"></div></details><h2 style="margin-top:24px">Cola y publicaciones confirmadas</h2><p class="muted">Retira una aprobación antes de que comience el envío. Revisa los casos no confirmados en ambas redes.</p><div class="actions"><button id="refresh">Actualizar historial</button><a href="https://github.com/JIMPORT1993/jimport-web/actions/workflows/jimport-social.yml" target="_blank" rel="noopener">Ejecutar un envío ahora desde GitHub ↗</a></div><div id="history"></div></section></div></main><script src="jimport-social-studio.js?v=studio2-20261206"></script><script src="jimport-ai-image-catalog.js?v=1.0.0"></script></body></html>
