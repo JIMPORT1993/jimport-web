@@ -64,6 +64,13 @@ async function callback(req,res){
   const long=await request(graph()+'oauth/access_token?'+new URLSearchParams({grant_type:'fb_exchange_token',client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,fb_exchange_token:token.access_token}));
   if(!long?.access_token)throw Object.assign(new Error('Meta no devolvió token de larga duración'),{service:'meta',providerCode:'missing_long_lived_access_token'});
 
+  stage='facebook_permission_diagnostics';
+  const permissionResult=await request(graph()+'me/permissions',{headers:{Authorization:'Bearer '+long.access_token}});
+  const permissionRows=Array.isArray(permissionResult.data)?permissionResult.data:[];
+  const permissionStatus=Object.fromEntries(permissionRows.map(p=>[String(p.permission||''),String(p.status||'unknown')]));
+  const requiredPermissions=['pages_show_list','pages_read_engagement','pages_manage_posts'];
+  const missingPermissions=requiredPermissions.filter(name=>permissionStatus[name]!=='granted');
+
   stage='facebook_page_lookup';
   const pages=await request(graph()+'me/accounts?'+new URLSearchParams({fields:'id,name,access_token,instagram_business_account',limit:'100'}),{headers:{Authorization:'Bearer '+long.access_token}});
   const accessiblePages=Array.isArray(pages.data)?pages.data:[];
@@ -74,7 +81,10 @@ async function callback(req,res){
   const targetName='jimport tecnologia premium';
   const namedMatches=accessiblePages.filter(p=>normalizePageName(p.name)===targetName);
   const page=pageById||(namedMatches.length===1?namedMatches[0]:null);
-  if(!accessiblePages.length)return finish('error','no_pages_accessible_check_pages_show_list_permission');
+  if(!accessiblePages.length){
+   if(missingPermissions.length)return finish('error','meta_permissions_not_granted',{detail:'Meta no confirmó estos permisos: '+missingPermissions.join(', ')+'. Se solicitará autorización de nuevo.'});
+   return finish('error','facebook_profile_has_no_page_access',{detail:'Meta confirmó los permisos, pero el perfil autorizado no tiene páginas asignadas o no tiene acceso a JIMPORT. Revisa el acceso de ese perfil en la configuración de la página o del portafolio comercial.'});
+  }
   if(!page){
    const reason=namedMatches.length>1?'multiple_jimport_pages_found':accessiblePages.length===1?'configured_page_id_mismatch_verify_jimport_page':'jimport_page_not_found_check_page_access';
    return finish('error',reason,{detail:'Meta devolvió '+accessiblePages.length+' páginas accesibles; ninguna coincide con el ID configurado ni con el nombre exacto JIMPORT Tecnología Premium.'});
@@ -137,7 +147,7 @@ function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
 const b=req.body||{};try{
-if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',response_type:'code'})});}
+if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
 if(b.action==='disconnect-meta'){if(!metaReady())throw Error('Meta no configurado');const r=await fetch(table+'?id=eq.meta',{method:'DELETE',headers:db()});if(!r.ok)throw Error('No se pudo desconectar');return res.json({ok:true});}
 const diagnostic=metaDiagnostics();
 let connection=null,connectionStoreReady=null,connectionStoreError=null;
