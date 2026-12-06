@@ -82,7 +82,17 @@ async function callback(req,res){
    providerSubcode:error?.providerSubcode||null
   };
   console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
-  return finish('error',stage+'_failed');
+  // Expose only non-secret provider diagnostics to the return URL.
+  // Never include OAuth codes, tokens, app secrets, or provider messages.
+  const safeNumber=value=>/^\\d{1,8}$/.test(String(value??''))?String(value):'';
+  const reason=[
+   stage+'_failed',
+   Number.isInteger(detail.httpStatus)?'http'+detail.httpStatus:null,
+   detail.service==='meta'?'meta':null,
+   safeNumber(detail.providerCode)?'code'+safeNumber(detail.providerCode):null,
+   safeNumber(detail.providerSubcode)?'subcode'+safeNumber(detail.providerSubcode):null
+  ].filter(Boolean).join('_');
+  return finish('error',reason);
  }
 }
 
