@@ -46,28 +46,63 @@ async function callback(req,res){
  }
  const diagnostic=metaDiagnostics();
  if(!diagnostic.ready)return finish('error','server_config_missing');
+ let stage='oauth_state_validation';
  try{
   const cookie=(req.headers.cookie||'').match(/(?:^|; )jimport_oauth=([^;]+)/)?.[1];
   if(!cookie)return finish('error','state_cookie_missing');
   const state=unseal(cookie);
   if(!q.state||state.n!==q.state||!state.exp||state.exp<Date.now())return finish('error','state_invalid');
   if(typeof q.code!=='string'||!q.code)return finish('error','authorization_code_missing');
+
+  stage='oauth_code_exchange';
   const params=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:redirect(),code:q.code});
   const token=await request(graph()+'oauth/access_token?'+params);
+  if(!token?.access_token)throw Object.assign(new Error('Meta no devolvió access token'),{service:'meta',providerCode:'missing_access_token'});
+
+  stage='oauth_long_lived_token_exchange';
   const long=await request(graph()+'oauth/access_token?'+new URLSearchParams({grant_type:'fb_exchange_token',client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,fb_exchange_token:token.access_token}));
+  if(!long?.access_token)throw Object.assign(new Error('Meta no devolvió token de larga duración'),{service:'meta',providerCode:'missing_long_lived_access_token'});
+
+  stage='facebook_page_lookup';
   const pages=await request(graph()+'me/accounts?'+new URLSearchParams({fields:'id,name,access_token,instagram_business_account',limit:'100'}),{headers:{Authorization:'Bearer '+long.access_token}});
   const page=(Array.isArray(pages.data)?pages.data:[]).find(p=>String(p.id)===String(env.FB_PAGE_ID));
   if(!page?.access_token)return finish('error','page_not_found_or_permission_missing');
+
   const instagramId=page.instagram_business_account?.id||null;
+  stage='supabase_connection_save';
   await post(table,{id:'meta',encrypted:seal({page:String(page.id),name:page.name,token:page.access_token,ig:instagramId?String(instagramId):null})},{...db(),Prefer:'resolution=merge-duplicates'});
   return finish(instagramId?'connected':'facebook_connected',instagramId?'':'instagram_not_linked');
- }catch{
-  return finish('error','oauth_exchange_or_storage_failed');
+ }catch(error){
+  const detail={
+   stage,
+   service:error?.service||'unknown',
+   httpStatus:error?.httpStatus||null,
+   providerCode:error?.providerCode||null,
+   providerType:error?.providerType||null,
+   providerSubcode:error?.providerSubcode||null
+  };
+  console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
+  return finish('error',stage+'_failed');
  }
 }
 
 const platforms=['Facebook','Instagram','Telegram'];
-async function request(url,opts={}){const r=await fetch(url,{...opts,signal:AbortSignal.timeout(110000)});const d=await r.json().catch(()=>null);if(!r.ok||d?.ok===false)throw Error('Servicio externo: HTTP '+r.status);return d;}
+async function request(url,opts={}){
+ const r=await fetch(url,{...opts,signal:AbortSignal.timeout(110000)});
+ const d=await r.json().catch(()=>null);
+ if(!r.ok||d?.ok===false){
+  let host='unknown';
+  try{host=new URL(url).hostname;}catch{}
+  const error=new Error('External service request failed');
+  error.service=host==='graph.facebook.com'?'meta':host.endsWith('.supabase.co')?'supabase':host;
+  error.httpStatus=r.status;
+  error.providerCode=d?.error?.code??d?.code??null;
+  error.providerType=d?.error?.type??null;
+  error.providerSubcode=d?.error?.error_subcode??null;
+  throw error;
+ }
+ return d;
+}
 const post=(url,data,headers={})=>request(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
 function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION:p==='Instagram'?env.IG_USER_ID&&env.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION:p==='Telegram'?env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID:false)}
 const clean=(v,n=500)=>String(v??'').slice(0,n);
