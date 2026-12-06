@@ -194,6 +194,17 @@ async function request(url,opts={}){
  return d;
 }
 const post=(url,data,headers={})=>request(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
+const postForm=(url,data)=>request(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitForInstagramMedia(id,token){
+ for(let attempt=0;attempt<12;attempt++){
+  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code,status',access_token:token}));
+  if(status.status_code==='FINISHED')return;
+  if(status.status_code==='ERROR'||status.status_code==='EXPIRED')throw Error('Meta no pudo procesar una diapositiva: '+(status.status||status.status_code));
+  await sleep(1000);
+ }
+ throw Error('Meta todavía está procesando las imágenes. No se publicó el carrusel.');
+}
 function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION:p==='Instagram'?env.IG_USER_ID&&env.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION:p==='Telegram'?env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID:false)}
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
@@ -220,6 +231,95 @@ if(b.action==='status'){
  }
  return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,appCredentialCheck,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,available(p)]))});
 }
-if(b.action==='publish'){const p=b.platform;if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});const caption=clean(b.caption,p==='Telegram'?1024:2200);if(!caption.trim()||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image||'')||b.image.length>3500000)return res.status(400).json({error:'Texto o imagen JPG inválidos (máximo 2.6 MB)'});const bytes=Buffer.from(b.image.split(',')[1],'base64');if(bytes[0]!==255||bytes[1]!==216)return res.status(400).json({error:'JPG inválido'});const table=base+'/rest/v1/jimport_marketing_posts';const claim=await fetch(table,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:b.job,platform:p,status:'pending',caption})});if(claim.status===409)return res.status(409).json({error:'Este envío ya fue registrado; consulta historial antes de repetir'});if(!claim.ok)return res.status(503).json({error:'Ejecuta primero el SQL de Marketing IA'});const update=async(status,external_id)=>{const r=await fetch(table+'?job=eq.'+b.job+'&platform=eq.'+p,{method:'PATCH',headers:{...sh,'Content-Type':'application/json'},body:JSON.stringify({status,external_id})});return r.ok};let id;try{const graph='https://graph.facebook.com/'+env.META_GRAPH_VERSION+'/';const file=new Blob([bytes],{type:'image/jpeg'});if(p==='Facebook'){const form=new FormData();form.append('source',file,'jimport.jpg');form.append('caption',caption);form.append('access_token',creds.FB_PAGE_TOKEN);const d=await request(graph+encodeURIComponent(creds.FB_PAGE_ID)+'/photos',{method:'POST',body:form});id=d.post_id||d.id;}else if(p==='Telegram'){const form=new FormData();form.append('chat_id',env.TELEGRAM_CHAT_ID);form.append('caption',caption);form.append('photo',file,'jimport.jpg');const d=await request('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendPhoto',{method:'POST',body:form});id=d.result?.message_id;}else{const path=b.job+'.jpg';const r=await fetch(base+'/storage/v1/object/jimport-marketing/'+path,{method:'POST',headers:{...sh,'Content-Type':'image/jpeg','x-upsert':'false'},body:bytes});if(!r.ok)throw Error('No se pudo guardar imagen de Instagram');const url=base+'/storage/v1/object/public/jimport-marketing/'+path;const root=graph+encodeURIComponent(creds.IG_USER_ID);const d=await post(root+'/media',{image_url:url,caption,access_token:creds.IG_ACCESS_TOKEN});if(!d.id)throw Error('Sin contenedor');const result=await post(root+'/media_publish',{creation_id:d.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;}if(!id)throw Error('Sin identificador de publicación');}catch{await update('uncertain',null).catch(()=>{});return res.status(502).json({error:'Envío no confirmado. Revisa la red social antes de reintentar; no se reenvía automáticamente.'});}const logged=await update('published',String(id)).catch(()=>false);return res.json({id:String(id),logged});}
+if(b.action==='publish'){
+ const p=b.platform;
+ if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});
+ if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
+ const caption=clean(b.caption,p==='Telegram'?1024:2200).trim();
+ if(!caption)return res.status(400).json({error:'La descripción está vacía'});
+ const images=Array.isArray(b.images)?b.images:[];
+ if(p==='Facebook'||p==='Instagram'){
+  if(images.length<2||images.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 imágenes'});
+  for(const raw of images){
+   let u;
+   try{u=new URL(raw);}catch{return res.status(400).json({error:'Una imagen del carrusel tiene una URL inválida'});}
+   if(u.protocol!=='https:'||u.hostname!=='jzthabpvevvustttlreb.supabase.co'||
+      !u.pathname.startsWith('/storage/v1/object/public/jimport-ai-campaigns/')||
+      !/\.jpg$/i.test(u.pathname)){
+    return res.status(400).json({error:'Las diapositivas deben ser JPG públicos guardados en la biblioteca de JIMPORT'});
+   }
+  }
+ }else if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image||'')||b.image.length>3500000){
+  return res.status(400).json({error:'Texto o imagen JPG inválidos (máximo 2.6 MB)'});
+ }
+ const bytes=p==='Telegram'?Buffer.from(b.image.split(',')[1],'base64'):null;
+ if(p==='Telegram'&&(bytes[0]!==255||bytes[1]!==216))return res.status(400).json({error:'JPG inválido'});
+ const logTable=base+'/rest/v1/jimport_marketing_posts';
+ const claim=await fetch(logTable,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:b.job,platform:p,status:'pending',caption})});
+ if(claim.status===409)return res.status(409).json({error:'Este envío ya fue registrado; consulta el historial antes de repetir'});
+ if(!claim.ok)return res.status(503).json({error:'No se pudo registrar el envío. Comprueba la tabla de publicaciones de Marketing IA'});
+ const update=async(status,external_id)=>{
+  const r=await fetch(logTable+'?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.'+encodeURIComponent(p),{
+   method:'PATCH',headers:{...sh,'Content-Type':'application/json'},
+   body:JSON.stringify({status,external_id})
+  });
+  return r.ok;
+ };
+ const removeClaim=async()=>fetch(logTable+'?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.'+encodeURIComponent(p),{method:'DELETE',headers:sh}).catch(()=>null);
+ let id=null,publishStarted=false;
+ try{
+  const graphRoot=graph();
+  if(p==='Facebook'){
+   const photoIds=[];
+   for(const imageUrl of images){
+    const uploaded=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/photos',{
+     url:imageUrl,published:'false',access_token:creds.FB_PAGE_TOKEN
+    });
+    if(!uploaded.id)throw Error('Facebook no devolvió el identificador de una diapositiva');
+    photoIds.push(String(uploaded.id));
+   }
+   const fields={message:caption,access_token:creds.FB_PAGE_TOKEN};
+   photoIds.forEach((photoId,index)=>{fields['attached_media['+index+']']=JSON.stringify({media_fbid:photoId});});
+   publishStarted=true;
+   const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',fields);
+   id=postResult.id;
+  }else if(p==='Instagram'){
+   const childIds=[];
+   for(const imageUrl of images){
+    const child=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
+     image_url:imageUrl,is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN
+    });
+    if(!child.id)throw Error('Instagram no devolvió el contenedor de una diapositiva');
+    childIds.push(String(child.id));
+    await waitForInstagramMedia(child.id,creds.IG_ACCESS_TOKEN);
+   }
+   const parent=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
+    media_type:'CAROUSEL',children:childIds.join(','),caption,access_token:creds.IG_ACCESS_TOKEN
+   });
+   if(!parent.id)throw Error('Instagram no devolvió el contenedor del carrusel');
+   await waitForInstagramMedia(parent.id,creds.IG_ACCESS_TOKEN);
+   publishStarted=true;
+   const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{
+    creation_id:parent.id,access_token:creds.IG_ACCESS_TOKEN
+   });
+   id=result.id;
+  }else{
+   const form=new FormData();
+   form.append('chat_id',env.TELEGRAM_CHAT_ID);form.append('caption',caption);
+   form.append('photo',new Blob([bytes],{type:'image/jpeg'}),'jimport.jpg');
+   publishStarted=true;
+   const result=await request('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendPhoto',{method:'POST',body:form});
+   id=result.result?.message_id;
+  }
+  if(!id)throw Error('La plataforma no devolvió un identificador de publicación');
+ }catch(error){
+  const detail=clean(error.providerMessage||error.message||'Error desconocido',180);
+  if(publishStarted)await update('uncertain',null).catch(()=>{});
+  else await removeClaim();
+  return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.')});
+ }
+ const logged=await update('published',String(id)).catch(()=>false);
+ return res.json({id:String(id),logged,mediaCount:images.length});
+}
 if(b.action==='history'){const d=await request(base+'/rest/v1/jimport_marketing_posts?select=job,platform,status,external_id,created_at&order=created_at.desc&limit=50',{headers:sh});return res.json({history:d});}return res.status(400).json({error:'Acción desconocida'});
 }catch(e){return res.status(502).json({error:clean(e.message,200)});}};
