@@ -474,14 +474,28 @@ function renderHistory() {
     row.append(img,info,channels);box.append(row);
   }
 }
+function metaDiagnosticSummary(data){
+  const d=data?.diagnostics||{},parts=[];
+  if(data?.networks)parts.push('Facebook: '+(data.networks.Facebook?'conectado':'pendiente'),'Instagram: '+(data.networks.Instagram?'conectado':'pendiente'));
+  if(data?.account)parts.push('Página: '+data.account);
+  if(d.appId)parts.push('App ID: '+d.appId);
+  if(d.domain)parts.push('Dominio: '+d.domain);
+  if(d.redirectUri)parts.push('URI de retorno: '+d.redirectUri);
+  if(Array.isArray(d.missing)&&d.missing.length)parts.push('Faltan variables en Vercel: '+d.missing.join(', '));
+  else if(d.ready)parts.push('Variables privadas completas.');
+  if(data?.connectionStoreReady===false)parts.push(data.connectionStoreError||'No se pudo leer la conexión guardada en Supabase.');
+  const params=new URLSearchParams(location.search),result=params.get('meta'),reason=params.get('reason');
+  const callbackMessages={connected:'Autorización de Facebook e Instagram completada.',facebook_connected:'Facebook conectado. Falta vincular una cuenta profesional de Instagram a la página.',cancelled:'Se canceló la autorización de Meta.',error:'Meta no pudo completar la autorización.'};
+  if(result&&callbackMessages[result])parts.push(callbackMessages[result]+(reason?' Código: '+reason+'.':''));
+  return parts.join(' · ')||'Meta todavía no tiene un diagnóstico disponible.';
+}
 async function checkMeta() {
   try{
     const headers=await authHeaders();
     const r=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'status'})});
     const data=await r.json().catch(()=>({}));
-    if(!r.ok)throw Error(data.error||'No se pudo consultar Meta.');
-    const fb=!!data.networks?.Facebook,ig=!!data.networks?.Instagram;
-    setMessage('Conexión Meta: Facebook '+(fb?'conectado':'pendiente')+' · Instagram '+(ig?'conectado':'pendiente')+'. '+(data.account||'Configura Meta si todavía no está conectado.'));
+    if(!r.ok)throw Error(data.error||metaDiagnosticSummary(data));
+    setMessage(metaDiagnosticSummary(data),!!data.diagnostics?.missing?.length||data.connectionStoreReady===false);
   }catch(e){setMessage('No se pudo comprobar Meta: '+e.message,true);}
 }
 async function copyCampaignLink() {
@@ -514,9 +528,7 @@ async function checkMetaStatus() {
     const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'status'})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(data.error||'No se pudo consultar Meta.');
-    const fb=data.networks?.Facebook?'Conectado':'Pendiente';
-    const ig=data.networks?.Instagram?'Conectado':'Pendiente';
-    $('aiCampaignMetaStatus').textContent='Facebook: '+fb+' · Instagram: '+ig+(data.account?' · Página: '+data.account:'');
+    $('aiCampaignMetaStatus').textContent=metaDiagnosticSummary(data);
   }catch(e){$('aiCampaignMetaStatus').textContent='No se pudo comprobar la conexión: '+e.message;}
 }
 async function connectMetaAccount() {
@@ -525,7 +537,7 @@ async function connectMetaAccount() {
     const headers=await authHeaders();
     const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'connect-meta'})});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.url)throw Error(data.error||'No se pudo iniciar la conexión.');
+    if(!response.ok||!data.url)throw Error([data.error,metaDiagnosticSummary(data)].filter(Boolean).join(' · ')||'No se pudo iniciar la conexión.');
     location.href=data.url;
   }catch(e){$('aiCampaignMetaStatus').textContent='Conexión Meta pendiente: '+e.message;button.disabled=false;}
 }
