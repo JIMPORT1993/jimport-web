@@ -198,7 +198,7 @@ const postForm=(url,data)=>request(url,{method:'POST',headers:{'Content-Type':'a
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitForInstagramMedia(id,token){
  for(let attempt=0;attempt<12;attempt++){
-  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code,status',access_token:token}));
+  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code',access_token:token}));
   if(status.status_code==='FINISHED')return;
   if(status.status_code==='ERROR'||status.status_code==='EXPIRED')throw Error('Meta no pudo procesar una diapositiva: '+(status.status||status.status_code));
   await sleep(1000);
