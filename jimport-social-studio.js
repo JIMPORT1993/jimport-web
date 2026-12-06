@@ -4,11 +4,11 @@ const $=id=>document.getElementById(id), $status=$('status'), cfg=window.JIMPORT
 if(!cfg||!window.supabase){$status.textContent='No se cargó la configuración del sitio.';return;}
 const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
-let products=[], current=null, theme='editorial', custom=null, seq=0, ready=false, busy=false, realPhoto=null, logo=null, referenceBlob=null, referenceSeq=0, drafts=new Map(), queueRows=new Map(), customPrice=null;
+let products=[], current=null, theme='editorial', custom=null, seq=0, ready=false, busy=false, realPhoto=null, logo=null, referenceBlob=null, photoBlob=null, referenceSeq=0, drafts=new Map(), queueRows=new Map(), customPrice=null;
 const themes={editorial:{bg:'#ffffff',ink:'#101820',muted:'#59636b',accent:'#156a82',line:'#d8e0e4'},neon:{bg:'#17232e',ink:'#ffffff',muted:'#b9ccd7',accent:'#8de2df',line:'#45606e'},lux:{bg:'#efe8df',ink:'#292722',muted:'#67615b',accent:'#7d5e37',line:'#c8b9a6'}};
 function parseCSV(text){let all=[],row=[],s='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(q&&text[i+1]==='"'){s+='"';i++;}else q=!q;}else if(c===','&&!q){row.push(s);s='';}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(s);if(row.some(Boolean))all.push(row);row=[];s='';}else s+=c;}if(s||row.length){row.push(s);all.push(row);}const h=all.shift()||[];if(h[0])h[0]=h[0].replace(/^\uFEFF/,'');return all.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||''])));}
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function controls(){ $('approve').disabled=!ready||busy||(current&&['published','review'].includes(stateFor(current.id))); $('download').disabled=!ready||busy; $('reference').disabled=!referenceBlob||busy; $('copyReference').disabled=!referenceBlob||busy; $('openChatGPT').disabled=!ready||!referenceBlob||busy; $('prompt').disabled=!current||busy; }
+function controls(){ $('approve').disabled=!ready||busy||(current&&['published','review'].includes(stateFor(current.id))); $('download').disabled=!ready||busy; $('reference').disabled=!referenceBlob||busy; $('copyReference').disabled=!referenceBlob||busy; $('openChatGPT').disabled=!current||busy; $('prepareAll').disabled=!photoBlob||busy; $('prompt').disabled=!current||busy; $('copyPhoto').disabled=!photoBlob||busy; $('downloadPhoto').disabled=!photoBlob||busy; $('pasteFlyer').disabled=!current||busy; $('chooseFlyer').disabled=!current||busy; }
 function img(url){return new Promise((res,rej)=>{const i=new Image();if(!url.startsWith('blob:'))i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('No se pudo leer esa imagen. Elige otra foto o sube tu flyer.'));i.src=url;});}
 async function productPhoto(url){
  try{return await img(url);}catch(e){
@@ -38,11 +38,11 @@ function framedPhoto(i,x,y,w,h){
  if(r-l>W*.05&&b-t>H*.05){const pad=Math.max(3,Math.round(Math.max(r-l,b-t)*.06));l=Math.max(0,l-pad);t=Math.max(0,t-pad);r=Math.min(W,r+pad+1);b=Math.min(H,b+pad+1);sx=l/W*i.naturalWidth;sy=t/H*i.naturalHeight;sw=(r-l)/W*i.naturalWidth;sh=(b-t)/H*i.naturalHeight;}}}catch{}
  const k=Math.min(w/sw,h/sh);ctx.drawImage(i,sx,sy,sw,sh,x+(w-sw*k)/2,y+(h-sh*k)/2,sw*k,sh*k);
 }
-async function render(){syncPrompt();const id=++seq;ready=false;referenceBlob=null;controls();$('imageState').textContent='Preparando vista previa…';if(!current){ctx.clearRect(0,0,1080,1350);$('imageState').textContent='Selecciona un producto.';return;}const p=current,t=themes[theme];
+async function render(){syncPrompt();const id=++seq;ready=false;referenceBlob=null;photoBlob=null;controls();$('imageState').textContent='Preparando vista previa…';if(!current){ctx.clearRect(0,0,1080,1350);$('imageState').textContent='Selecciona un producto.';return;}const p=current,t=themes[theme];
 try{
  const pic=await productPhoto(custom||realPhoto||$('photo').value);if(id!==seq)return;
  ctx.fillStyle=t.bg;ctx.fillRect(0,0,1080,1350);
- if(custom){contain(pic,0,0,1080,1350);if(logo&&$('logoOverlay').checked)contain(logo,52,38,330,121);}
+ if(custom){contain(pic,0,0,1080,1350);if(logo&&$('logoOverlay').checked){const k=Math.min(1080/pic.naturalWidth,1350/pic.naturalHeight),w=pic.naturalWidth*k,h=pic.naturalHeight*k;contain(logo,(1080-w)/2+w*.05,(1350-h)/2+h*.025,w*.30,h*.10);}}
  else{
   // Editorial composition: no decorative bubbles, double frames or simulated buttons.
   if(logo)contain(logo,64,25,370,115);else line('JIMPORT',64,100,620,45,t.ink,800);line('ECUADOR  /  TECNOLOGÍA PREMIUM',64,163,950,23,t.muted,600);
@@ -103,7 +103,7 @@ $('deleteDraft').onclick=async()=>{if(!current||!confirm('¿Borrar el borrador d
 function choose(){
  const next=products.find(p=>p.id===$('product').value)||null;
  if(next&&current?.id===next.id)return;
- clearCustom();clearRealPhoto();current=next;$('photo').replaceChildren();$('aiDetail').value='';$('headline').value='Tecnología premium';$('logoOverlay').checked=true;$('price').checked=true;
+ clearCustom();clearRealPhoto();current=next;$('importState').textContent='';$('photo').replaceChildren();$('aiDetail').value='';$('headline').value='Tecnología premium';$('logoOverlay').checked=true;$('price').checked=true;
  if(current){const urls=[...new Set([current.image_link,...(current.additional_image_link||'').split(',')].filter(u=>u.startsWith('https://')))];$('photo').replaceChildren(...urls.map((u,i)=>new Option('Foto '+(i+1),u)));
  $('caption').value=(current.title+'\n'+($('price').checked?'Precio al publicar: '+current.price+'\n':'')+'Ver ficha, fotos y disponibilidad: '+shareURL()+'\n\n'+(current.description||'').replace(/\s+/g,' ').slice(0,240)+'\n#JIMPORT #TecnologíaPremium #Ecuador').slice(0,2200);
  const d=drafts.get(current.id);if(d?.blob){updateShare();restore(d);return;}if(d?.idea)$('aiDetail').value=d.idea;
@@ -117,50 +117,62 @@ $('realPhoto').onchange=()=>{const f=$('realPhoto').files[0];if(!f)return;if(f.s
 async function persistDraftEdits(){const p=current,d=p&&drafts.get(p.id);if(!p||!d?.blob||!custom)return;try{const updated=draftFromCurrent(p,'generated',d.blob);updated.price=d.price;await saveDraft(updated);}catch(e){$('aiState').textContent='No se pudieron guardar los cambios del borrador: '+e.message;}}
 $('logoOverlay').onchange=()=>{render();persistDraftEdits();};
 $('caption').onchange=persistDraftEdits;
-$('upload').onchange=async()=>{const f=$('upload').files[0],p=current;if(!f||!p)return;if(f.size>20e6||!['image/jpeg','image/png','image/webp'].includes(f.type)){$status.textContent='Elige una imagen JPG, PNG o WebP de hasta 20 MB.';return;}
- const local=URL.createObjectURL(f);try{await img(local);}catch{URL.revokeObjectURL(local);$status.textContent='La imagen no se pudo abrir.';return;}
- if(current?.id!==p.id){URL.revokeObjectURL(local);return;}if(custom)URL.revokeObjectURL(custom);custom=local;customPrice=p.price;render();
- try{await saveDraft(draftFromCurrent(p,'generated',f));$('aiState').textContent='Flyer generado y guardado como borrador. No se ha publicado.';}catch(e){$('aiState').textContent='Flyer cargado, pero no se pudo guardar el borrador local: '+e.message;}
-};
-const art={editorial:'editorial tecnológico de alta gama, iluminación de estudio y titanio',neon:'cinematográfico tecnológico, luces cyan y azul eléctrico, contraste elegante',lux:'lujo sobrio, negro carbón y reflejos champán'};
+async function importFlyer(f,p=current){
+ if(!f||!p||current?.id!==p.id||busy)return false;
+ if(f.size>20e6||!['image/jpeg','image/png','image/webp'].includes(f.type)){$('importState').textContent='Elige una imagen JPG, PNG o WebP de hasta 20 MB.';return false;}
+ const local=URL.createObjectURL(f);try{await img(local);}catch{URL.revokeObjectURL(local);$('importState').textContent='La imagen no se pudo abrir.';return false;}
+ if(current?.id!==p.id||busy){URL.revokeObjectURL(local);return false;}
+ if(custom)URL.revokeObjectURL(custom);custom=local;customPrice=p.price;const record=draftFromCurrent(p,'generated',f);await render();
+ try{await saveDraft(record);$('importState').textContent='Flyer importado y guardado. Revisa la imagen, el logo y el precio. No se ha publicado.';}catch(e){$('importState').textContent='Flyer cargado, pero no se pudo guardar el borrador local: '+e.message;}
+ return true;
+}
+$('upload').onchange=async()=>{const f=$('upload').files[0];await importFlyer(f);$('upload').value='';};
+$('chooseFlyer').onclick=()=>$('upload').click();
+$('pasteFlyer').onclick=async()=>{const p=current;if(!p||busy)return;try{if(!navigator.clipboard?.read)throw Error('Sin acceso');const items=await navigator.clipboard.read();for(const item of items){const type=['image/png','image/jpeg','image/webp'].find(t=>item.types.includes(t));if(type){await importFlyer(await item.getType(type),p);return;}}
+ $('importState').textContent='No hay una imagen en el portapapeles. Copia la imagen (no el enlace) en ChatGPT.';
+ }catch{$('importState').textContent='El navegador no permitió leer imágenes. Usa Ctrl+V o descarga el flyer en ChatGPT y pulsa Elegir imagen.';$('importZone').focus();}};
+document.addEventListener('paste',e=>{if(!current||busy)return;const f=Array.from(e.clipboardData?.items||[]).find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile()||Array.from(e.clipboardData?.files||[]).find(i=>i.type.startsWith('image/'));if(f){e.preventDefault();importFlyer(f);}});
+const zone=$('importZone');zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragging');});zone.addEventListener('dragleave',()=>zone.classList.remove('dragging'));zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('dragging');const f=Array.from(e.dataTransfer?.files||[]).find(i=>i.type.startsWith('image/'));if(f)importFlyer(f);});
+const art={editorial:'campaña editorial de tecnología de lujo: fondo claro mineral o gris titanio, sombras suaves, mucho espacio negativo y fotografía de producto de estudio de alta gama',neon:'campaña cinematográfica de tecnología: grafito profundo, iluminación lateral controlada, reflejos azul petróleo y un único acento de color; sin neones excesivos',lux:'campaña de lujo contemporáneo: negro carbón, piedra natural o metal champán, luz direccional elegante y composición de revista premium'};
+function cleanDescription(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim().slice(0,1800);}
 function makePrompt(){if(!current)return '';const p=current;return [
- 'Genera UNA IMAGEN final de publicidad profesional para JIMPORT Ecuador. Formato vertical 4:5 (1080 × 1350). Adjuntaré una hoja de referencia con la foto real, el logo original y la vista previa de catálogo. NO generes una hoja de referencia ni una maqueta; genera el flyer final.',
- 'Producto: '+p.title+'. Marca: '+p.brand+'. Datos reales del catálogo (usa solo los relevantes): '+(p.description||'').replace(/\s+/g,' ').slice(0,700),
- 'Dirección artística: '+art[theme]+'. '+$('aiDetail').value.trim(),
- 'Diseño editorial de alto nivel, producto grande y protagonista, integrado en una escena publicitaria realista, sin alterar modelo, conectores, componentes, marca ni proporciones. Tipografía sobria, alto contraste, márgenes seguros. Sin marcos blancos, textos diminutos ni botones falsos. La vista previa adjunta es solo referencia de datos, no copies su diseño.',
- 'Logo: en la esquina superior izquierda reserva una zona limpia de 330 × 125 px más margen de 50 px. NO recrees ni dibujes el logo: JIMPORT Social Studio colocará el archivo original exactamente allí. El logo adjunto muestra la identidad visual.',
- 'Textos exactos: '+p.title+'; '+($('headline').value.trim()||'Tecnología premium')+'; '+($('price').checked?'$'+p.price.replace(' USD','')+'; ':'sin precio; ')+'jimport-web.vercel.app. No inventes especificaciones, descuentos, accesorios ni datos. Verifica ortografía y precio antes de generar.',
- 'Devuelve únicamente la imagen publicitaria final. No añadas explicaciones ni la hoja de referencia a la composición.'
- ].join('\n');}
+ 'Actúa como director de arte sénior, fotógrafo de producto y diseñador editorial de una agencia creativa internacional. Genera UNA IMAGEN publicitaria final para JIMPORT Ecuador, lista para publicar en Instagram y Facebook. Formato vertical 4:5 (1080 × 1350 o equivalente de máxima resolución). La fotografía real adjunta es referencia obligatoria del producto; si adjunto una hoja con el logo, úsala solo como referencia de identidad. No reproduzcas la hoja.',
+ 'BRIEF DEL PRODUCTO — Nombre exacto: '+p.title+'. Marca: '+(p.brand||'según el producto')+'. Descripción real de catálogo: '+(cleanDescription(p.description)||'No se suministran especificaciones adicionales.')+' Precio: '+($('price').checked?'$'+p.price.replace(' USD',''):'no mostrar precio')+'.',
+ 'DIRECCIÓN ARTÍSTICA — '+art[theme]+'. '+($('aiDetail').value.trim()?'Preferencia del cliente: '+$('aiDetail').value.trim():'Elige una escena visual acorde con la utilidad del producto, no un fondo genérico.')+' Fotografía comercial hiperrealista, perspectiva natural, iluminación sofisticada, materiales creíbles, detalle nítido, sombras de contacto y acabado de campaña de marca de tecnología de alta gama.',
+ 'COMPOSICIÓN — Producto protagonista, amplio y reconocible, ocupando aproximadamente 55–65 % de la pieza; conserva fielmente su diseño, conectores, materiales, logotipos y proporciones. Una sola escena coherente, retícula editorial, márgenes seguros del 6%, jerarquía tipográfica clara, contraste y equilibrio ópticos. No uses recuadros blancos pegados, plantillas infantiles, degradados estridentes, iconos decorativos, sellos, botones falsos ni texto pequeño.',
+ 'TEXTO DE VENTA — Redacta un titular breve (3–6 palabras) específico para este producto y una descripción comercial de una línea (máximo 12 palabras) explicando su utilidad real. Si los datos lo permiten, añade hasta dos características verificables en texto discreto. Usa el nombre exacto del modelo, no repitas la marca innecesariamente. '+($('headline').value.trim()&&$('headline').value.trim()!=='Tecnología premium'?'Frase solicitada: '+$('headline').value.trim()+'. ':'Evita frases genéricas como tecnología premium si no aportan valor. ')+($('price').checked?'Incluye exactamente $'+p.price.replace(' USD','')+' en una jerarquía elegante, no como etiqueta de descuento.':'No muestres precios.')+' Incluye discretamente jimport-web.vercel.app. Español natural y correcto.',
+ 'IDENTIDAD JIMPORT — NO recrees ni dibujes el logo original. Reserva en la esquina superior izquierda una zona lisa, clara y sin objetos de aproximadamente 35% del ancho × 12% del alto (con margen 5%). JIMPORT Studio aplicará el archivo original, sin alteraciones, al importar el flyer. No escribas JIMPORT encima de esa zona.',
+ 'CONTROL DE CALIDAD — No inventes especificaciones, resolución, compatibilidad, velocidad, descuentos, disponibilidad, garantías, accesorios o certificaciones. No inventes enlaces ni códigos QR. Si un dato no está confirmado, omítelo. Revisa ortografía, texto, precio, modelo, encuadre y espacio del logo. El producto debe ser idéntico al de la foto. Devuelve únicamente el flyer final, no un boceto ni explicaciones.'
+ ].join('\n\n');}
 function syncPrompt(){$('promptText').value=makePrompt();}
 $('aiDetail').oninput=syncPrompt;
 function saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);}
 function refName(){return 'JIMPORT-referencia-'+(current?.title||'producto').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,60)+'.png';}
+function png(c){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('No se pudo preparar la imagen')),'image/png'));}
+function photoName(){return 'JIMPORT-foto-'+(current?.title||'producto').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,60)+'.png';}
 async function prepareReference(renderId){
- const p=current, refId=++referenceSeq;referenceBlob=null;controls();if(!p||!logo)return;
- try{const photo=await productPhoto(realPhoto||$('photo').value);if(renderId!==seq||refId!==referenceSeq)return;const c=document.createElement('canvas');c.width=1800;c.height=1500;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
- const draw=(i,x0,y0,w,h)=>{const iw=i.naturalWidth||i.width,ih=i.naturalHeight||i.height,k=Math.min(w/iw,h/ih);x.drawImage(i,x0+(w-iw*k)/2,y0+(h-ih*k)/2,iw*k,ih*k);};
- const label=(s,X,Y)=>{x.fillStyle='#17232e';x.font='bold 28px Arial';x.fillText(s,X,Y);};
- label('FOTO REAL DEL PRODUCTO',50,54);draw(photo,50,80,980,1050);
- label('LOGO ORIGINAL — NO REDIBUJAR',50,1200);draw(logo,50,1240,940,200);
- label('VISTA PREVIA / DATOS DE REFERENCIA',1080,54);draw(canvas,1080,80,670,1100);label(p.title.slice(0,36),1080,1235);label($('price').checked?p.price:'Sin precio',1080,1280);
- const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('No se pudo preparar la referencia')),'image/png'));
- if(renderId===seq&&refId===referenceSeq){referenceBlob=blob;controls();if(!custom)$('aiState').textContent='Referencia lista. Un clic copia las instrucciones y descarga foto + logo + vista previa.';}
- }catch(e){if(renderId===seq)$('aiState').textContent='No se pudo preparar la referencia: '+e.message;}
+ const p=current, refId=++referenceSeq;referenceBlob=null;photoBlob=null;controls();if(!p)return;
+ try{
+ const photo=await productPhoto(realPhoto||$('photo').value);if(renderId!==seq||refId!==referenceSeq)return;
+ const sc=Math.min(1,2400/Math.max(photo.naturalWidth,photo.naturalHeight)), c=document.createElement('canvas');c.width=Math.max(1,Math.round(photo.naturalWidth*sc));c.height=Math.max(1,Math.round(photo.naturalHeight*sc));c.getContext('2d').drawImage(photo,0,0,c.width,c.height);
+ const original=await png(c);if(renderId!==seq||refId!==referenceSeq)return;photoBlob=original;controls();
+ if(logo){const sheet=document.createElement('canvas');sheet.width=1600;sheet.height=1600;const x=sheet.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1600,1600);
+ const draw=(i,x0,y0,w,h)=>{const k=Math.min(w/i.naturalWidth,h/i.naturalHeight);x.drawImage(i,x0+(w-i.naturalWidth*k)/2,y0+(h-i.naturalHeight*k)/2,i.naturalWidth*k,i.naturalHeight*k);};
+ const label=(v,X,Y)=>{x.fillStyle='#17232e';x.font='26px Arial';x.fillText(v,X,Y);};label('FOTO REAL DEL PRODUCTO',50,50);draw(photo,50,75,1500,1110);label('LOGO ORIGINAL · referencia de identidad',50,1260);draw(logo,50,1285,1500,260);
+ const both=await png(sheet);if(renderId!==seq||refId!==referenceSeq)return;referenceBlob=both;controls();}
+ if(!custom)$('aiState').textContent='Foto y prompt listos. Copia cada uno con su botón.';
+ }catch(e){if(renderId===seq)$('aiState').textContent='No se pudo preparar la foto: '+e.message;}
 }
-async function copyPrompt(){syncPrompt();if(!current)return false;try{await navigator.clipboard.writeText($('promptText').value);return true;}catch{$('promptText').focus();$('promptText').select();try{return document.execCommand('copy');}catch{return false;}}}
-$('prompt').onclick=async()=>{$('aiState').textContent=await copyPrompt()?'Instrucciones copiadas.':'Selecciona y copia el texto manualmente.';};
-$('reference').onclick=()=>{if(referenceBlob){saveFile(referenceBlob,refName());$('aiState').textContent='Referencia descargada. Adjunta el PNG en ChatGPT.';}};
-$('copyReference').onclick=async()=>{if(!referenceBlob)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':referenceBlob})]);$('aiState').textContent='Imagen copiada. Puedes pegarla en ChatGPT; el texto se copia por separado.';}catch{saveFile(referenceBlob,refName());$('aiState').textContent='El navegador no permitió copiar imágenes; descargué la referencia.';}};
-$('openChatGPT').onclick=async()=>{if(!current||!referenceBlob)return;const p=current,blob=referenceBlob,name=refName(),record=draftFromCurrent(p,'requested',null);
- // Clipboard starts during the click, before changing browser focus.
- const copied=await copyPrompt();if(!copied){$('aiState').textContent='No pude copiar las instrucciones. Usa Copiar instrucciones y vuelve a intentar.';return;}
- saveFile(blob,name);
- const opened=window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
- $('aiState').textContent='Instrucciones copiadas y referencia descargada. En ChatGPT, pega el texto y adjunta '+name+'. Si no se abrió, usa el enlace de ChatGPT.';
- if(!opened){const link=document.createElement('a');link.href='https://chatgpt.com/';link.target='_blank';link.rel='noopener noreferrer';link.textContent=' Abrir ChatGPT ↗';$('aiState').append(link);}
- try{if(!drafts.get(p.id)?.blob)await saveDraft(record);}catch(e){$('aiState').append(' No se pudo registrar la solicitud: '+e.message);}
-};
+async function copyPrompt(){syncPrompt();if(!current)return false;try{await navigator.clipboard.writeText($('promptText').value);return true;}catch{$('promptText').closest('details').open=true;$('promptText').focus();$('promptText').select();try{return document.execCommand('copy');}catch{return false;}}}
+async function registerRequested(p){if(!p||drafts.get(p.id)?.blob)return;try{await saveDraft(draftFromCurrent(p,'requested',null));}catch(e){$('aiState').textContent+=' No se pudo registrar: '+e.message;}}
+$('prompt').onclick=async()=>{const p=current;if(!p)return;const ok=await copyPrompt();$('aiState').textContent=ok?'Prompt profesional copiado. Pégalo en ChatGPT después de la foto.':'Selecciona y copia el texto manualmente.';if(ok&&current?.id===p.id)await registerRequested(p);};
+async function copyImage(blob,name){if(!blob)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('aiState').textContent='Imagen copiada. Pégala ahora en ChatGPT antes de copiar el prompt.';}catch{saveFile(blob,name);$('aiState').textContent='El navegador no permitió copiar imágenes; descargué el PNG para adjuntarlo.';}}
+$('copyPhoto').onclick=()=>copyImage(photoBlob,photoName());
+$('downloadPhoto').onclick=()=>{if(photoBlob){saveFile(photoBlob,photoName());$('aiState').textContent='Foto real descargada. Adjunta el PNG en ChatGPT.';}};
+$('reference').onclick=()=>{if(referenceBlob){saveFile(referenceBlob,refName());$('aiState').textContent='Foto y logo descargados. Adjunta el PNG en ChatGPT.';}};
+$('copyReference').onclick=()=>copyImage(referenceBlob,refName());
+$('openChatGPT').onclick=()=>{if(!current)return;window.open('https://chatgpt.com/','_blank','noopener,noreferrer');$('aiState').textContent='ChatGPT abierto: pega la foto, luego copia y pega el prompt. Vuelve aquí con el resultado.';};
+$('prepareAll').onclick=async()=>{const p=current,blob=photoBlob,name=photoName();if(!p||!blob)return;const copying=copyPrompt();saveFile(blob,name);window.open('https://chatgpt.com/','_blank','noopener,noreferrer');const ok=await copying;$('aiState').textContent=ok?'Foto descargada y prompt copiado. Adjunta la foto en ChatGPT y pega el prompt.':'Foto descargada. Vuelve a copiar el prompt si el navegador no permitió copiarlo.';if(ok&&current?.id===p.id)await registerRequested(p);};
 $('download').onclick=async()=>{try{const url=URL.createObjectURL(await jpeg()),a=document.createElement('a');a.href=url;a.download='JIMPORT-flyer.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$status.textContent=e.message;}};
 $('approve').onclick=async()=>{if(!ready||busy||!current)return;const p=current;if(custom&&customPrice&&customPrice!==p.price){$status.textContent='El precio del flyer guardado cambió. Genera o carga una imagen actualizada antes de aprobar.';return;}let caption=$('caption').value.trim();const link=shareURL();if(!caption.includes(link)&&!caption.includes(p.link))caption=(caption+'\nVer producto: '+link).trim();if(!caption||caption.length>2200){$status.textContent='Escribe el texto de publicación (máximo 2200 caracteres).';return;}$('caption').value=caption;if(!confirm('¿Aprobar este diseño y texto para Facebook e Instagram? Se podrá publicar automáticamente.'))return;busy=true;controls();try{const blob=await jpeg();if(blob.size>8_388_608)throw Error('Imagen demasiado grande');const bytes=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),path='approved/'+p.id+'/'+crypto.randomUUID()+'.jpg';const {error:up}=await db.storage.from('jimport-social').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up)throw up;const {error}=await db.rpc('jimport_studio_approve',{p_id:p.id,p_path:path,p_hash:hash,p_price:p.price,p_caption:caption});if(error)throw error;$status.textContent='Aprobado: '+p.title+'. No hace falta abrir Make.';await history();}catch(e){$status.textContent='No se aprobó: '+e.message;}finally{busy=false;controls();}};
 async function aiAuth(){const {data}=await db.auth.getSession();if(!data.session?.access_token)throw Error('Inicia sesión en el administrador.');return {Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'};}
