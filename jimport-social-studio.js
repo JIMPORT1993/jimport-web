@@ -9,7 +9,7 @@ const DEFAULT_IDEA='Genera un flyer publicitario único con la información del 
 const themes={editorial:{bg:'#ffffff',ink:'#101820',muted:'#59636b',accent:'#156a82',line:'#d8e0e4'},neon:{bg:'#17232e',ink:'#ffffff',muted:'#b9ccd7',accent:'#8de2df',line:'#45606e'},lux:{bg:'#efe8df',ink:'#292722',muted:'#67615b',accent:'#7d5e37',line:'#c8b9a6'}};
 function parseCSV(text){let all=[],row=[],s='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(q&&text[i+1]==='"'){s+='"';i++;}else q=!q;}else if(c===','&&!q){row.push(s);s='';}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(s);if(row.some(Boolean))all.push(row);row=[];s='';}else s+=c;}if(s||row.length){row.push(s);all.push(row);}const h=all.shift()||[];if(h[0])h[0]=h[0].replace(/^\uFEFF/,'');return all.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||''])));}
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function controls(){ $('copyLogo').disabled=!logo||busy; $('approve').disabled=!ready||busy||(current&&['published','review'].includes(stateFor(current.id))); $('download').disabled=!ready||busy; $('reference').disabled=!referenceBlob||busy; $('copyReference').disabled=!referenceBlob||busy; $('openChatGPT').disabled=!current||busy; $('prepareAll').disabled=!photoBlob||busy; $('prompt').disabled=!current||busy; $('copyPhoto').disabled=!photoBlob||busy; $('downloadPhoto').disabled=!photoBlob||busy; $('pasteFlyer').disabled=!current||busy; $('chooseFlyer').disabled=!current||busy; }
+function controls(){ $('copyLogo').disabled=!logo||busy; if($('campaignPack'))$('campaignPack').disabled=!current||busy; if($('saveCreative'))$('saveCreative').disabled=!ready||busy; $('approve').disabled=!ready||busy||!$('noPriceConfirm')?.checked||(current&&['published','review'].includes(stateFor(current.id))); $('download').disabled=!ready||busy; $('reference').disabled=!referenceBlob||busy; $('copyReference').disabled=!referenceBlob||busy; $('openChatGPT').disabled=!current||busy; $('prepareAll').disabled=!photoBlob||busy; $('prompt').disabled=!current||busy; $('copyPhoto').disabled=!photoBlob||busy; $('downloadPhoto').disabled=!photoBlob||busy; $('pasteFlyer').disabled=!current||busy; $('chooseFlyer').disabled=!current||busy; }
 function img(url){return new Promise((res,rej)=>{const i=new Image();if(!url.startsWith('blob:'))i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('No se pudo leer esa imagen. Elige otra foto o sube tu flyer.'));i.src=url;});}
 async function productPhoto(url){
  try{return await img(url);}catch(e){
@@ -53,7 +53,7 @@ try{
   const brand=(p.brand||'JIMPORT').toUpperCase();line(brand+'  /  '+($('headline').value.trim()||'Tecnología premium').toUpperCase(),64,952,952,25,t.accent,650);
   let sz=54,ln;for(;sz>=22;sz-=2){ln=wrap(p.title,952,sz);if(ln.length<=3)break;}
   ln.slice(0,3).forEach((l,j)=>line(l,64,1018+j*(sz+4),952,sz,t.ink,750));
-  // Los flyers no muestran precios; el precio del catálogo se conserva para la publicación.
+  line('DESCUBRE MÁS EN NUESTRO CATÁLOGO',64,1224,950,42,t.ink,650);
   ctx.fillStyle=t.line;ctx.fillRect(64,1260,952,2);
   line('jimport-web.vercel.app',64,1316,900,28,t.muted,550);
  }
@@ -79,7 +79,7 @@ async function draftTxn(mode,doRequest){
 }
 async function loadDrafts(){try{drafts=new Map((await draftTxn('readonly',s=>s.getAll())).map(x=>[x.id,x]));}catch(e){$('aiState').textContent='No se puede acceder al registro local en este navegador.';}}
 async function saveDraft(record){await draftTxn('readwrite',s=>s.put(record));drafts.set(record.id,record);refreshProgress();}
-function draftFromCurrent(p,stage,blob){return {id:p.id,stage,blob:blob||null,updatedAt:new Date().toISOString(),price:p.price,caption:$('caption').value,headline:$('headline').value,idea:$('aiDetail').value,theme,showPrice:$('price').checked,logoOverlay:$('logoOverlay').checked};}
+function draftFromCurrent(p,stage,blob){return {id:p.id,stage,blob:blob||null,updatedAt:new Date().toISOString(),price:p.price,caption:$('caption').value,headline:$('headline').value,idea:$('aiDetail').value,theme,showPrice:false,logoOverlay:$('logoOverlay').checked};}
 function draftStatus(){
  if(!current){$('draftStatus').textContent='';$('restoreDraft').hidden=$('deleteDraft').hidden=true;return;}
  const d=drafts.get(current.id), state=stateFor(current.id);
@@ -95,8 +95,8 @@ function refreshProgress(){
 }
 function restore(d){
  if(!current||!d||d.id!==current.id||!d.blob)return;
- clearCustom();custom=URL.createObjectURL(d.blob);customPrice=d.price;if(d.caption)$('caption').value=d.caption;if(d.headline)$('headline').value=d.headline;if(d.idea!=null)$('aiDetail').value=d.idea.trim()?d.idea:DEFAULT_IDEA;if(themes[d.theme])theme=d.theme;
- $('price').checked=d.showPrice!==false;$('logoOverlay').checked=d.logoOverlay===true;
+ clearCustom();custom=URL.createObjectURL(d.blob);customPrice=d.price;if(d.caption)$('caption').value=d.caption;if(d.headline)$('headline').value=d.headline;if(d.idea!=null)$('aiDetail').value=d.idea.trim()?d.idea:DEFAULT_IDEA;if(themes[d.theme])theme=d.theme;syncPrompt();
+ $('logoOverlay').checked=d.logoOverlay===true;
  document.querySelectorAll('[data-theme]').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.theme===theme)));render();draftStatus();
 }
 $('restoreDraft').onclick=()=>{if(current)restore(drafts.get(current.id));};
@@ -104,16 +104,16 @@ $('deleteDraft').onclick=async()=>{if(!current||!confirm('¿Borrar el borrador d
 function choose(){
  const next=products.find(p=>p.id===$('product').value)||null;
  if(next&&current?.id===next.id)return;
- clearCustom();clearRealPhoto();current=next;if($('videoProduct')&&next){$('videoProduct').value=next.id;if(!$('videoTitle').dataset.edited)$('videoTitle').value='Conoce '+next.title;} $('importState').textContent='';$('photo').replaceChildren();$('aiDetail').value=DEFAULT_IDEA;$('headline').value='Tecnología premium';$('logoOverlay').checked=false;$('price').checked=true;
+ clearCustom();clearRealPhoto();current=next;if($('calendarProduct')&&next)$('calendarProduct').value=next.id;if($('videoProduct')&&next){$('videoProduct').value=next.id;if(!$('videoTitle').dataset.edited)$('videoTitle').value='Conoce '+next.title;} $('importState').textContent='';if($('noPriceConfirm'))$('noPriceConfirm').checked=false;$('photo').replaceChildren();$('aiDetail').value=DEFAULT_IDEA;$('headline').value='Tecnología premium';$('logoOverlay').checked=false;
  if(current){const urls=[...new Set([current.image_link,...(current.additional_image_link||'').split(',')].filter(u=>u.startsWith('https://')))];$('photo').replaceChildren(...urls.map((u,i)=>new Option('Foto '+(i+1),u)));
- $('caption').value=(current.title+'\n'+($('price').checked?'Precio al publicar: '+current.price+'\n':'')+'Ver ficha, fotos y disponibilidad: '+shareURL()+'\n\n'+(current.description||'').replace(/\s+/g,' ').slice(0,240)+'\n#JIMPORT #TecnologíaPremium #Ecuador').slice(0,2200);
+ $('caption').value=(current.title+'\nVer ficha, fotos y disponibilidad: '+shareURL()+'\n\n'+(current.description||'').replace(/\s+/g,' ').slice(0,240)+'\n#JIMPORT #TecnologíaPremium #Ecuador').slice(0,2200);
  const d=drafts.get(current.id);if(d?.blob){updateShare();restore(d);return;}if(d?.idea)$('aiDetail').value=d.idea;
  }else $('caption').value='';updateShare();draftStatus();render();
 }
 function populate(preferred){const prev=typeof preferred==='string'?preferred:$('product').value;const filter=$('filterState').value;const list=products.filter(p=>(filter==='all'||stateFor(p.id)===filter)&&norm(p.title+' '+p.brand+' '+p.product_type).includes(norm($('search').value)));$('product').replaceChildren(...list.map(p=>new Option(labels[stateFor(p.id)]+' · '+p.title+' · '+p.price,p.id)));if(list.some(p=>p.id===prev))$('product').value=prev;choose();}
 const jpeg=()=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo exportar la imagen.')),'image/jpeg',.94));
 async function history(){const {data,error}=await db.from('jimport_social_queue').select('product_id,approved_at,approved_image_path,approved_price,facebook_status,instagram_status,last_error').order('approved_at',{ascending:false,nullsFirst:false}).limit(500);const box=$('history');box.replaceChildren();if(error){box.textContent='No se pudo consultar la cola: '+error.message;return;}queueRows=new Map((data||[]).map(x=>[x.product_id,x]));refreshProgress();let visible=0;for(const r of data||[]){if(!r.approved_at&&r.facebook_status==='pending'&&r.instagram_status==='pending')continue;visible++;const p=products.find(p=>p.id===r.product_id),e=document.createElement('div');e.className='row';if(r.approved_image_path){const photo=document.createElement('img');photo.className='thumb';photo.alt='Flyer guardado';photo.src=db.storage.from('jimport-social').getPublicUrl(r.approved_image_path).data.publicUrl;e.append(photo);}const info=document.createElement('div');info.className='grow';const name=document.createElement('strong');name.textContent=p?.title||r.product_id;const detail=document.createElement('small');let isPending=r.facebook_status==='pending'&&r.instagram_status==='pending';detail.textContent=isPending?(!p?'Sin disponibilidad: no saldrá':p.price!==r.approved_price?'Precio cambiado: requiere aprobar de nuevo':'Aprobado · pendiente de horario'):'Facebook: '+r.facebook_status+' · Instagram: '+r.instagram_status;info.append(name,detail);if(r.last_error){const er=document.createElement('small');er.textContent=r.last_error;info.append(er);}e.append(info);if(isPending){const b=document.createElement('button');b.textContent='Retirar aprobación';b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc('jimport_studio_revoke',{p_id:r.product_id});if(error){$status.textContent=error.message;b.disabled=false;}else{await history();}};e.append(b);}box.append(e);}if(!visible)box.textContent='No hay productos aprobados todavía.';}
-$('search').oninput=()=>populate();$('filterState').onchange=()=>populate();$('product').onchange=choose;$('photo').onchange=()=>{clearCustom();clearRealPhoto();render();};$('headline').oninput=()=>{clearCustom();render();};$('price').onchange=()=>{if(!current)return;const cap=$('caption');cap.value=cap.value.replace(/^Precio al publicar: .*\n?/m,'');if($('price').checked)cap.value=(cap.value+'\nPrecio al publicar: '+current.price).slice(0,2200);persistDraftEdits();};$('reset').onclick=()=>{clearCustom();render();};document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{theme=b.dataset.theme;document.querySelectorAll('[data-theme]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));clearCustom();render();});
+$('search').oninput=()=>populate();$('filterState').onchange=()=>populate();$('product').onchange=choose;$('photo').onchange=()=>{clearCustom();clearRealPhoto();render();};$('headline').oninput=()=>{clearCustom();render();};$('reset').onclick=()=>{clearCustom();render();};document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{theme=b.dataset.theme;document.querySelectorAll('[data-theme]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));clearCustom();render();});
 $('realPhoto').onchange=()=>{const f=$('realPhoto').files[0];if(!f)return;if(f.size>20e6||!['image/jpeg','image/png','image/webp'].includes(f.type)){$status.textContent='Elige una fotografía JPG, PNG o WebP de hasta 20 MB.';return;}if(realPhoto)URL.revokeObjectURL(realPhoto);realPhoto=URL.createObjectURL(f);clearCustom();render();};
 async function persistDraftEdits(){const p=current,d=p&&drafts.get(p.id);if(!p||!d?.blob||!custom)return;try{const updated=draftFromCurrent(p,'generated',d.blob);updated.price=d.price;await saveDraft(updated);}catch(e){$('aiState').textContent='No se pudieron guardar los cambios del borrador: '+e.message;}}
 $('logoOverlay').onchange=()=>{render();persistDraftEdits();};
@@ -123,8 +123,8 @@ async function importFlyer(f,p=current){
  if(f.size>20e6||!['image/jpeg','image/png','image/webp'].includes(f.type)){$('importState').textContent='Elige una imagen JPG, PNG o WebP de hasta 20 MB.';return false;}
  const local=URL.createObjectURL(f);try{await img(local);}catch{URL.revokeObjectURL(local);$('importState').textContent='La imagen no se pudo abrir.';return false;}
  if(current?.id!==p.id||busy){URL.revokeObjectURL(local);return false;}
- if(custom)URL.revokeObjectURL(custom);custom=local;customPrice=p.price;const record=draftFromCurrent(p,'generated',f);await render();
- try{await saveDraft(record);$('importState').textContent='Flyer importado y guardado. Revisa la imagen, el logo y que no aparezcan precios. No se ha publicado.';}catch(e){$('importState').textContent='Flyer cargado, pero no se pudo guardar el borrador local: '+e.message;}
+ if(custom)URL.revokeObjectURL(custom);custom=local;customPrice=p.price;if($('noPriceConfirm'))$('noPriceConfirm').checked=false;const record=draftFromCurrent(p,'generated',f);await render();
+ try{await saveDraft(record);$('importState').textContent='Flyer importado y guardado. Revisa que el diseño conserve el producto y NO muestre precios. No se ha publicado.';}catch(e){$('importState').textContent='Flyer cargado, pero no se pudo guardar el borrador local: '+e.message;}
  return true;
 }
 $('upload').onchange=async()=>{const f=$('upload').files[0];await importFlyer(f);$('upload').value='';};
@@ -135,17 +135,19 @@ $('pasteFlyer').onclick=async()=>{const p=current;if(!p||busy)return;try{if(!nav
 document.addEventListener('paste',e=>{if(!current||busy)return;const f=Array.from(e.clipboardData?.items||[]).find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile()||Array.from(e.clipboardData?.files||[]).find(i=>i.type.startsWith('image/'));if(f){e.preventDefault();importFlyer(f);}});
 const zone=$('importZone');zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragging');});zone.addEventListener('dragleave',()=>zone.classList.remove('dragging'));zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('dragging');const f=Array.from(e.dataTransfer?.files||[]).find(i=>i.type.startsWith('image/'));if(f)importFlyer(f);});
 function cleanDescription(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/#{1,6}\s*/g,' ').replace(/Sobre este artículo|Ver los detalles del producto|Ver más/gi,' ').replace(/\s+/g,' ').trim().slice(0,2200);}
-function makePrompt(){if(!current)return '';const p=current;return [
- 'Actúa como director de arte sénior y diseñador publicitario profesional de JIMPORT Ecuador. Genera directamente UNA imagen publicitaria final, lista para Instagram y Facebook, en formato vertical 4:5. No entregues un boceto ni una plantilla.',
- 'Usa la fotografía real del producto y el archivo del logo ORIGINAL de JIMPORT adjuntos como referencias separadas. Incorpora el logo original de forma visible y elegante; no lo redibujes, deformes, sustituyas ni escribas el nombre como si fuera el logo. Conserva fielmente el producto, su forma, componentes, materiales y proporciones.',
+function makePrompt(){if(!current)return '';const p=current;const ratio=$('aiFormat')?.value||'4:5';const variants=$('aiVariants')?.value||'1';const campaign=$('campaignType')?.selectedOptions?.[0]?.textContent||'Publicidad permanente';return [
+ 'Actúa como director de arte sénior y diseñador publicitario profesional de JIMPORT Ecuador. Genera directamente contenido visual final, listo para redes sociales. No entregues un boceto ni una plantilla.',
+ 'Usa la fotografía real del producto y el archivo del logo ORIGINAL de JIMPORT adjuntos como referencias separadas. Incorpora el logo original de forma visible y elegante; no lo redibujes, deformes, sustituyas ni escribas el nombre como si fuera el logo. Conserva fielmente el producto, su forma, componentes, materiales, conectores, marca y proporciones.',
+ 'REGLA OBLIGATORIA: NO incluyas precios, símbolos monetarios, ofertas con valor, cuotas ni cifras de dinero en el flyer. No muestres el precio del catálogo. El precio se consulta en la ficha web.',
  'Crea un concepto visual único y de calidad publicitaria internacional. Decide libremente el escenario, composición, colores, iluminación, tipografía y jerarquía visual según el producto. Evita diseños infantiles, plantillas genéricas y elementos decorativos innecesarios.',
- 'Producto: '+p.title+'. Información disponible: '+(cleanDescription(p.description)||'Usa únicamente los datos confirmados del catálogo.')+' No mostrar precio.'+' Sitio web: jimport-web.vercel.app.',
- 'No inventes características, compatibilidades, descuentos, certificaciones, disponibilidad ni datos técnicos. Revisa la ortografía y haz que el flyer resulte atractivo para nuevos clientes.',
- ($('aiDetail').value.trim()||DEFAULT_IDEA),
- 'REGLA OBLIGATORIA: el flyer final no debe mostrar ningún precio, importe monetario, símbolo de moneda, descuento ni texto sobre precios, incluso si aparece en las referencias o instrucciones anteriores.'
+ 'Formato solicitado: vertical u horizontal según relación '+ratio+'. Enfoque de campaña: '+campaign+'.',
+ variants==='3'?'Entrega TRES alternativas visuales claramente diferentes, cada una como imagen independiente, no un collage ni una hoja de contacto.':'Entrega UN flyer final completo.',
+ 'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada del catálogo: '+(cleanDescription(p.description)||'Usa únicamente los datos confirmados disponibles.')+'. Sitio web: jimport-web.vercel.app.',
+ 'Redacta un titular breve, una línea comercial útil y hasta dos características verificables. No inventes compatibilidades, descuentos, certificaciones, disponibilidad ni datos técnicos. Revisa la ortografía y deja márgenes seguros.',
+ ($('aiDetail').value.trim()||DEFAULT_IDEA)
  ].filter(Boolean).join('\n\n');}
 function syncPrompt(){$('promptText').value=makePrompt();}
-$('aiDetail').oninput=syncPrompt;
+$('aiDetail').oninput=syncPrompt;['aiVariants','aiFormat','campaignType'].forEach(id=>$(id)?.addEventListener('change',syncPrompt));
 function saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);}
 function refName(){return 'JIMPORT-referencia-'+(current?.title||'producto').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,60)+'.png';}
 function png(c){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('No se pudo preparar la imagen')),'image/png'));}
@@ -176,7 +178,7 @@ $('copyReference').onclick=()=>copyImage(referenceBlob,refName());
 $('openChatGPT').onclick=()=>{if(!current)return;window.open('https://chatgpt.com/','_blank','noopener,noreferrer');$('aiState').textContent='ChatGPT abierto: pega la foto, el logo y el prompt. Vuelve aquí con el resultado.';};
 $('prepareAll').onclick=async()=>{const p=current,blob=photoBlob;if(!p||!blob||!logo)return;const copying=copyPrompt();saveFile(blob,photoName());try{const c=document.createElement('canvas');c.width=logo.naturalWidth;c.height=logo.naturalHeight;c.getContext('2d').drawImage(logo,0,0);saveFile(await png(c),'JIMPORT-logo-original.png');}catch(e){$('aiState').textContent='La foto se descargó, pero no se pudo preparar el logo: '+e.message;return;}window.open('https://chatgpt.com/','_blank','noopener,noreferrer');const ok=await copying;$('aiState').textContent=ok?'Foto real y logo original descargados por separado; prompt copiado. Adjunta ambas imágenes en ChatGPT y pega el prompt.':'Foto y logo descargados. Abre el prompt y cópialo manualmente en ChatGPT.';if(ok&&current?.id===p.id)await registerRequested(p);};
 $('download').onclick=async()=>{try{const url=URL.createObjectURL(await jpeg()),a=document.createElement('a');a.href=url;a.download='JIMPORT-flyer.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$status.textContent=e.message;}};
-$('approve').onclick=async()=>{if(!ready||busy||!current)return;const p=current;if(custom&&customPrice&&customPrice!==p.price){$status.textContent='El precio del flyer guardado cambió. Genera o carga una imagen actualizada antes de aprobar.';return;}let caption=$('caption').value.trim();const link=shareURL();if(!caption.includes(link)&&!caption.includes(p.link))caption=(caption+'\nVer producto: '+link).trim();if(!caption||caption.length>2200){$status.textContent='Escribe el texto de publicación (máximo 2200 caracteres).';return;}$('caption').value=caption;if(!confirm('¿Aprobar este diseño y texto para Facebook e Instagram? Se podrá publicar automáticamente.'))return;busy=true;controls();try{const blob=await jpeg();if(blob.size>8_388_608)throw Error('Imagen demasiado grande');const bytes=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),path='approved/'+p.id+'/'+crypto.randomUUID()+'.jpg';const {error:up}=await db.storage.from('jimport-social').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up)throw up;const {error}=await db.rpc('jimport_studio_approve',{p_id:p.id,p_path:path,p_hash:hash,p_price:p.price,p_caption:caption});if(error)throw error;$status.textContent='Aprobado: '+p.title+'. No hace falta abrir Make.';await history();}catch(e){$status.textContent='No se aprobó: '+e.message;}finally{busy=false;controls();}};
+$('approve').onclick=async()=>{if(!ready||busy||!current)return;if(!$('noPriceConfirm')?.checked){$status.textContent='Antes de aprobar, confirma que el flyer no contiene precios ni símbolos monetarios.';return;}const p=current;if(custom&&customPrice&&customPrice!==p.price){$status.textContent='El precio del flyer guardado cambió. Genera o carga una imagen actualizada antes de aprobar.';return;}let caption=$('caption').value.trim();const link=shareURL();if(!caption.includes(link)&&!caption.includes(p.link))caption=(caption+'\nVer producto: '+link).trim();if(!caption||caption.length>2200){$status.textContent='Escribe el texto de publicación (máximo 2200 caracteres).';return;}$('caption').value=caption;if(!confirm('¿Aprobar este diseño y texto para Facebook e Instagram? Se podrá publicar automáticamente.'))return;busy=true;controls();try{const blob=await jpeg();if(blob.size>8_388_608)throw Error('Imagen demasiado grande');const bytes=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),path='approved/'+p.id+'/'+crypto.randomUUID()+'.jpg';const {error:up}=await db.storage.from('jimport-social').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up)throw up;const {error}=await db.rpc('jimport_studio_approve',{p_id:p.id,p_path:path,p_hash:hash,p_price:p.price,p_caption:caption});if(error)throw error;$status.textContent='Aprobado: '+p.title+'. No hace falta abrir Make.';await history();}catch(e){$status.textContent='No se aprobó: '+e.message;}finally{busy=false;controls();}};
 async function aiAuth(){const {data}=await db.auth.getSession();if(!data.session?.access_token)throw Error('Inicia sesión en el administrador.');return {Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'};}
 $('refresh').onclick=history;
 
@@ -231,10 +233,9 @@ $('videoChatGPT').addEventListener('click',async()=>{
  'Prepara contenido para un video vertical de producto (Reels, TikTok y Facebook). Devuelve: 3 ganchos iniciales de máximo 7 palabras, un guion visual de 15–25 segundos por escenas, textos breves en pantalla, una descripción distinta para cada red, una llamada a la acción y hashtags relevantes. Tono profesional, comercial y natural. Evita exageraciones.',
  'Producto: '+p.title,
  'Marca: '+(p.brand||'JIMPORT'),
- 'Precio de catálogo: $'+String(p.price||'').replace(' USD',''),
  'Información confirmada: '+(cleanDescription(p.description)||'No hay descripción adicional disponible.'),
  'Enlace directo al producto: '+productDestination(p.id),
- 'No inventes especificaciones, compatibilidad, descuentos, autonomía ni características.'
+ 'No incluyas precios ni símbolos monetarios. No inventes especificaciones, compatibilidad, descuentos, autonomía ni características.'
  ].join('\n\n');
  try{await navigator.clipboard.writeText(prompt);window.open('https://chatgpt.com/','_blank','noopener,noreferrer');videoNotice('Prompt de guion y publicaciones copiado. Pégalo en ChatGPT; puedes adjuntar tu video para recibir recomendaciones.');}
  catch{videoNotice('No se pudo copiar automáticamente. Abre ChatGPT y copia el prompt desde el área de texto de la sección.');}
@@ -298,5 +299,137 @@ $('copyVideoLink').addEventListener('click',async()=>{
  catch{$('videoShareUrl').focus();$('videoShareUrl').select();videoNotice('Selecciona y copia el enlace.');}
 });
 
-try{const {data,error}=await db.rpc('jimport_is_admin');if(error||!data)throw Error('Entra al administrador con tu cuenta.');$('studio').hidden=false;const r=await fetch('/api/meta-catalog.csv',{cache:'no-store'});if(!r.ok)throw Error('El catálogo aún no está disponible.');try{logo=await img(location.origin+'/assets/logo-jimport.png');}catch{$('aiState').textContent='No se pudo cargar tu logo original; recarga la página.';}await loadDrafts();products=parseCSV(await r.text()).filter(p=>p.availability==='in stock'&&p.id&&p.image_link.startsWith('https://')&&/^[0-9]+[.][0-9]{2} USD$/.test(p.price));await history();populate();refreshProgress();fillVideoProducts();await refreshStudioVideos();$status.textContent=products.length+' productos disponibles · solo se publican los que apruebes.';}catch(e){$status.textContent=e.message;$('login').hidden=false;}
+
+// JIMPORT Studio 2.0: cloud creative library, editorial calendar, analytics and Meta connection.
+const ASSET_BUCKET='jimport-studio-assets';
+function fillCalendarProducts(){
+ const s=$('calendarProduct');if(!s)return;const old=s.value||current?.id||'';
+ s.replaceChildren(...products.map(p=>new Option(p.title,p.id)));
+ if(products.some(p=>p.id===old))s.value=old;else if(products.length)s.value=products[0].id;
+}
+async function saveCreativeToCloud(){
+ if(!current||!ready||busy)return;
+ const button=$('saveCreative');button.disabled=true;button.textContent='Guardando…';
+ let path='';
+ try{
+  const blob=await jpeg();if(blob.size>8*1024*1024)throw Error('El flyer supera 8 MB.');
+  const id=crypto.randomUUID();path='flyers/'+current.id+'/'+id+'.jpg';
+  const {error:up}=await db.storage.from(ASSET_BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+  if(up)throw up;
+  const {error}=await db.from('jimport_studio_assets').insert({
+   product_id:current.id,asset_type:'flyer',title:current.title,storage_path:path,mime_type:'image/jpeg',
+   width:1080,height:1350,caption:$('caption').value.trim()
+  });
+  if(error){await db.storage.from(ASSET_BUCKET).remove([path]);path='';throw error;}
+  $('analyticsStatus').textContent='Flyer guardado en la biblioteca en la nube.';
+  await loadStudioLibrary();await loadStudioAnalytics();
+ }catch(e){$('analyticsStatus').textContent='No se pudo guardar el flyer: '+e.message+'. Ejecuta la migración JIMPORT_STUDIO_2.0.sql.';}
+ finally{button.textContent='Guardar en biblioteca en la nube';controls();}
+}
+async function loadStudioLibrary(){
+ const box=$('libraryList');if(!box)return;box.replaceChildren();
+ try{
+  const {data,error}=await db.from('jimport_studio_assets').select('id,product_id,asset_type,title,storage_path,created_at').order('created_at',{ascending:false}).limit(60);
+  if(error)throw error;
+  if(!data?.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay flyers guardados en la biblioteca.';box.append(p);return;}
+  for(const asset of data){
+   const row=document.createElement('div');row.className='row';
+   const {data:signed,error:signError}=await db.storage.from(ASSET_BUCKET).createSignedUrl(asset.storage_path,1800);
+   if(!signError&&signed?.signedUrl){const image=document.createElement('img');image.className='asset-thumb';image.src=signed.signedUrl;image.alt='Flyer '+asset.title;row.append(image);}
+   const info=document.createElement('div');info.className='grow';const title=document.createElement('strong');title.textContent=asset.title;
+   const sub=document.createElement('small');sub.textContent=(videoProductById(asset.product_id)?.title||'Producto')+' · '+new Date(asset.created_at).toLocaleDateString('es-EC');
+   info.append(title,sub);const actions=document.createElement('div');actions.className='actions';
+   const open=document.createElement('button');open.textContent='Abrir';open.onclick=async()=>{const {data:s,error}=await db.storage.from(ASSET_BUCKET).createSignedUrl(asset.storage_path,1800);if(s?.signedUrl)window.open(s.signedUrl,'_blank','noopener,noreferrer');else $('analyticsStatus').textContent='No se pudo abrir el archivo.';};
+   const del=document.createElement('button');del.textContent='Eliminar';del.onclick=async()=>{if(!confirm('¿Eliminar este flyer guardado? No afecta al catálogo ni a las publicaciones.'))return;del.disabled=true;try{const {error:removeError}=await db.storage.from(ASSET_BUCKET).remove([asset.storage_path]);if(removeError)throw removeError;const {error}=await db.from('jimport_studio_assets').delete().eq('id',asset.id);if(error)throw error;await loadStudioLibrary();await loadStudioAnalytics();}catch(e){$('analyticsStatus').textContent='No se pudo eliminar: '+e.message;del.disabled=false;}};
+   actions.append(open,del);row.append(info,actions);box.append(row);
+  }
+ }catch(e){box.textContent='No se pudo cargar la biblioteca. Ejecuta JIMPORT_STUDIO_2.0.sql en Supabase. Detalle: '+e.message;}
+}
+async function saveCalendarItem(){
+ const product=products.find(p=>p.id===$('calendarProduct').value);if(!product){$('calendarStatus').textContent='Selecciona un producto.';return;}
+ const dateValue=$('calendarDate').value;let scheduled=null;
+ if(dateValue){const dt=new Date(dateValue);if(Number.isNaN(dt.getTime())){$('calendarStatus').textContent='La fecha no es válida.';return;}scheduled=dt.toISOString();}
+ const row={product_id:product.id,channel:$('calendarChannel').value,content_type:$('calendarType').value,
+  title:product.title,caption:$('calendarCaption').value.trim(),scheduled_at:scheduled,status:scheduled?'planned':'draft'};
+ const button=$('saveCalendar');button.disabled=true;
+ try{const {error}=await db.from('jimport_studio_calendar').insert(row);if(error)throw error;$('calendarStatus').textContent=scheduled?'Añadido a la agenda. Recuerda aprobar y publicar por el flujo correspondiente.':'Borrador guardado en la agenda.';$('calendarCaption').value='';$('calendarDate').value='';await loadStudioCalendar();await loadStudioAnalytics();}
+ catch(e){$('calendarStatus').textContent='No se pudo guardar: '+e.message+'. Ejecuta JIMPORT_STUDIO_2.0.sql.';}
+ finally{button.disabled=false;}
+}
+async function loadStudioCalendar(){
+ const box=$('calendarList');if(!box)return;box.replaceChildren();
+ try{const {data,error}=await db.from('jimport_studio_calendar').select('id,product_id,channel,content_type,title,caption,scheduled_at,status,created_at').order('scheduled_at',{ascending:true,nullsFirst:false}).limit(60);if(error)throw error;
+  if(!data?.length){const p=document.createElement('p');p.className='muted';p.textContent='No hay publicaciones planificadas todavía.';box.append(p);return;}
+  for(const item of data){const row=document.createElement('div');row.className='row';const info=document.createElement('div');info.className='grow';const title=document.createElement('strong');title.textContent=item.title;const sub=document.createElement('small');sub.textContent=item.channel+' · '+item.content_type+' · '+(item.scheduled_at?new Date(item.scheduled_at).toLocaleString('es-EC'):'Sin fecha')+' · '+(item.status==='planned'?'Planificado':item.status==='published'?'Publicado':'Borrador');info.append(title,sub);if(item.caption){const cap=document.createElement('small');cap.textContent=item.caption.slice(0,120);info.append(cap);}const del=document.createElement('button');del.textContent='Eliminar';del.onclick=async()=>{if(!confirm('¿Eliminar este elemento del calendario?'))return;del.disabled=true;const {error}=await db.from('jimport_studio_calendar').delete().eq('id',item.id);if(error){$('calendarStatus').textContent=error.message;del.disabled=false;}else{await loadStudioCalendar();await loadStudioAnalytics();}};row.append(info,del);box.append(row);}
+ }catch(e){box.textContent='No se pudo cargar el calendario. Ejecuta JIMPORT_STUDIO_2.0.sql. Detalle: '+e.message;}
+}
+async function loadStudioAnalytics(){
+ const tiles=$('analyticsTiles'),list=$('videoAnalyticsList');if(!tiles||!list)return;
+ tiles.replaceChildren();list.replaceChildren();
+ try{
+  const [summary,assets,calendar,videos,queue]=await Promise.all([
+   db.rpc('jimport_studio_analytics_summary'),
+   db.from('jimport_studio_assets').select('id',{count:'exact',head:true}),
+   db.from('jimport_studio_calendar').select('id',{count:'exact',head:true}),
+   db.from('jimport_studio_videos').select('id,product_id,title,is_published'),
+   db.from('jimport_social_queue').select('product_id,facebook_status,instagram_status')
+  ]);
+  for(const result of [summary,assets,calendar,videos,queue])if(result.error)throw result.error;
+  const statsRows=summary.data||[];
+  const views=statsRows.reduce((n,x)=>n+Number(x.views||0),0);
+  const clicks=statsRows.reduce((n,x)=>n+Number(x.product_clicks||0),0);
+  const approved=(queue.data||[]).filter(x=>x.facebook_status==='published'&&x.instagram_status==='published').length;
+  const metrics=[['Reproducciones iniciadas',views],['Clics a ficha',clicks],['Flyers en la nube',assets.count||0],['Elementos en calendario',calendar.count||0],['Videos guardados',(videos.data||[]).length],['Publicaciones confirmadas',approved]];
+  for(const [label,value] of metrics){const tile=document.createElement('div');tile.className='progress-tile';const n=document.createElement('strong');n.className='metric';n.textContent=Number(value).toLocaleString('es-EC');const l=document.createElement('small');l.className='metric-label';l.textContent=label;tile.append(n,l);tiles.append(tile);}
+  const byId=new Map(statsRows.map(x=>[x.video_id,{views:Number(x.views||0),clicks:Number(x.product_clicks||0)}]));
+  const sorted=(videos.data||[]).map(v=>({...v,...(byId.get(v.id)||{views:0,clicks:0}),product:videoProductById(v.product_id)?.title||'Producto'}))
+    .sort((a,b)=>(b.views+b.clicks)-(a.views+a.clicks)).slice(0,8);
+  if(!sorted.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay videos para medir. Cuando compartas una página de video, aquí aparecerán las reproducciones y clics registrados.';list.append(p);}
+  for(const v of sorted){const row=document.createElement('div');row.className='row';const info=document.createElement('div');info.className='grow';const t=document.createElement('strong');t.textContent=v.title;const sub=document.createElement('small');sub.textContent=v.product+' · '+(v.is_published?'Público':'Oculto');info.append(t,sub);const count=document.createElement('span');count.className='badge';count.textContent=v.views+' vistas · '+v.clicks+' clics';row.append(info,count);list.append(row);}
+  $('analyticsStatus').textContent='Datos reales de Supabase. Las métricas comienzan a acumularse después del despliegue y la migración.';
+ }catch(e){const p=document.createElement('p');p.className='muted';p.textContent='No se pudieron consultar las analíticas. Ejecuta JIMPORT_STUDIO_2.0.sql. Detalle: '+e.message;list.append(p);$('analyticsStatus').textContent='';}
+}
+async function marketingApi(body){
+ const headers=await aiAuth();const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'No se pudo consultar la conexión de redes.');
+ return data;
+}
+async function checkSocialConnections(){
+ const box=$('socialNetworkStatus');box.replaceChildren();
+ try{const data=await marketingApi({action:'status'});const entries=[['Facebook',data.networks?.Facebook],['Instagram',data.networks?.Instagram],['Telegram',data.networks?.Telegram]];
+  for(const [name,connected] of entries){const tile=document.createElement('div');tile.className='progress-tile';const n=document.createElement('strong');n.textContent=connected?'Conectado':'No conectado';const l=document.createElement('small');l.textContent=name;tile.append(n,l);box.append(tile);}
+  $('socialStatus').textContent=data.account?'Cuenta Meta conectada: '+data.account:'Estado consultado. Si Meta no está configurado, revisa las variables privadas de Vercel.';
+ }catch(e){const tile=document.createElement('div');tile.className='progress-tile';tile.textContent='Conexión pendiente de configurar';box.append(tile);$('socialStatus').textContent=e.message;}
+}
+async function connectMeta(){
+ const button=$('connectMeta');button.disabled=true;
+ try{const data=await marketingApi({action:'connect-meta'});if(!data.url)throw Error('Meta no devolvió el enlace de autorización.');location.href=data.url;}
+ catch(e){$('socialStatus').textContent='No se pudo iniciar la conexión: '+e.message+'. Requiere configurar la app oficial de Meta y sus secretos en Vercel.';button.disabled=false;}
+}
+
+async function createCampaignPack(){
+ if(!current)return;const p=current;
+ const prompt=[
+  'Actúa como director de marketing digital y copywriter senior de JIMPORT Ecuador.',
+  'Crea un paquete comercial completo para promocionar este producto en Instagram, Facebook y TikTok. No generes precios, descuentos ni cifras monetarias. No inventes datos técnicos: utiliza solo la información confirmada.',
+  'Entrega: 1) tres titulares distintos, 2) tres descripciones comerciales adaptadas a cada red, 3) cinco ganchos para videos cortos, 4) un guion vertical de 20 segundos por escenas, 5) textos breves en pantalla, 6) llamada a la acción hacia la ficha exacta del catálogo, 7) hashtags relevantes sin exceso, 8) una sugerencia de calendario de tres publicaciones.',
+  'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+(cleanDescription(p.description)||'Usa únicamente la información disponible del catálogo.')+'.',
+  'Enlace directo: '+productDestination(p.id)+'. Sitio: jimport-web.vercel.app.',
+  'Tono: profesional, convincente, natural y orientado a convertir consultas en ventas. No afirmes que el producto tiene funciones que no estén confirmadas.'
+ ].join('\n\n');
+ try{await navigator.clipboard.writeText(prompt);window.open('https://chatgpt.com/','_blank','noopener,noreferrer');$('aiState').textContent='Paquete de campaña copiado. Pégalo en ChatGPT para crear los textos y guiones.';}
+ catch{$('aiState').textContent='No se pudo copiar automáticamente. Abre el detalle del prompt y copia manualmente.';}
+}
+$('campaignPack')?.addEventListener('click',createCampaignPack);
+
+$('noPriceConfirm')?.addEventListener('change',controls);
+$('saveCreative')?.addEventListener('click',saveCreativeToCloud);
+$('refreshLibrary')?.addEventListener('click',loadStudioLibrary);
+$('saveCalendar')?.addEventListener('click',saveCalendarItem);
+$('refreshCalendar')?.addEventListener('click',loadStudioCalendar);
+$('refreshAnalytics')?.addEventListener('click',loadStudioAnalytics);
+$('checkSocial')?.addEventListener('click',checkSocialConnections);
+$('connectMeta')?.addEventListener('click',connectMeta);
+
+try{const {data,error}=await db.rpc('jimport_is_admin');if(error||!data)throw Error('Entra al administrador con tu cuenta.');$('studio').hidden=false;const r=await fetch('/api/meta-catalog.csv',{cache:'no-store'});if(!r.ok)throw Error('El catálogo aún no está disponible.');try{logo=await img(location.origin+'/assets/logo-jimport.png');}catch{$('aiState').textContent='No se pudo cargar tu logo original; recarga la página.';}await loadDrafts();products=parseCSV(await r.text()).filter(p=>p.availability==='in stock'&&p.id&&p.image_link.startsWith('https://')&&/^[0-9]+[.][0-9]{2} USD$/.test(p.price));await history();populate();refreshProgress();fillVideoProducts();fillCalendarProducts();await refreshStudioVideos();await Promise.all([loadStudioLibrary(),loadStudioCalendar(),loadStudioAnalytics(),checkSocialConnections()]);$status.textContent=products.length+' productos disponibles · revisa y aprueba cada publicación antes de enviarla.';}catch(e){$status.textContent=e.message;$('login').hidden=false;}
 })();

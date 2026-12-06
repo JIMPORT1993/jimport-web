@@ -1,6 +1,7 @@
 # JIMPORT Social Catalog Premium
 
 ## Qué hace
+- Los flyers visuales de este flujo se generan sin precios impresos. El precio interno se conserva para validar cambios del catálogo; el texto de publicación puede incluir el precio vigente.
 - Usa el mismo origen público dinámico de Meta (`/api/meta-catalog.csv`); no modifica el catálogo ni la conexión de WhatsApp.
 - Añade al panel admin una herramienta de búsqueda y diseño, fotos reales, precio, textos, JPG descargable de publicación 4:5, 1:1 o historia 9:16.
 - Cada producto nuevo guardado en Supabase después de instalar la migración queda registrado automáticamente en una cola. No se publican masivamente los productos existentes.

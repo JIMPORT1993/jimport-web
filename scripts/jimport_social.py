@@ -62,11 +62,9 @@ def render(p, photo, logo=None):
         lines=[x if len(x)<70 else x[:67]+'…' for x in lines]
     y=937
     for line in lines[:3]:d.text((78,y),line,font=f,fill='#ffffff');y+=sz+8
-    price=p['price'].replace(' USD','')
-    d.text((78,1115),'$'+price,font=fit(d,'$'+price,580,75),fill='#ffffff')
-    d.text((80,1200),'Precio al publicar · consulta disponibilidad',font=font(22),fill='#a7c9e8')
-    d.rounded_rectangle((698,1126,998,1190),radius=20,fill='#6de2ff')
-    d.text((848,1158),'VER CATÁLOGO',font=font(24,True),anchor='mm',fill='#102037')
+    d.text((78,1115),'Descubre todos los detalles en nuestro catálogo',font=fit(d,'Descubre todos los detalles en nuestro catálogo',900,30),fill='#a7c9e8')
+    d.rounded_rectangle((698,1160,998,1224),radius=20,fill='#6de2ff')
+    d.text((848,1192),'VER CATÁLOGO',font=font(24,True),anchor='mm',fill='#102037')
     d.text((W//2,1273),'jimport-web.vercel.app',font=font(25,True),anchor='mm',fill='#e5efff')
     out=io.BytesIO();im.save(out,'JPEG',quality=91,optimize=True);return out.getvalue()
 
