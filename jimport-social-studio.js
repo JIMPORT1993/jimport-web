@@ -5,7 +5,7 @@ if(!cfg||!window.supabase){$status.textContent='No se cargó la configuración d
 const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let products=[], current=null, theme='editorial', custom=null, seq=0, ready=false, busy=false, realPhoto=null;
-const themes={editorial:{bg:'#101727',end:'#263e59',accent:'#a9d6f5',paper:'#f3f6fa',ink:'#122138'},neon:{bg:'#0b1027',end:'#123d46',accent:'#80ffda',paper:'#effdf8',ink:'#0b292c'},lux:{bg:'#211816',end:'#423023',accent:'#efcc86',paper:'#fff8eb',ink:'#342315'}};
+const themes={editorial:{bg:'#ffffff',ink:'#101820',muted:'#59636b',accent:'#156a82',line:'#d8e0e4'},neon:{bg:'#17232e',ink:'#ffffff',muted:'#b9ccd7',accent:'#8de2df',line:'#45606e'},lux:{bg:'#efe8df',ink:'#292722',muted:'#67615b',accent:'#7d5e37',line:'#c8b9a6'}};
 function parseCSV(text){let all=[],row=[],s='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(q&&text[i+1]==='"'){s+='"';i++;}else q=!q;}else if(c===','&&!q){row.push(s);s='';}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(s);if(row.some(Boolean))all.push(row);row=[];s='';}else s+=c;}if(s||row.length){row.push(s);all.push(row);}const h=all.shift()||[];if(h[0])h[0]=h[0].replace(/^\uFEFF/,'');return all.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||''])));}
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function controls(){ $('approve').disabled=!ready||busy; $('download').disabled=!ready||busy; $('reference').disabled=!current||busy; $('prompt').disabled=!current||busy; }
@@ -23,35 +23,48 @@ async function productPhoto(url){
 }
 function clearRealPhoto(){if(realPhoto)URL.revokeObjectURL(realPhoto);realPhoto=null;$('realPhoto').value='';}
 function rect(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
-function fit(s,w,start,min=22,weight=700){for(let n=start;n>=min;n-=2){ctx.font=weight+' '+n+'px system-ui';if(ctx.measureText(s).width<=w)return n;}return min;}
-function line(s,x,y,w,size,color,weight=700){fit(s,w,size,20,weight);ctx.fillStyle=color;ctx.fillText(s,x,y,w);}
-function wrap(s,w,size){let a=[],part='';ctx.font='800 '+size+'px system-ui';for(const word of s.split(/\s+/)){let next=(part+' '+word).trim();if(ctx.measureText(next).width>w&&part){a.push(part);part=word;}else part=next;}if(part)a.push(part);return a;}
+function fit(s,w,start,min=22,weight=700){for(let n=start;n>=min;n-=2){ctx.font=(Math.round(weight/100)*100)+' '+n+'px Arial, sans-serif';if(ctx.measureText(s).width<=w)return n;}return min;}
+function line(s,x,y,w,size,color,weight=700){fit(s,w,size,20,weight);ctx.fillStyle=color;const measured=ctx.measureText(s).width;ctx.save();ctx.translate(x,y);if(measured>w)ctx.scale(w/measured,1);ctx.fillText(s,0,0);ctx.restore();}
+function wrap(s,w,size){let a=[],part='';ctx.font='800 '+size+'px Arial, sans-serif';for(const word of s.split(/\s+/)){let next=(part+' '+word).trim();if(ctx.measureText(next).width>w&&part){a.push(part);part=word;}else part=next;}if(part)a.push(part);return a;}
 function contain(i,x,y,w,h){let k=Math.min(w/i.naturalWidth,h/i.naturalHeight),iw=i.naturalWidth*k,ih=i.naturalHeight*k;ctx.drawImage(i,x+(w-iw)/2,y+(h-ih)/2,iw,ih);}
 function cover(i,x,y,w,h){const k=Math.max(w/i.naturalWidth,h/i.naturalHeight),iw=i.naturalWidth*k,ih=i.naturalHeight*k;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(i,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.restore();}
+// Crop only white/transparent outer margins, never distort or erase product pixels.
+function framedPhoto(i,x,y,w,h){
+ const scale=Math.min(1,450/Math.max(i.naturalWidth,i.naturalHeight)), c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*scale));c.height=Math.max(1,Math.round(i.naturalHeight*scale));const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(i,0,0,c.width,c.height);
+ let sx=0,sy=0,sw=i.naturalWidth,sh=i.naturalHeight;
+ try{const a=q.getImageData(0,0,c.width,c.height).data,W=c.width,H=c.height;const blank=(x,y)=>{const k=(y*W+x)*4;return a[k+3]<20||Math.min(a[k],a[k+1],a[k+2])>=238;};let edge=0,white=0;
+ for(let X=0;X<W;X++){white+=blank(X,0)+blank(X,H-1);edge+=2;}for(let Y=0;Y<H;Y++){white+=blank(0,Y)+blank(W-1,Y);edge+=2;}
+ if(white/edge>.97){let l=W,r=-1,t=H,b=-1;for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++)if(!blank(X,Y)){l=Math.min(l,X);r=Math.max(r,X);t=Math.min(t,Y);b=Math.max(b,Y);}
+ if(r-l>W*.05&&b-t>H*.05){const pad=Math.max(3,Math.round(Math.max(r-l,b-t)*.06));l=Math.max(0,l-pad);t=Math.max(0,t-pad);r=Math.min(W,r+pad+1);b=Math.min(H,b+pad+1);sx=l/W*i.naturalWidth;sy=t/H*i.naturalHeight;sw=(r-l)/W*i.naturalWidth;sh=(b-t)/H*i.naturalHeight;}}}catch{}
+ const k=Math.min(w/sw,h/sh);ctx.drawImage(i,sx,sy,sw,sh,x+(w-sw*k)/2,y+(h-sh*k)/2,sw*k,sh*k);
+}
 async function render(){syncPrompt();const id=++seq;ready=false;controls();$('imageState').textContent='Preparando vista previa…';if(!current){ctx.clearRect(0,0,1080,1350);$('imageState').textContent='Selecciona un producto.';return;}const p=current,t=themes[theme];
 try{
  const pic=await productPhoto(custom||realPhoto||$('photo').value);if(id!==seq)return;
  ctx.fillStyle=t.bg;ctx.fillRect(0,0,1080,1350);
  if(custom){contain(pic,0,0,1080,1350);}
  else{
-  const g=ctx.createLinearGradient(0,0,1080,1350);g.addColorStop(0,t.bg);g.addColorStop(1,t.end);ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
-  ctx.strokeStyle=t.accent;ctx.globalAlpha=.18;ctx.lineWidth=2;for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(1010,290,140+i*55,200+i*55,-.5,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
-  rect(60,60,70,7,4,t.accent);line('JIMPORT',60,112,700,48,'#ffffff',850);line('TECNOLOGÍA PREMIUM',62,148,680,22,t.accent,650);line('ECUADOR',875,112,145,23,t.accent);
-  rect(60,184,960,675,35,t.paper);ctx.fillStyle=t.ink;ctx.globalAlpha=.07;ctx.beginPath();ctx.ellipse(540,794,300,30,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-  contain(pic,100,219,880,570);
-  const h=$('headline').value.trim()||'Descubre tecnología premium';line(h.toUpperCase(),80,898,920,29,t.accent,750);
-  const title=p.title;let sz=56,ln;for(;sz>=24;sz-=2){ln=wrap(title,920,sz);if(ln.length<=3&&ln.every(l=>ctx.measureText(l).width<=920))break;}ln.slice(0,3).forEach((l,j)=>line(l,80,958+j*(sz+5),920,sz,'#ffffff',800));
-  const price=$('price').checked?'$'+p.price.replace(' USD',''):'Descúbrelo online';line(price,80,1172,570,80,'#ffffff',850);
-  rect(700,1100,320,84,16,t.accent);line('VER CATÁLOGO',722,1153,280,27,t.ink,800);
-  ctx.strokeStyle=t.accent;ctx.globalAlpha=.4;ctx.beginPath();ctx.moveTo(80,1210);ctx.lineTo(1000,1210);ctx.stroke();ctx.globalAlpha=1;
-  line('jimport-web.vercel.app',80,1270,820,32,'#fff',650);
-  line('Consulta stock y precio actual',80,1305,820,23,t.accent,500);
+  // Editorial composition: no decorative bubbles, double frames or simulated buttons.
+  line('JIMPORT',64,100,620,45,t.ink,800);line('ECUADOR  /  TECNOLOGÍA PREMIUM',64,154,950,24,t.muted,550);
+  ctx.fillStyle=t.line;ctx.fillRect(64,185,952,2);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,200,1080,702);
+  framedPhoto(pic,70,226,940,650);
+  const brand=(p.brand||'JIMPORT').toUpperCase();line(brand+'  /  '+($('headline').value.trim()||'Tecnología premium').toUpperCase(),64,952,952,25,t.accent,650);
+  let sz=54,ln;for(;sz>=22;sz-=2){ln=wrap(p.title,952,sz);if(ln.length<=3)break;}
+  ln.slice(0,3).forEach((l,j)=>line(l,64,1018+j*(sz+4),952,sz,t.ink,750));
+  const price=$('price').checked?'$'+p.price.replace(' USD',''):'Ver precio online';line(price,64,1224,950,66,t.ink,750);
+  ctx.fillStyle=t.line;ctx.fillRect(64,1260,952,2);
+  line('jimport-web.vercel.app',64,1316,900,28,t.muted,550);
  }
- ready=true;$('imageState').textContent=custom?'Flyer importado · revisa el contenido antes de aprobar':'Diseño listo para revisar y aprobar.';
+ ready=true;$('imageState').textContent=custom?'Flyer importado · revisa antes de aprobar':'Ficha visual lista · foto real, sin deformación. El enlace compartible abre la ficha de tu web.';
 }catch(e){if(id===seq)$('imageState').textContent=e.message;}finally{if(id===seq)controls();}
 }
+function shareURL(){return current?location.origin+'/api/social-product?id='+encodeURIComponent(current.id):'';}
+function updateShare(){const a=$('openProduct');$('copyProduct').disabled=!current;$('shareFB').disabled=!current;a.hidden=!current;if(current)a.href=current.link;else a.removeAttribute('href');$('shareStatus').textContent='';}
+$('copyProduct').onclick=async()=>{if(!current)return;try{await navigator.clipboard.writeText(shareURL());$('shareStatus').textContent='Enlace copiado. Pégalo en Facebook o en el sticker de enlace de una historia de Instagram.';}catch{$('shareStatus').textContent=shareURL();}};
+$('shareFB').onclick=()=>{if(current)window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shareURL()),'_blank','noopener,noreferrer');};
 function clearCustom(){if(custom)URL.revokeObjectURL(custom);custom=null;$('upload').value='';}
-function choose(){clearCustom();clearRealPhoto();current=products.find(p=>p.id===$('product').value)||null;$('photo').replaceChildren();if(current){const urls=[...new Set([current.image_link,...(current.additional_image_link||'').split(',')].filter(u=>u.startsWith('https://')))];$('photo').replaceChildren(...urls.map((u,i)=>new Option('Foto '+(i+1),u)));$('caption').value=('✦ '+current.title+'\n'+(current.description||'').slice(0,240)+'\n'+($('price').checked?'Precio al publicar: '+current.price+'\n':'')+'Consulta precio y stock en '+current.link+'\n#JIMPORT #TecnologíaPremium #Ecuador').slice(0,2200);}else $('caption').value='';render();}
+function choose(){clearCustom();clearRealPhoto();current=products.find(p=>p.id===$('product').value)||null;$('photo').replaceChildren();if(current){const urls=[...new Set([current.image_link,...(current.additional_image_link||'').split(',')].filter(u=>u.startsWith('https://')))];$('photo').replaceChildren(...urls.map((u,i)=>new Option('Foto '+(i+1),u)));$('caption').value=(current.title+'\n'+($('price').checked?'Precio al publicar: '+current.price+'\n':'')+'Ver ficha, fotos y disponibilidad: '+shareURL()+'\n\n'+(current.description||'').replace(/\s+/g,' ').slice(0,240)+'\n#JIMPORT #TecnologíaPremium #Ecuador').slice(0,2200);}else $('caption').value='';updateShare();render();}
 function populate(){const prev=$('product').value,list=products.filter(p=>norm(p.title+' '+p.brand+' '+p.product_type).includes(norm($('search').value)));$('product').replaceChildren(...list.map(p=>new Option(p.title+' · '+p.price,p.id)));if(list.some(p=>p.id===prev))$('product').value=prev;choose();}
 const jpeg=()=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo exportar la imagen.')),'image/jpeg',.94));
 async function history(){const {data,error}=await db.from('jimport_social_queue').select('product_id,approved_at,approved_image_path,approved_price,facebook_status,instagram_status,last_error').order('approved_at',{ascending:false,nullsFirst:false}).limit(500);const box=$('history');box.replaceChildren();if(error){box.textContent='Actualización SQL pendiente: '+error.message;return;}let visible=0;for(const r of data||[]){if(!r.approved_at&&r.facebook_status==='pending'&&r.instagram_status==='pending')continue;visible++;const p=products.find(p=>p.id===r.product_id),e=document.createElement('div');e.className='row';if(r.approved_image_path){const photo=document.createElement('img');photo.className='thumb';photo.alt='Flyer guardado';photo.src=db.storage.from('jimport-social').getPublicUrl(r.approved_image_path).data.publicUrl;e.append(photo);}const info=document.createElement('div');info.className='grow';const name=document.createElement('strong');name.textContent=p?.title||r.product_id;const detail=document.createElement('small');let isPending=r.facebook_status==='pending'&&r.instagram_status==='pending';detail.textContent=isPending?(!p?'Sin disponibilidad: no saldrá':p.price!==r.approved_price?'Precio cambiado: requiere aprobar de nuevo':'Aprobado · pendiente de horario'):'Facebook: '+r.facebook_status+' · Instagram: '+r.instagram_status;info.append(name,detail);if(r.last_error){const er=document.createElement('small');er.textContent=r.last_error;info.append(er);}e.append(info);if(isPending){const b=document.createElement('button');b.textContent='Retirar aprobación';b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc('jimport_studio_revoke',{p_id:r.product_id});if(error){$status.textContent=error.message;b.disabled=false;}else{await history();}};e.append(b);}box.append(e);}if(!visible)box.textContent='No hay productos aprobados todavía.';}
