@@ -88,15 +88,3 @@ No borres `config.js`: conserva la configuración de Supabase y WhatsApp de tu t
 4. El producto original no se modifica. Puedes editar, activar, ocultar o eliminar la promoción.
 5. Si el producto no tiene imagen, añade su URL o pega una imagen pública en la promoción.
 6. Si sigue fallando, el panel muestra el mensaje exacto de Supabase para diagnosticar el problema.
-
-
-## JIMPORT Studio — videos propios y enlaces de producto
-
-1. Ejecuta `VIDEO_STUDIO_JIMPORT.sql` una sola vez en Supabase SQL Editor.
-2. Despliega los archivos actualizados del repositorio.
-3. Entra a `/social-studio.html` con tu cuenta administradora.
-4. En **Videos propios y enlaces a productos**, selecciona el producto, título y MP4 (máximo 40 MB).
-5. Pulsa **Subir video y crear enlace**. JIMPORT guarda el video en Supabase Storage y crea una página pública `/api/social-video?id=...`.
-6. Comparte ese enlace. La página muestra el video y un botón **Ver producto en JIMPORT** que abre la ficha exacta.
-
-La carga admite MP4 de hasta 40 MB. El enlace público requiere que el video esté publicado. El botón de compartir facilita el envío, pero la publicación del archivo de video en Instagram, Facebook o TikTok sigue haciéndose desde las aplicaciones/plataformas; JIMPORT Studio no publica automáticamente en esas redes.

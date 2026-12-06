@@ -24,6 +24,12 @@ class Test(unittest.TestCase):
     def test_render(self):
         result=Image.open(io.BytesIO(m.render(P,Image.open(io.BytesIO(self.img)))))
         self.assertEqual(result.size,(1080,1350));self.assertEqual(result.format,'JPEG')
+    def test_render_never_prints_catalog_price(self):
+        photo=Image.open(io.BytesIO(self.img))
+        first=m.render(P,photo)
+        changed=dict(P,price='999.99 USD')
+        second=m.render(changed,photo)
+        self.assertEqual(first,second)
     def test_queue(self):
         for fail,status in [(False,'published'),(True,'review')]:
             f=Fake(fail)
