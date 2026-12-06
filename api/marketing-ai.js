@@ -84,7 +84,7 @@ async function callback(req,res){
   console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
   // Expose only non-secret provider diagnostics to the return URL.
   // Never include OAuth codes, tokens, app secrets, or provider messages.
-  const safeNumber=value=>/^\\d{1,8}$/.test(String(value??''))?String(value):'';
+  const safeNumber=value=>/^\d{1,8}$/.test(String(value??''))?String(value):'';
   const reason=[
    stage+'_failed',
    Number.isInteger(detail.httpStatus)?'http'+detail.httpStatus:null,
