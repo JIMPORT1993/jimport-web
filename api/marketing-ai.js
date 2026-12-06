@@ -4,7 +4,7 @@ const crypto=require('node:crypto');
 const SITE_FALLBACK='https://jimport-web.vercel.app';
 const origin=()=>{const raw=String(env.SOCIAL_ORIGIN||'').trim();const u=new URL(raw);if(u.protocol!=='https:'||u.origin!==raw)throw Error('SOCIAL_ORIGIN debe ser https://jimport-web.vercel.app sin barra final');return u.origin;};
 const safeOrigin=()=>{try{return origin();}catch{return SITE_FALLBACK;}};
-const studioReturn=(status,reason)=>{const u=new URL('/social-studio.html',safeOrigin());u.searchParams.set('meta',status);if(reason)u.searchParams.set('reason',reason);return u.toString();};
+const studioReturn=(status,reason,extra={})=>{const u=new URL('/social-studio.html',safeOrigin());u.searchParams.set('meta',status);if(reason)u.searchParams.set('reason',reason);if(extra.detail)u.searchParams.set('detail',String(extra.detail).replace(/[\\r\\n]+/g,' ').slice(0,180));if(extra.trace&&/^[A-Za-z0-9_-]{4,80}$/.test(extra.trace))u.searchParams.set('trace',extra.trace);return u.toString();};
 const key=()=>{if(!/^[a-f0-9]{64}$/i.test(env.SOCIAL_ENCRYPTION_KEY||''))throw Error('Configura clave de cifrado');return Buffer.from(env.SOCIAL_ENCRYPTION_KEY,'hex');};
 function seal(v){const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',key(),iv);const b=Buffer.concat([c.update(JSON.stringify(v)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),b]).toString('base64url');}
 function unseal(v){const b=Buffer.from(v,'base64url'),d=crypto.createDecipheriv('aes-256-gcm',key(),b.subarray(0,12));d.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]));}
@@ -38,7 +38,7 @@ async function callback(req,res){
  res.setHeader('Referrer-Policy','no-referrer');
  res.setHeader('Cache-Control','no-store');
  res.setHeader('Set-Cookie','jimport_oauth=; Max-Age=0; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');
- const finish=(status,reason)=>res.redirect(303,studioReturn(status,reason));
+ const finish=(status,reason,extra)=>res.redirect(303,studioReturn(status,reason,extra));
  const q=req.query||{};
  if(q.error){
   const denied=String(q.error)==='access_denied';
@@ -55,7 +55,7 @@ async function callback(req,res){
   if(typeof q.code!=='string'||!q.code)return finish('error','authorization_code_missing');
 
   stage='oauth_code_exchange';
-  const params=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:redirect(),code:q.code});
+  const callbackUri=typeof state.redirectUri==='string'?state.redirectUri:redirect();\n  const params=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:callbackUri,code:q.code});
   const token=await request(graph()+'oauth/access_token?'+params);
   if(!token?.access_token)throw Object.assign(new Error('Meta no devolvió access token'),{service:'meta',providerCode:'missing_access_token'});
 
@@ -79,11 +79,11 @@ async function callback(req,res){
    httpStatus:error?.httpStatus||null,
    providerCode:error?.providerCode||null,
    providerType:error?.providerType||null,
-   providerSubcode:error?.providerSubcode||null
+   providerSubcode:error?.providerSubcode||null,\n   providerMessage:error?.providerMessage||null,\n   fbtraceId:error?.fbtraceId||null
   };
   console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
   // Expose only non-secret provider diagnostics to the return URL.
-  // Never include OAuth codes, tokens, app secrets, or provider messages.
+  // Never include OAuth codes, tokens, or app secrets. Only a short Meta error message and trace ID are shown.
   const safeNumber=value=>/^\d{1,8}$/.test(String(value??''))?String(value):'';
   const reason=[
    stage+'_failed',
@@ -92,7 +92,7 @@ async function callback(req,res){
    safeNumber(detail.providerCode)?'code'+safeNumber(detail.providerCode):null,
    safeNumber(detail.providerSubcode)?'subcode'+safeNumber(detail.providerSubcode):null
   ].filter(Boolean).join('_');
-  return finish('error',reason);
+  return finish('error',reason,{detail:detail.providerMessage,trace:detail.fbtraceId});
  }
 }
 
@@ -108,7 +108,7 @@ async function request(url,opts={}){
   error.httpStatus=r.status;
   error.providerCode=d?.error?.code??d?.code??null;
   error.providerType=d?.error?.type??null;
-  error.providerSubcode=d?.error?.error_subcode??null;
+  error.providerSubcode=d?.error?.error_subcode??null;\n  error.providerMessage=clean(d?.error?.message||d?.message||'',180);\n  error.fbtraceId=d?.error?.fbtrace_id||null;
   throw error;
  }
  return d;
@@ -118,7 +118,7 @@ function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
 const b=req.body||{};try{
-if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url');res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:redirect(),state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',response_type:'code'})});}
+if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',response_type:'code'})});}
 if(b.action==='disconnect-meta'){if(!metaReady())throw Error('Meta no configurado');const r=await fetch(table+'?id=eq.meta',{method:'DELETE',headers:db()});if(!r.ok)throw Error('No se pudo desconectar');return res.json({ok:true});}
 const diagnostic=metaDiagnostics();
 let connection=null,connectionStoreReady=null,connectionStoreError=null;
