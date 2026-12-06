@@ -394,52 +394,18 @@ async function marketingApi(body){
  const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'No se pudo consultar la conexión de redes.');
  return data;
 }
-function renderMetaSetup(setup){
- const box=$('metaConfigValues');if(!box)return;box.replaceChildren();
- const data=setup||{};
- const rows=[
-  ['Dominio de la app · Meta > Configuración básica',data.appDomain||'No disponible'],
-  ['URL de retorno OAuth · Meta > Inicio de sesión',data.redirectUri||'No disponible'],
-  ['SOCIAL_ORIGIN · Vercel / Production',data.socialOrigin||'No configurado'],
-  ['ID de aplicación',data.appId||'No configurado'],
-  ['ID de página de Facebook',data.pageId||'No configurado']
- ];
- for(const [label,value] of rows){const item=document.createElement('div');item.className='meta-config-item';const title=document.createElement('strong');title.textContent=label;const code=document.createElement('code');code.textContent=value;item.append(title,code);box.append(item);}
- const appLink=$('metaBasicLink'),loginLink=$('metaLoginLink');if(appLink)appLink.href=data.appSettingsUrl||'https://developers.facebook.com/apps/';if(loginLink)loginLink.href=data.loginSettingsUrl||'https://developers.facebook.com/apps/';
- const missing=Array.isArray(data.missing)?data.missing:[];const mismatch=Boolean(data.socialOrigin&&data.socialOrigin!==location.origin);
- const status=$('metaConfigStatus');
- if(mismatch)status.textContent='ATENCIÓN: el dominio donde abriste JIMPORT ('+location.origin+') no coincide con SOCIAL_ORIGIN de Vercel ('+data.socialOrigin+'). Usa el dominio principal jimport-web.vercel.app y deja SOCIAL_ORIGIN exactamente igual.';
- else if(missing.length)status.textContent='Faltan variables privadas en Vercel: '+missing.join(', ')+'. No intentes conectar hasta completar estas variables.';
- else status.textContent='Variables de servidor completas. Falta confirmar en Meta que App Domains incluya exactamente el dominio mostrado y que Valid OAuth Redirect URIs incluya la URL de retorno completa.';
-}
 async function checkSocialConnections(){
  const box=$('socialNetworkStatus');box.replaceChildren();
- try{const data=await marketingApi({action:'status'});renderMetaSetup(data.metaSetup);const entries=[['Facebook',data.networks?.Facebook],['Instagram',data.networks?.Instagram],['Telegram',data.networks?.Telegram]];
+ try{const data=await marketingApi({action:'status'});const entries=[['Facebook',data.networks?.Facebook],['Instagram',data.networks?.Instagram],['Telegram',data.networks?.Telegram]];
   for(const [name,connected] of entries){const tile=document.createElement('div');tile.className='progress-tile';const n=document.createElement('strong');n.textContent=connected?'Conectado':'No conectado';const l=document.createElement('small');l.textContent=name;tile.append(n,l);box.append(tile);}
-  $('socialStatus').textContent=data.connectionError|| (data.account?'Cuenta Meta conectada: '+data.account:'Estado consultado. Revisa los valores de dominio indicados abajo antes de autorizar.');
+  $('socialStatus').textContent=data.account?'Cuenta Meta conectada: '+data.account:'Estado consultado. Si Meta no está configurado, revisa las variables privadas de Vercel.';
  }catch(e){const tile=document.createElement('div');tile.className='progress-tile';tile.textContent='Conexión pendiente de configurar';box.append(tile);$('socialStatus').textContent=e.message;}
 }
 async function connectMeta(){
  const button=$('connectMeta');button.disabled=true;
- try{
-  const status=await marketingApi({action:'status'});renderMetaSetup(status.metaSetup);
-  if(!status.metaReady)throw Error('Faltan variables privadas: '+(status.metaSetup?.missing||[]).join(', '));
-  if(status.connectionError)throw Error(status.connectionError);
-  if(status.metaSetup?.socialOrigin&&status.metaSetup.socialOrigin!==location.origin)throw Error('El dominio de JIMPORT no coincide con SOCIAL_ORIGIN. Abre https://jimport-web.vercel.app y corrige la variable en Vercel.');
-  const data=await marketingApi({action:'connect-meta'});if(!data.url)throw Error('Meta no devolvió el enlace de autorización.');location.href=data.url;
- }catch(e){$('socialStatus').textContent='No se pudo iniciar la conexión: '+e.message;button.disabled=false;}
+ try{const data=await marketingApi({action:'connect-meta'});if(!data.url)throw Error('Meta no devolvió el enlace de autorización.');location.href=data.url;}
+ catch(e){$('socialStatus').textContent='No se pudo iniciar la conexión: '+e.message+'. Requiere configurar la app oficial de Meta y sus secretos en Vercel.';button.disabled=false;}
 }
-function handleMetaReturn(){
- const url=new URL(location.href),result=url.searchParams.get('meta');if(!result)return;
- const reason=url.searchParams.get('reason');
- $('socialStatus').textContent=result==='connected'?'Autorización de Meta completada. '+(reason||'')+'. Se actualizará el estado de Facebook e Instagram.':'Meta no completó la autorización. '+(reason||'Revisa App Domains, Valid OAuth Redirect URIs y los permisos de la aplicación.');
- url.searchParams.delete('meta');url.searchParams.delete('reason');window.history.replaceState({},'',url.toString());
-}
-$('copyMetaConfig')?.addEventListener('click',async()=>{
- const setup=await marketingApi({action:'status'}).catch(()=>null);const d=setup?.metaSetup;if(!d)return $('metaConfigStatus').textContent='No se pudo recuperar la configuración.';
- const text='META APP DOMAINS: '+(d.appDomain||'No configurado')+'\nVALID OAUTH REDIRECT URI: '+(d.redirectUri||'No configurado')+'\nSOCIAL_ORIGIN: '+(d.socialOrigin||'No configurado');
- try{await navigator.clipboard.writeText(text);$('metaConfigStatus').textContent='Valores copiados. Pégalos en la configuración de Meta.';}catch{$('metaConfigStatus').textContent=text;}
-});
 
 async function createCampaignPack(){
  if(!current)return;const p=current;
@@ -465,5 +431,5 @@ $('refreshAnalytics')?.addEventListener('click',loadStudioAnalytics);
 $('checkSocial')?.addEventListener('click',checkSocialConnections);
 $('connectMeta')?.addEventListener('click',connectMeta);
 
-try{const {data,error}=await db.rpc('jimport_is_admin');if(error||!data)throw Error('Entra al administrador con tu cuenta.');$('studio').hidden=false;const r=await fetch('/api/meta-catalog.csv',{cache:'no-store'});if(!r.ok)throw Error('El catálogo aún no está disponible.');try{logo=await img(location.origin+'/assets/logo-jimport.png');}catch{$('aiState').textContent='No se pudo cargar tu logo original; recarga la página.';}await loadDrafts();products=parseCSV(await r.text()).filter(p=>p.availability==='in stock'&&p.id&&p.image_link.startsWith('https://')&&/^[0-9]+[.][0-9]{2} USD$/.test(p.price));await history();populate();refreshProgress();fillVideoProducts();fillCalendarProducts();await refreshStudioVideos();await Promise.all([loadStudioLibrary(),loadStudioCalendar(),loadStudioAnalytics(),checkSocialConnections()]);handleMetaReturn();if(new URLSearchParams(location.search).get('meta')==='connected')await checkSocialConnections();$status.textContent=products.length+' productos disponibles · revisa y aprueba cada publicación antes de enviarla.';}catch(e){$status.textContent=e.message;$('login').hidden=false;}
+try{const {data,error}=await db.rpc('jimport_is_admin');if(error||!data)throw Error('Entra al administrador con tu cuenta.');$('studio').hidden=false;const r=await fetch('/api/meta-catalog.csv',{cache:'no-store'});if(!r.ok)throw Error('El catálogo aún no está disponible.');try{logo=await img(location.origin+'/assets/logo-jimport.png');}catch{$('aiState').textContent='No se pudo cargar tu logo original; recarga la página.';}await loadDrafts();products=parseCSV(await r.text()).filter(p=>p.availability==='in stock'&&p.id&&p.image_link.startsWith('https://')&&/^[0-9]+[.][0-9]{2} USD$/.test(p.price));await history();populate();refreshProgress();fillVideoProducts();fillCalendarProducts();await refreshStudioVideos();await Promise.all([loadStudioLibrary(),loadStudioCalendar(),loadStudioAnalytics(),checkSocialConnections()]);$status.textContent=products.length+' productos disponibles · revisa y aprueba cada publicación antes de enviarla.';}catch(e){$status.textContent=e.message;$('login').hidden=false;}
 })();

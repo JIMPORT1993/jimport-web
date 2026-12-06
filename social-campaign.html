@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>JIMPORT · Descubre productos</title>
+<meta name="description" content="Descubre productos de tecnología en JIMPORT Ecuador.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090e19;--panel:#121b2b;--line:#29374c;--text:#f6f8fc;--muted:#a9b6c9;--purple:#b54cff;--cyan:#73dfff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#172342 0,#090e19 58%);font:16px system-ui,sans-serif;color:var(--text)}
+main{max-width:1100px;margin:auto;padding:22px 18px 70px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 20px;border-bottom:1px solid var(--line)}
+header img{width:155px;max-height:65px;object-fit:contain}header a{color:var(--cyan);text-decoration:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:26px;align-items:center;padding:34px 0}
+.hero-art{width:100%;max-height:640px;object-fit:contain;border-radius:18px;background:#fff;box-shadow:0 24px 80px #0008}
+.kicker{color:var(--cyan);font-size:12px;letter-spacing:.16em;font-weight:800}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:10px 0 16px;letter-spacing:-.04em}
+.copy{color:var(--muted);line-height:1.65;white-space:pre-line}
+.cta{display:inline-flex;margin-top:16px;padding:13px 20px;border-radius:12px;background:linear-gradient(100deg,#a52fff,#5c46e8);color:white;text-decoration:none;font-weight:800}
+.carousel-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:20px 0 14px}
+.carousel-head h2{margin:0;font-size:25px}
+.arrows{display:flex;gap:8px}.arrows button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#182338;color:white;font-size:22px}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,25%);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;scrollbar-color:#5e4d91 #10192a}
+.card{scroll-snap-align:start;min-width:0;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#17243a,#101827);overflow:hidden}
+.card img{width:100%;height:205px;object-fit:contain;background:#fff;display:block}
+.card-body{padding:14px}.card h3{font-size:16px;line-height:1.3;margin:0 0 8px}.card p{font-size:13px;color:var(--muted);line-height:1.5;min-height:58px;margin:0 0 12px}
+.card a{display:block;text-align:center;background:#273854;border:1px solid #52617d;border-radius:9px;padding:10px;color:white;text-decoration:none;font-weight:700}
+.foot{margin-top:38px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.error{padding:60px 20px;text-align:center;color:var(--muted)}
+@media(max-width:720px){main{padding:14px}.hero{grid-template-columns:1fr;padding:22px 0}.hero-art{max-height:520px;grid-row:1}.track{grid-auto-columns:minmax(210px,78%)}header img{width:125px}}
+</style>
+</head>
+<body><main>
+<header><img src="/assets/logo-jimport.png" alt="JIMPORT"><a href="/">Visitar JIMPORT Ecuador ↗</a></header>
+<div id="loading" class="error">Cargando campaña…</div>
+<section id="campaign" hidden>
+ <div class="hero">
+  <img id="heroImage" class="hero-art" alt="Publicidad JIMPORT">
+  <div><div class="kicker">JIMPORT ECUADOR · TECNOLOGÍA PREMIUM</div><h1 id="campaignTitle">Descubre nuestros productos</h1><p id="campaignCaption" class="copy"></p><a class="cta" href="/">Explorar catálogo completo</a></div>
+ </div>
+ <div class="carousel-head"><div><div class="kicker">SELECCIÓN JIMPORT</div><h2>Productos relacionados</h2></div><div class="arrows"><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button></div></div>
+ <div id="track" class="track"></div>
+</section>
+<footer class="foot"><span>JIMPORT Ecuador · Tecnología premium</span><a href="/">jimport-web.vercel.app</a></footer>
+</main>
+<script src="/jimport-social-campaign.js?v=1.0.0"></script>
+</body></html>

@@ -1,63 +1,108 @@
-# JIMPORT Studio · conexión Meta (Facebook + Instagram)
+# JIMPORT Studio — actualización Meta OAuth
 
-Esta actualización mantiene el flujo OAuth de servidor. No solicita ni almacena contraseñas de Facebook en el navegador. Los tokens se cifran en Supabase y solo el servidor los puede leer.
+**Fecha:** 6 de diciembre de 2026  
+**Objetivo:** corregir el diagnóstico de conexión, devolver el flujo OAuth a JIMPORT Studio y dejar identificados los valores exactos que Meta debe aceptar.
 
-## Valores exactos de la aplicación JIMPORT
+## Qué corrige esta actualización
 
-- App ID: `1133279702866358`
-- Página de Facebook: `1340417849165925`
-- Dominio de la app (Meta > Configuración básica > Dominios de la app): `jimport-web.vercel.app`
-- `SOCIAL_ORIGIN` en Vercel / Production: `https://jimport-web.vercel.app`
-- URL de retorno OAuth (Meta > Facebook Login > Configuración > URI de redireccionamiento OAuth válidos): `https://jimport-web.vercel.app/api/marketing-ai`
+- El panel «Comprobar Meta» muestra qué variables privadas faltan en Vercel, el App ID detectado, el dominio y la URI OAuth exacta.
+- El botón «Conectar Meta» comprueba la configuración antes de abrir Facebook.
+- El callback OAuth vuelve a `social-studio.html`, no a `admin.html`.
+- Si Meta no encuentra la página o no detecta Instagram profesional, el panel explica el motivo sin mostrar tokens ni secretos.
+- Se mantiene la publicación manualmente aprobada por separado para Facebook e Instagram.
+- No modifica productos, precios, inventario, imágenes del catálogo, usuarios ni credenciales existentes.
 
-No añadas `https://` ni rutas al campo **Dominios de la app**. En cambio, en **URI de redireccionamiento OAuth válidos** pega la URL completa, incluido `/api/marketing-ai`.
+## Archivos incluidos
 
-## Enlaces directos
+Extrae el ZIP sobre la carpeta raíz del repositorio `jimport-web`, conservando las rutas. Solo se actualizan estos archivos:
 
-- Configuración básica de esta app: https://developers.facebook.com/apps/1133279702866358/settings/basic/
-- Configuración de Facebook Login: https://developers.facebook.com/apps/1133279702866358/fb-login/settings/
-- Panel de Meta Developers: https://developers.facebook.com/apps/
+- `api/marketing-ai.js`
+- `jimport-ai-image-catalog.js`
+- `social-studio.html`
+- `LEEME_SOCIAL_CONNECT.md`
 
-## Variables privadas que revisa JIMPORT Studio
+No reemplaces el resto del proyecto.
 
-En Vercel > jimport-web > Settings > Environment Variables > Production:
+## Valores de JIMPORT identificados en las capturas
 
-| Variable | Valor / regla |
+Usa estos valores en la aplicación que aparece como **JIMPORT STUDIO**:
+
+| Campo | Valor correcto |
+|---|---|
+| Meta App ID (`META_APP_ID`) | `1133279702866358` |
+| Facebook Page ID (`FB_PAGE_ID`) | `1340417849165925` |
+| Dominio de la app | `jimport-web.vercel.app` |
+| Origen (`SOCIAL_ORIGIN`) | `https://jimport-web.vercel.app` |
+| URI de retorno OAuth | `https://jimport-web.vercel.app/api/marketing-ai` |
+| Graph API (`META_GRAPH_VERSION`) | `v27.0` |
+
+**No confundas el App ID con el identificador de configuración.** En las capturas también aparece `3066168210385057`, que es un identificador de configuración de inicio de sesión, no el App ID. No lo pongas en `META_APP_ID`.
+
+Si el dominio de producción de Vercel cambia, actualiza `SOCIAL_ORIGIN`, el dominio de la app y la URI de retorno para que coincidan exactamente.
+
+## Una sola configuración en Meta
+
+La implementación de este proyecto usa **Instagram API con Facebook Login**, porque necesita autorizar la página de Facebook y la cuenta profesional de Instagram vinculada a esa página. No usa el flujo «Instagram API con Instagram Login / inicio de sesión unificado».
+
+En Meta Developers, dentro de la app **JIMPORT STUDIO**:
+
+1. En **Configuración de la app → Básica**, agrega `jimport-web.vercel.app` en **Dominios de la app** y guarda.
+2. En **Plataformas**, agrega **Sitio web** si Meta lo solicita y coloca `https://jimport-web.vercel.app/` como URL del sitio.
+3. En **Casos de uso / Productos**, configura **Facebook Login for Business** o la variante **Facebook Login** que permite autorizar páginas. En sus ajustes de OAuth, activa el inicio de sesión web/cliente si aparece y agrega esta URI, exactamente:
+   `https://jimport-web.vercel.app/api/marketing-ai`
+4. Para Instagram, selecciona la configuración de **Instagram API con Facebook Login** y los permisos `instagram_basic` e `instagram_content_publish`. Para Facebook, autoriza `pages_show_list`, `pages_read_engagement` y `pages_manage_posts`.
+5. Mantén la app en modo Desarrollo mientras pruebas y asegúrate de que la cuenta personal que inicia sesión tenga un rol en la app (administrador, desarrollador o tester). La misma cuenta debe tener acceso a la página y permiso para crear contenido.
+6. Comprueba que la cuenta de Instagram sea **profesional** y esté vinculada a la página de Facebook cuyo ID es `1340417849165925`.
+
+El error «El dominio de esta URL no está incluido en los dominios de la app» se corrige en **Dominios de la app** y en **URI de redireccionamiento OAuth válidos**. Un ZIP no puede cambiar esos campos de tu cuenta de Meta.
+
+## Variables privadas de Vercel
+
+En el proyecto `jimport-web` → **Settings → Environment Variables**, configura en **Production**:
+
+| Variable | Valor |
 |---|---|
 | `SOCIAL_ORIGIN` | `https://jimport-web.vercel.app` |
 | `META_APP_ID` | `1133279702866358` |
-| `META_APP_SECRET` | App Secret de Meta (no compartir) |
-| `META_GRAPH_VERSION` | Versión Graph API habilitada en tu app, formato `vNN.0` |
+| `META_APP_SECRET` | App Secret de la app JIMPORT STUDIO en Meta Developers |
+| `META_GRAPH_VERSION` | `v27.0` |
 | `FB_PAGE_ID` | `1340417849165925` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave service_role del proyecto, secreta |
-| `SOCIAL_ENCRYPTION_KEY` | 64 caracteres hexadecimales aleatorios; conservarla estable |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta `service_role` del proyecto Supabase; no uses la clave publishable/anon |
+| `SOCIAL_ENCRYPTION_KEY` | 64 caracteres hexadecimales generados localmente |
 
-La pantalla Redes sociales de JIMPORT Studio ahora muestra qué variables faltan, el dominio y la URL de retorno calculada. No sustituyas `META_APP_ID` por el identificador de una configuración de inicio de sesión. El App ID es `1133279702866358`.
+Para generar `SOCIAL_ENCRYPTION_KEY` en Windows PowerShell, ejecuta este bloque localmente y copia el resultado en Vercel:
 
-## Comprobaciones de Meta necesarias
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+-join ($bytes | ForEach-Object { $_.ToString('x2') })
+```
 
-1. En Configuración básica, agrega `jimport-web.vercel.app` en **Dominios de la app** y guarda.
-2. En la configuración de Facebook Login que utiliza la app, agrega `https://jimport-web.vercel.app/api/marketing-ai` en **URI de redireccionamiento OAuth válidos** y guarda.
-3. En los casos de uso/permisos, mantén el acceso necesario para leer las páginas y publicar contenido: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
-4. La cuenta de Instagram debe ser profesional (Empresa o Creador) y estar vinculada a la misma página de Facebook indicada arriba. El perfil de Facebook que autoriza debe tener acceso suficiente a esa página.
-5. Si la app está en modo Desarrollo, el perfil que autoriza debe figurar como administrador, desarrollador o tester de la app. Para autorizar a otros usuarios o publicar ampliamente, Meta puede exigir modo Live, revisión de permisos y verificaciones adicionales.
+No pongas `META_APP_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` ni `SOCIAL_ENCRYPTION_KEY` en archivos del sitio, GitHub, capturas o chats. No los incluyas en `config.js`.
 
-## Después de actualizar el proyecto
+Después de guardar cambios en Vercel, crea un nuevo despliegue de Production. No hace falta crear variables `FB_PAGE_TOKEN` ni `IG_ACCESS_TOKEN`: el flujo OAuth guarda el token de página cifrado en Supabase.
 
-1. Sube el ZIP actualizado al repositorio GitHub que alimenta Vercel, conservando la carpeta raíz del proyecto.
-2. Espera el despliegue `Ready` de Vercel.
-3. Abre `https://jimport-web.vercel.app/social-studio.html`, inicia sesión como administrador y entra en **Redes sociales**.
-4. Pulsa **Comprobar conexión**. La pantalla mostrará el dominio, la URL OAuth y cualquier variable privada que falte.
-5. Cuando el dominio y la URL estén guardados en Meta, pulsa **Conectar Facebook e Instagram** y acepta los permisos.
-6. JIMPORT regresará a `social-studio.html`, no al administrador general. Comprueba que aparezca la página correcta y que Instagram figure conectado si está enlazado a ella.
+## Supabase: una sola migración
 
-## SQL
+`JIMPORT_AI_IMAGE_CATALOG.sql` ya crea las tablas de campañas, historial de publicaciones, conexión Meta cifrada y buckets requeridos por esta función.
 
-La tabla de credenciales cifradas usada por el endpoint está definida en `marketing-ai.sql`. Si ya ejecutaste ese archivo anteriormente y la tabla `jimport_social_connection` existe, no lo ejecutes de nuevo por esta actualización. Si JIMPORT muestra que no puede leer esa tabla, ejecuta `marketing-ai.sql` una sola vez en Supabase SQL Editor.
+- Si ya ejecutaste `JIMPORT_AI_IMAGE_CATALOG.sql` y el módulo de campañas funciona, **no vuelvas a ejecutarlo**.
+- Si nunca lo ejecutaste, ejecútalo una sola vez en Supabase → SQL Editor.
+- No necesitas ejecutar por separado `marketing-ai.sql`; su tabla de conexión e historial ya están incluidas en `JIMPORT_AI_IMAGE_CATALOG.sql`.
 
-## Seguridad y límites
+## Prueba final
 
-- No compartas `META_APP_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, tokens ni `SOCIAL_ENCRYPTION_KEY` por chat o GitHub.
-- No cambies `SOCIAL_ENCRYPTION_KEY` después de guardar una conexión; si se pierde, habrá que desconectar y autorizar otra vez.
-- El ZIP no puede modificar por sí solo el campo **Dominios de la app** ni los permisos del panel de Meta. Esa autorización pertenece a Meta y requiere guardar los dos valores exactos indicados arriba.
-- La disponibilidad de permisos no garantiza que Meta haya aprobado la app para todos los usuarios. La publicación real debe probarse con una publicación controlada.
+1. Abre `https://jimport-web.vercel.app/social-studio.html` e inicia sesión como administrador.
+2. En el bloque **05 / Publicar y seguir**, pulsa **Comprobar Meta**. Ahora mostrará los faltantes y la URI exacta si algo no coincide.
+3. Pulsa **Conectar Meta** y autoriza la página de JIMPORT.
+4. Al volver a JIMPORT Studio, pulsa **Comprobar Meta**. Facebook debe aparecer conectado. Instagram aparecerá conectado solo si Meta devuelve la cuenta profesional vinculada a esa página.
+5. Genera/importa un flyer, guárdalo, revisa que no tenga precios y apruébalo. Solo entonces se habilitará la publicación por canal.
+
+## Límites que no puede resolver el código
+
+- Meta puede mantener la app desactivada, restringida o exigir revisión de permisos. El código no puede levantar una restricción impuesta por Meta.
+- En modo Desarrollo solo pueden autorizar la app las personas con un rol permitido.
+- Si Instagram no es profesional o no está enlazado a la página correcta, no aparecerá como conectado.
+- Esta actualización no publica automáticamente ni omite la aprobación manual del flyer.
+- La conexión real no se puede certificar desde el ZIP: depende de los secretos privados, los permisos de Meta y la cuenta que autorice.

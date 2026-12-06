@@ -1,0 +1,11 @@
+JIMPORT — PAQUETE COMPLETO ACTUALIZADO
+
+Este ZIP contiene el proyecto completo basado en OKOKOK.zip, con la actualización de Meta OAuth integrada.
+
+IMPORTANTE:
+- No contiene .env, tokens privados ni claves secretas.
+- No ejecutar automáticamente ningún SQL. La migración JIMPORT_AI_IMAGE_CATALOG.sql es una referencia aditiva y requiere revisión/ejecución manual solo si corresponde.
+- La conexión real con Meta requiere que las variables privadas estén configuradas en Vercel y que Meta tenga registrado el dominio y la URI de retorno indicados en INSTALAR_ACTUALIZACION_META_JIMPORT.md.
+- El código no puede cambiar por sí solo la configuración del panel de Meta ni de Vercel.
+
+Para usar el paquete como reemplazo completo, conserva una copia de seguridad de tu proyecto actual antes de sustituir su carpeta.
