@@ -66,8 +66,20 @@ async function callback(req,res){
 
   stage='facebook_page_lookup';
   const pages=await request(graph()+'me/accounts?'+new URLSearchParams({fields:'id,name,access_token,instagram_business_account',limit:'100'}),{headers:{Authorization:'Bearer '+long.access_token}});
-  const page=(Array.isArray(pages.data)?pages.data:[]).find(p=>String(p.id)===String(env.FB_PAGE_ID));
-  if(!page?.access_token)return finish('error','page_not_found_or_permission_missing');
+  const accessiblePages=Array.isArray(pages.data)?pages.data:[];
+  const pageById=accessiblePages.find(p=>String(p.id)===String(env.FB_PAGE_ID));
+  // If the saved Page ID is stale, allow an exact, unique match to the intended JIMPORT Page.
+  // Never fall back to an arbitrary Page: that could publish to the wrong business.
+  const normalizePageName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase().replace(/\\s+/g,' ');
+  const targetName='jimport tecnologia premium';
+  const namedMatches=accessiblePages.filter(p=>normalizePageName(p.name)===targetName);
+  const page=pageById||(namedMatches.length===1?namedMatches[0]:null);
+  if(!accessiblePages.length)return finish('error','no_pages_accessible_check_pages_show_list_permission');
+  if(!page){
+   const reason=namedMatches.length>1?'multiple_jimport_pages_found':accessiblePages.length===1?'configured_page_id_mismatch_verify_jimport_page':'jimport_page_not_found_check_page_access';
+   return finish('error',reason,{detail:'Meta devolvió '+accessiblePages.length+' páginas accesibles; ninguna coincide con el ID configurado ni con el nombre exacto JIMPORT Tecnología Premium.'});
+  }
+  if(!page.access_token)return finish('error','page_access_token_missing');
 
   const instagramId=page.instagram_business_account?.id||null;
   stage='supabase_connection_save';
