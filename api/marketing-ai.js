@@ -4,7 +4,7 @@ const crypto=require('node:crypto');
 const SITE_FALLBACK='https://jimport-web.vercel.app';
 const origin=()=>{const raw=String(env.SOCIAL_ORIGIN||'').trim();const u=new URL(raw);if(u.protocol!=='https:'||u.origin!==raw)throw Error('SOCIAL_ORIGIN debe ser https://jimport-web.vercel.app sin barra final');return u.origin;};
 const safeOrigin=()=>{try{return origin();}catch{return SITE_FALLBACK;}};
-const studioReturn=(status,reason,extra={})=>{const u=new URL('/social-studio.html',safeOrigin());u.searchParams.set('meta',status);if(reason)u.searchParams.set('reason',reason);if(extra.detail)u.searchParams.set('detail',String(extra.detail).replace(/[\\r\\n]+/g,' ').slice(0,180));if(extra.trace&&/^[A-Za-z0-9_-]{4,80}$/.test(extra.trace))u.searchParams.set('trace',extra.trace);return u.toString();};
+const studioReturn=(status,reason,extra={})=>{const u=new URL('/social-studio.html',safeOrigin());u.searchParams.set('meta',status);if(reason)u.searchParams.set('reason',reason);if(extra.detail)u.searchParams.set('detail',String(extra.detail).slice(0,180));if(extra.trace&&/^[A-Za-z0-9_-]{4,80}$/.test(extra.trace))u.searchParams.set('trace',extra.trace);return u.toString();};
 const key=()=>{if(!/^[a-f0-9]{64}$/i.test(env.SOCIAL_ENCRYPTION_KEY||''))throw Error('Configura clave de cifrado');return Buffer.from(env.SOCIAL_ENCRYPTION_KEY,'hex');};
 function seal(v){const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',key(),iv);const b=Buffer.concat([c.update(JSON.stringify(v)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),b]).toString('base64url');}
 function unseal(v){const b=Buffer.from(v,'base64url'),d=crypto.createDecipheriv('aes-256-gcm',key(),b.subarray(0,12));d.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]));}
@@ -55,7 +55,8 @@ async function callback(req,res){
   if(typeof q.code!=='string'||!q.code)return finish('error','authorization_code_missing');
 
   stage='oauth_code_exchange';
-  const callbackUri=typeof state.redirectUri==='string'?state.redirectUri:redirect();\n  const params=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:callbackUri,code:q.code});
+  const callbackUri=typeof state.redirectUri==='string'?state.redirectUri:redirect();
+  const params=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:callbackUri,code:q.code});
   const token=await request(graph()+'oauth/access_token?'+params);
   if(!token?.access_token)throw Object.assign(new Error('Meta no devolvió access token'),{service:'meta',providerCode:'missing_access_token'});
 
@@ -79,7 +80,9 @@ async function callback(req,res){
    httpStatus:error?.httpStatus||null,
    providerCode:error?.providerCode||null,
    providerType:error?.providerType||null,
-   providerSubcode:error?.providerSubcode||null,\n   providerMessage:error?.providerMessage||null,\n   fbtraceId:error?.fbtraceId||null
+   providerSubcode:error?.providerSubcode||null,
+   providerMessage:error?.providerMessage||null,
+   fbtraceId:error?.fbtraceId||null
   };
   console.error('[JIMPORT_META_OAUTH]',JSON.stringify(detail));
   // Expose only non-secret provider diagnostics to the return URL.
@@ -108,7 +111,9 @@ async function request(url,opts={}){
   error.httpStatus=r.status;
   error.providerCode=d?.error?.code??d?.code??null;
   error.providerType=d?.error?.type??null;
-  error.providerSubcode=d?.error?.error_subcode??null;\n  error.providerMessage=clean(d?.error?.message||d?.message||'',180);\n  error.fbtraceId=d?.error?.fbtrace_id||null;
+  error.providerSubcode=d?.error?.error_subcode??null;
+  error.providerMessage=clean(d?.error?.message||d?.message||'',180);
+  error.fbtraceId=d?.error?.fbtrace_id||null;
   throw error;
  }
  return d;
