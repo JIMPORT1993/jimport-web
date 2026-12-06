@@ -287,7 +287,16 @@
     finally{button.disabled=false;}
   });
   $('filterLowStock').addEventListener('click',()=>{onlyLowStock=!onlyLowStock;$('filterLowStock').textContent=onlyLowStock?'Mostrar todos los productos':'🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed',String(onlyLowStock));draw();});
-  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";$("pGalleryImages").value=(Array.isArray(p?.gallery_images)?p.gallery_images:[]).join("\n");$("pDescription").value=p?.description||"";window.JPVisualEditor?.load(p);updateCategoryChoices();$("pGalleryImages").dispatchEvent(new Event("input"));form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}
+  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";if($("pGalleryImages"))$("pGalleryImages").value=Array.isArray(p?.gallery_images)?p.gallery_images.join("\n"):"";$("pDescription").value=p?.description||"";window.JPVisualEditor?.load(p);updateCategoryChoices();form.hidden=false;const section=form.closest("details.compact-admin-section");if(section)section.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});}
+  // Puente público para que SMART CATALOG MATCH abra el editor real del producto.
+  window.JIMPORT_UPDATE_PHOTOS=(id,photos)=>{const p=rows.find(x=>String(x.id)===String(id));if(!p||!authorized)return;p.image_url=photos[0];p.gallery_images=photos.slice(1);if($("productId").value===String(id)){ $("pImage").value=p.image_url;if($("pGalleryImages"))$("pGalleryImages").value=p.gallery_images.join("\n");}draw();};
+  window.JIMPORT_GET_PRODUCTS=()=>rows.map(p=>({...p,id:p.id??p.product_id??p.productId??p.uuid??p.ID??null}));
+  window.JIMPORT_OPEN_PRODUCT=(id)=>{
+    const product=rows.find(p=>String(p.id)===String(id));
+    if(!product||!authorized)return false;
+    openForm(product);
+    return String($("productId").value)===String(product.id)&&!form.hidden;
+  };
   let autosaving=false;
   const autoStatus=$('autosaveStatus');
   const diagnosticPanel=$('saveDiagnostic');
@@ -340,7 +349,7 @@
       stock:$("pStock").value,
       category:$("pCategory").value,
       image_url:$("pImage").value.trim()||null,
-      gallery_images:$("pGalleryImages").value.split(/\r?\n/).map(v=>v.trim()).filter(v=>/^https:\/\//i.test(v)).slice(0,12),
+      gallery_images:$("pGalleryImages")?$("pGalleryImages").value.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,11):[],
       description:$("pDescription").value.trim()||null,
       detail_blocks:window.JPVisualEditor?.value()??null,
       active:id?(rows.find(p=>String(p.id)===String(id))?.active!==false):true
@@ -359,6 +368,11 @@
       :client.from("products").insert(payload).select("id,name,price,wholesale_price,stock,category,active").single();
     try {
       let result=await save(item);
+      if(result.error && /gallery_images/i.test(result.error.message||'')) {
+        const legacyGallery={...item}; delete legacyGallery.gallery_images;
+        result=await save(legacyGallery);
+        if(!result.error&&result.data)note('Producto guardado, pero las fotos adicionales no se almacenaron porque falta la columna gallery_images. Ejecuta JIMPORT_GALERIA_MIGRACION_SEGURA.sql en Supabase.');
+      }
       if(result.error && /column .*category.* does not exist|could not find the .*category.* column/i.test(result.error.message||"")) {
         const legacyItem={...item}; delete legacyItem.category;
         result=await save(legacyItem);

@@ -42,3 +42,66 @@
 .jp-use .jp-editorial-metrics small{color:#7dcfe9;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-metrics strong{color:#fff}
 .jp-use .jp-editorial-spec{background:#101d2c;border:1px solid rgba(91,190,235,.2);color:#e4eef7}.jp-use .jp-editorial-spec h5{color:#70d6f1;font-size:13px;text-transform:uppercase;letter-spacing:.08em}.jp-use .jp-editorial-spec dl>div{border-color:#2a4054}.jp-use .jp-editorial-spec dt{color:#9fb6c9}.jp-use .jp-editorial-spec dd{color:#f3f8fc}
 @media(max-width:650px){.jp-use .jp-use-card{padding:16px}.jp-use .jp-editorial header h4{font-size:24px}}
+
+.jp-rich-description{color:#eaf5ff;display:grid;gap:16px;margin:20px 0;min-width:0}.jp-rich-heading,.jp-rich-grid article,.jp-rich-spec,.jp-rich-metrics>div{background:linear-gradient(145deg,#142b40,#0b1726);border:1px solid #31536b;border-radius:16px;padding:20px;min-width:0;overflow-wrap:anywhere}.jp-rich-heading small,.jp-rich-number,.jp-rich-metrics small{color:#8cddf5;letter-spacing:.08em;font-size:12px}.jp-rich-heading h4{font-size:clamp(20px,3vw,32px);margin:10px 0;color:white}.jp-rich-metrics,.jp-rich-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.jp-rich-metrics strong,.jp-rich-metrics small{display:block}.jp-rich-metrics strong{font-size:26px;color:white;margin-bottom:6px}.jp-rich-grid article h5,.jp-rich-spec h5{font-size:19px;color:#9ce5ff;margin:8px 0 12px}.jp-rich-grid article p{font-size:15px;line-height:1.7;color:#e0edf7;margin:0 0 12px}.jp-rich-spec dl{margin:0}.jp-rich-spec dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #31536b}.jp-rich-spec dd{margin:0;text-align:right}@media(max-width:650px){.jp-rich-grid{grid-template-columns:1fr}.jp-rich-heading,.jp-rich-grid article,.jp-rich-spec,.jp-rich-metrics>div{padding:15px}.jp-rich-metrics strong{font-size:21px}}
+
+/* V4 — compact, responsive product experience */
+.jp-v4{gap:12px}.jp-v4 .jp-rich-heading{padding:clamp(18px,3vw,30px);background:radial-gradient(ellipse at top right,#214e68,transparent 65%),#0d1d2d}.jp-v4 .jp-rich-heading p{margin:0;color:#c4d7e6;font-size:14px}.jp-v4 .jp-rich-metrics{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}.jp-v4 .jp-rich-metrics>div{text-align:center;padding:14px 8px}.jp-v4 .jp-rich-metrics strong{font-size:clamp(18px,2.4vw,26px);margin:5px 0}.jp-v4 .jp-rich-metrics small{letter-spacing:0;font-size:12px}.jp-v4-icon{width:26px;height:26px;color:#91dffb;display:inline-block;vertical-align:middle}.jp-v4 .jp-rich-grid{align-items:start;gap:10px}.jp-v4 .jp-rich-grid article{padding:16px 18px;transition:border-color .2s,transform .2s}.jp-v4 .jp-rich-grid article:hover{border-color:#75c9e5;transform:translateY(-2px)}.jp-v4 .jp-rich-grid article h5{font-size:17px;line-height:1.35;margin:8px 0}.jp-v4 .jp-rich-grid article p{font-size:14px;line-height:1.6;margin:0 0 8px}.jp-v4 .jp-rich-grid article p:last-child{margin-bottom:0}.jp-v4 .jp-rich-spec dl div{padding:10px;border:0;border-radius:5px}.jp-v4 .jp-rich-spec dl div:nth-child(odd){background:#193247}.jp-v4 .jp-rich-spec dt{color:#b7cbdc}.jp-v4 .jp-rich-spec dd{font-weight:600}.jp-v4-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}.jp-v4-photos a{display:block;background:#fff;border-radius:12px;overflow:hidden}.jp-v4-photos img{width:100%;height:160px;object-fit:contain;display:block}@media(max-width:650px){.jp-v4 .jp-rich-grid{grid-template-columns:1fr}.jp-v4 .jp-rich-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.jp-v4 .jp-rich-grid article{padding:14px}.jp-v4-photos img{height:110px}}@media(prefers-reduced-motion:reduce){.jp-v4 .jp-rich-grid article{transition:none;transform:none}}
+
+
+/* V5 — modal de producto realmente adaptable a móviles */
+#jimportProductInfoDialog{box-sizing:border-box;max-width:min(940px,94vw);width:min(940px,94vw);overflow-x:hidden;overscroll-behavior:contain}
+#jimportProductInfoDialog *,#jimportProductInfoDialog *::before,#jimportProductInfoDialog *::after{box-sizing:border-box;min-width:0}
+#jimportProductInfoDialog .jp-detail-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+#jimportProductInfoDialog .jp-rich-description,#jimportProductInfoDialog .jp-rich-heading,#jimportProductInfoDialog .jp-rich-grid,#jimportProductInfoDialog .jp-rich-spec{width:100%;max-width:100%;min-width:0}
+#jimportProductInfoDialog .jp-rich-grid article,#jimportProductInfoDialog .jp-rich-grid article p,#jimportProductInfoDialog .jp-rich-spec dd{overflow-wrap:anywhere;word-break:normal}
+#jimportProductInfoDialog .jp-rich-spec dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:700px){
+  #jimportProductInfoDialog{position:fixed;inset:0;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;padding:14px!important;overflow-x:hidden;overflow-y:auto}
+  #jimportProductInfoDialog .jp-detail-layout{grid-template-columns:minmax(0,1fr);gap:14px;margin:10px 0}
+  #jimportProductInfoDialog .jp-detail-media,#jimportProductInfoDialog .jp-detail-info{width:100%;max-width:100%;min-width:0}
+  #jimportProductInfoDialog .jp-detail-media .jp-ai-main-photo{min-height:150px}
+  #jimportProductInfoDialog .jp-detail-media .jp-ai-main-photo img{height:clamp(190px,42vh,300px);max-width:100%;object-fit:contain}
+  #jimportProductInfoDialog .jp-rich-description{gap:10px;margin:12px 0}
+  #jimportProductInfoDialog .jp-rich-heading,#jimportProductInfoDialog .jp-rich-grid article,#jimportProductInfoDialog .jp-rich-spec{padding:14px;border-radius:13px}
+  #jimportProductInfoDialog .jp-rich-heading h4{font-size:clamp(20px,6vw,27px);line-height:1.2;overflow-wrap:anywhere}
+  #jimportProductInfoDialog .jp-rich-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  #jimportProductInfoDialog .jp-rich-grid article h5{font-size:16px;line-height:1.3}
+  #jimportProductInfoDialog .jp-rich-grid article p{font-size:14px;line-height:1.55}
+  #jimportProductInfoDialog .jp-rich-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #jimportProductInfoDialog .jp-rich-metrics>div{padding:11px 8px}
+  #jimportProductInfoDialog .jp-rich-metrics strong{font-size:clamp(17px,5vw,22px);overflow-wrap:anywhere}
+  #jimportProductInfoDialog .jp-rich-spec dl div{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:9px 7px}
+  #jimportProductInfoDialog .jp-rich-spec dt,#jimportProductInfoDialog .jp-rich-spec dd{font-size:13px;overflow-wrap:anywhere}
+  #jimportProductInfoDialog .jp-v4-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #jimportProductInfoDialog .jp-v4-photos img{height:120px}
+  #jimportProductInfoDialog .jp-detail-info .button{min-height:44px}
+}
+@media(max-width:360px){#jimportProductInfoDialog{padding:10px!important}#jimportProductInfoDialog .jp-rich-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#jimportProductInfoDialog .jp-rich-metrics>div{padding:9px 5px}}
+
+/* Admin editor: bloques de texto sin controles de imágenes */
+.jp-text-block-editor{display:grid;gap:12px;margin:12px 0;padding:14px;border:1px solid #d5e0e8;border-radius:12px;min-width:0}
+.jp-text-block-editor label{display:grid;gap:6px;font-weight:600}
+.jp-text-block-editor input,.jp-text-block-editor textarea{width:100%;max-width:100%;box-sizing:border-box}
+.jp-text-block-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* V37: lectura comercial */
+.jp-v4 .jp-sales-title{color:#8cddf5;font-size:clamp(17px,2.4vw,23px);margin:12px 0 6px}.jp-v4 .jp-rich-grid article{border-radius:16px}.jp-v4 .jp-v4-icon{width:30px;height:30px}.jp-v4 .jp-buy-guide{display:flex;align-items:flex-start;gap:14px;padding:16px;background:#122d40;border:1px solid #31536b;border-radius:14px;color:#eaf5ff}.jp-v4 .jp-buy-guide svg{flex-shrink:0}.jp-v4 .jp-buy-guide p{margin:5px 0 0;line-height:1.5}.jp-v4 .jp-v4-photos img{height:clamp(120px,18vw,210px)}
+
+/* V38 — superficie continua, tarjetas alineadas y lectura comercial */
+#jimportProductInfoDialog .jp-rich-description.jp-v4{background:#0b1c2d;border:1px solid #27465d;border-radius:22px;padding:clamp(14px,2.4vw,28px);gap:16px;color:#eaf5ff;box-sizing:border-box}
+#jimportProductInfoDialog .jp-v4 .jp-rich-heading{border:0;box-shadow:none;padding:8px 4px 12px;background:transparent}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid{align-items:stretch;gap:12px;grid-auto-rows:auto}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;background:linear-gradient(145deg,#17334a,#102337);border:1px solid #2c4b62;padding:20px;box-shadow:none;transform:none}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{color:#a7e6ff;font-size:18px;margin:10px 0;line-height:1.35}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{color:#e0edf7;font-size:15px;line-height:1.65;max-width:100%}
+#jimportProductInfoDialog .jp-v4 .jp-feature-label{font-size:19px;color:#f4f9ff;margin:4px 0 0}
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article:last-child:nth-child(odd){grid-column:1/-1}
+#jimportProductInfoDialog .jp-v4 .jp-rich-metrics>div{background:#142e43;border-color:#365970}
+#jimportProductInfoDialog .jp-v4 .jp-v4-icon{color:#83dafa;flex-shrink:0}
+#jimportProductInfoDialog .jp-v4 .jp-rich-spec{background:#102337}
+#jimportProductInfoDialog .jp-v4 .jp-v4-photos img{object-fit:contain;width:100%;height:clamp(140px,20vw,240px)}
+@media(max-width:700px){#jimportProductInfoDialog .jp-rich-description.jp-v4{padding:12px;gap:12px;border-radius:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid{grid-template-columns:minmax(0,1fr)}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{padding:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{font-size:17px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{font-size:14px}}
+
+/* V39 compact */
+#jimportProductInfoDialog .jp-v4 .jp-rich-grid article{padding:14px;min-height:0}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article h5{margin:6px 0;font-size:16px}#jimportProductInfoDialog .jp-v4 .jp-rich-grid article p{margin:0;line-height:1.45;font-size:14px}#jimportProductInfoDialog .jp-full-details{background:#142e43;border:1px solid #365970;border-radius:12px;padding:14px;color:#eaf5ff}#jimportProductInfoDialog .jp-full-details summary{cursor:pointer;font-weight:700;color:#a7e6ff}#jimportProductInfoDialog .jp-full-details section{padding:8px 0;border-bottom:1px solid #365970}#jimportProductInfoDialog .jp-full-details p{font-size:14px;line-height:1.5;color:#eaf5ff}

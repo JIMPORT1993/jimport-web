@@ -1,0 +1,36 @@
+JIMPORT SMART CATALOG MATCH V12 — PROCESAMIENTO POR LOTES CON APROBACIÓN FINAL
+
+OBJETIVO
+Permite seleccionar una coincidencia NOVUS para varios productos, investigar todos en secuencia, revisar las fichas preparadas y aprobarlas juntas con un botón final.
+
+FLUJO
+1. Ejecuta «Buscar coincidencias en NOVUS».
+2. En cada producto, marca «Incluir en procesamiento grupal» en la coincidencia correcta. Solo se admite una coincidencia por producto.
+3. Pulsa «Procesar seleccionados». JIMPORT investiga las fuentes una por una y prepara descripción y fotografías candidatas. No guarda cambios en Supabase en esta etapa.
+4. Revisa y, si quieres, edita cada descripción. Desmarca las imágenes que no correspondan.
+5. Si vas a utilizar fotografías externas, marca la confirmación de que cuentas con autorización comercial.
+6. Pulsa «Finalizar y aprobar fichas». Se actualizarán solo description y, si seleccionaste imágenes, image_url y gallery_images.
+
+SEGURIDAD DE DATOS
+- No modifica precio, wholesale_price, stock, categoría, inventario privado, campañas ni promociones.
+- No crea productos nuevos; solo actualiza los IDs ya existentes.
+- Los errores individuales no detienen el resto del lote. Los fallidos permanecen preparados para reintentar.
+- La selección y las fichas preparadas se conservan en el almacenamiento local del mismo navegador.
+- No se ejecuta SQL nuevo. La columna gallery_images se intenta guardar; si no existe, se guarda descripción y portada, dejando aviso/fallback.
+- Las fotografías externas solo se aplican después de marcar la confirmación de autorización comercial.
+
+ARCHIVOS DEL PAQUETE
+Reemplaza los archivos incluidos manteniendo sus rutas:
+- admin.html
+- admin.js
+- catalog-match-admin.js
+- catalog-match-admin.css
+- product-intelligence-admin.js
+- api/novus-catalog-search.js
+- api/product-research.js
+
+DESPLIEGUE
+Sube los archivos a GitHub respetando las carpetas y espera el despliegue de Vercel. Luego recarga el administrador con Ctrl+F5.
+
+VALIDACIÓN
+Se verificó la sintaxis JavaScript con Node.js y la integridad del ZIP. La autenticación, consultas NOVUS y escrituras Supabase requieren prueba en el entorno de producción de JIMPORT.

@@ -1,0 +1,42 @@
+name: JIMPORT Social Catalog
+on:
+  schedule:
+    # 09:17, 13:17 y 19:17 en Ecuador continental (UTC-5).
+    - cron: '17 0,14,18 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Simular sin publicar'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: jimport-social
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ vars.JIMPORT_SOCIAL_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python -m unittest discover -s scripts -p 'test_jimport_social.py'
+      - run: python scripts/jimport_social.py
+        env:
+          SUPABASE_URL: ${{ secrets.JIMPORT_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.JIMPORT_SUPABASE_SERVICE_KEY }}
+          MAKE_WEBHOOK_URL: ${{ secrets.JIMPORT_MAKE_WEBHOOK_URL }}
+          MAKE_WEBHOOK_KEY: ${{ secrets.JIMPORT_MAKE_WEBHOOK_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        with:
+          name: jimport-social-preview
+          path: jimport-social-preview.jpg
+          retention-days: 1
+          if-no-files-found: ignore

@@ -1,0 +1,16 @@
+JIMPORT SMART CATALOG MATCH V9 — CORRECCIÓN DE FOTOGRAFÍAS JIMPORT
+
+Instalación:
+1. Reemplaza únicamente catalog-match-admin.js en la misma ubicación donde está el archivo actual.
+2. Conserva catalog-match-admin.css, admin.html, admin.js y el resto del sitio.
+3. No borres ni muevas la carpeta assets/productos.
+4. Despliega en Vercel y recarga el administrador con Ctrl+F5.
+
+Qué hace:
+- Si la URL de imagen del producto JIMPORT falla, usa como respaldo las fotografías locales ya incluidas en assets/productos/<id>/.
+- El respaldo se aplica a la imagen del producto JIMPORT en resultados y pendientes.
+- Las imágenes candidatas de NOVUS no se alteran.
+- No modifica datos, precios, stock, campañas ni Supabase.
+
+Importante:
+Este parche requiere que los archivos existentes en assets/productos/ del proyecto sigan publicados en Vercel. No ejecuta SQL.

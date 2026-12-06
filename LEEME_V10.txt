@@ -1,0 +1,17 @@
+JIMPORT SMART CATALOG MATCH V10 — CONFIRMACIÓN VISUAL DE COINCIDENCIA
+
+Instala reemplazando estos dos archivos en las mismas rutas del proyecto:
+- catalog-match-admin.js
+- catalog-match-admin.css
+
+Qué cambia:
+- Al pulsar «Usar esta coincidencia», el candidato queda marcado visualmente como «COINCIDENCIA SELECCIONADA».
+- La tarjeta queda resaltada y el botón cambia a «Seleccionada ✓».
+- La selección queda guardada en la lista de pendientes de este navegador y muestra el producto/fuente elegidos.
+- El mensaje aclara que seleccionar una fuente NO actualiza por sí solo la ficha.
+- El enlace se carga en JIMPORT Product Intelligence. Para completar el cambio, el administrador debe pulsar «Investigar y generar ficha», revisar el contenido y guardar el producto.
+- Conserva el respaldo de fotografías locales incluido en V9.
+
+No cambia precios, inventario, campañas, fotografías almacenadas ni Supabase. No requiere SQL.
+
+Validación realizada: sintaxis JavaScript (node --check) e integridad del paquete. La prueba de interacción final debe hacerse en el administrador desplegado en Vercel.

@@ -1,0 +1,16 @@
+JIMPORT - CORRECCION DE FICHA TECNICA ANTIGUA
+
+Este paquete contiene unicamente app.js.
+
+CAMBIO:
+- Oculta en la ficha pública las imágenes técnicas antiguas alojadas en /assets/fichas-tecnicas/<uuid>.webp.
+- Conserva los datos e imágenes almacenados; no elimina archivos de Supabase ni modifica registros.
+- Conserva la fotografía principal, la galería del producto y las imágenes HTTPS de bloques normales.
+- No modifica precios, inventario, campañas, ofertas, CSS, administrador ni base de datos.
+
+INSTALACION:
+1. Reemplaza el app.js de la raíz del proyecto por este app.js.
+2. Haz commit/push a GitHub y espera el despliegue de Vercel.
+3. Recarga la tienda con Ctrl+F5.
+
+Este parche está pensado para aplicarse sobre la actualización integral V6 ya instalada.
