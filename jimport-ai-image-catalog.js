@@ -481,12 +481,15 @@ function metaDiagnosticSummary(data){
   if(d.appId)parts.push('App ID: '+d.appId);
   if(d.domain)parts.push('Dominio: '+d.domain);
   if(d.redirectUri)parts.push('URI de retorno: '+d.redirectUri);
+  if(d.graphVersion)parts.push('Graph API: '+d.graphVersion);
   if(Array.isArray(d.missing)&&d.missing.length)parts.push('Faltan variables en Vercel: '+d.missing.join(', '));
   else if(d.ready)parts.push('Variables privadas completas.');
   if(data?.connectionStoreReady===false)parts.push(data.connectionStoreError||'No se pudo leer la conexión guardada en Supabase.');
-  const params=new URLSearchParams(location.search),result=params.get('meta'),reason=params.get('reason');
+  const params=new URLSearchParams(location.search),result=params.get('meta'),reason=params.get('reason'),detail=params.get('detail'),trace=params.get('trace');
   const callbackMessages={connected:'Autorización de Facebook e Instagram completada.',facebook_connected:'Facebook conectado. Falta vincular una cuenta profesional de Instagram a la página.',cancelled:'Se canceló la autorización de Meta.',error:'Meta no pudo completar la autorización.'};
   if(result&&callbackMessages[result])parts.push(callbackMessages[result]+(reason?' Código: '+reason+'.':''));
+  if(detail)parts.push('Respuesta de Meta: '+detail);
+  if(trace)parts.push('Referencia de diagnóstico Meta: '+trace);
   return parts.join(' · ')||'Meta todavía no tiene un diagnóstico disponible.';
 }
 async function checkMeta() {
