@@ -102,6 +102,12 @@ function updateButtons() {
   $('aiCampaignInstagramState').textContent=channelLabel(c?.instagram_status);
   $('aiCampaignFacebookState').className='badge '+statusClass(c?.facebook_status);
   $('aiCampaignInstagramState').className='badge '+statusClass(c?.instagram_status);
+  const errorBox=$('aiCampaignLastError');
+  if(errorBox){
+    const detail=String(c?.last_error||'').trim();
+    errorBox.textContent=detail?'Detalle del último intento: '+detail:'';
+    errorBox.hidden=!detail;
+  }
 }
 function updateCounts() {
   const counts={pending:0,generated:0,approved:0,published:0};
