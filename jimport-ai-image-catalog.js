@@ -501,7 +501,7 @@ async function checkMeta() {
     const r=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'status'})});
     const data=await r.json().catch(()=>({}));
     if(!r.ok)throw Error(data.error||metaDiagnosticSummary(data));
-    setMessage(metaDiagnosticSummary(data),!!data.diagnostics?.missing?.length||data.connectionStoreReady===false);
+    setMessage(metaDiagnosticSummary(data),!!data.diagnostics?.missing?.length||data.connectionStoreReady===false||data.appCredentialCheck?.status==='failed');
   }catch(e){setMessage('No se pudo comprobar Meta: '+e.message,true);}
 }
 async function copyCampaignLink() {
