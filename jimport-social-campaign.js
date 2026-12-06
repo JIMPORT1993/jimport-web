@@ -20,15 +20,19 @@ const $=id=>document.getElementById(id),cfg=window.JIMPORT_CONFIG;
   $('heroImage').src=image;$('heroImage').alt=campaign.title;
   $('campaignTitle').textContent=campaign.title;
   $('campaignCaption').textContent=campaign.caption||'Descubre los detalles y productos relacionados en nuestro catálogo.';
+  const primaryLink=$('primaryProductLink');
+  if(items?.[0]?.product_url){primaryLink.href=items[0].product_url;primaryLink.textContent='Comprar '+items[0].title_snapshot+' ↗';}
+  else{primaryLink.href='/';primaryLink.textContent='Explorar catálogo JIMPORT ↗';}
   const track=$('track');
   for(const item of items||[]){
    const card=document.createElement('article');card.className='card';
    const img=document.createElement('img');img.src=item.image_url;img.alt=item.title_snapshot;img.loading='lazy';
+   const imageLink=document.createElement('a');imageLink.href=item.product_url;imageLink.rel='noopener';imageLink.setAttribute('aria-label','Abrir ficha de '+item.title_snapshot);imageLink.append(img);
    const body=document.createElement('div');body.className='card-body';
    const title=document.createElement('h3');title.textContent=item.title_snapshot;
    const desc=document.createElement('p');desc.textContent=(item.brand_snapshot?item.brand_snapshot+' · ':'')+(item.description_snapshot||'Consulta los detalles en nuestra ficha.');
    const link=document.createElement('a');link.href=item.product_url;link.textContent='Ver producto ↗';link.rel='noopener';
-   body.append(title,desc,link);card.append(img,body);track.append(card);
+   body.append(title,desc,link);card.append(imageLink,body);track.append(card);
   }
   $('prev').onclick=()=>track.scrollBy({left:-track.clientWidth*.8,behavior:'smooth'});
   $('next').onclick=()=>track.scrollBy({left:track.clientWidth*.8,behavior:'smooth'});
