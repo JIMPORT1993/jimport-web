@@ -205,5 +205,36 @@ html body.admin-body .admin-main #saleComboChoices .sale-combo-description{min-h
 html body.admin-body .admin-main #saleComboChoices .sale-stock{color:#08704f!important;font-size:12px!important;}html body.admin-body .admin-main #saleComboChoices .combo-low{color:#92400e!important;}html body.admin-body .admin-main #saleComboChoices .combo-out{color:#b91c1c!important;}
 html body.admin-body .admin-main #saleComboChoices .sale-combo-fields label{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;flex-wrap:wrap!important;}html body.admin-body .admin-main #saleComboChoices .sale-combo-fields input{width:85px!important;max-width:100%!important;}
 @media(max-width:600px){html body.admin-body .admin-main #saleComboChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important;}html body.admin-body .admin-main #saleComboChoices .sale-combo-thumb{height:65px!important;}}
-</style><script src="visual-editor.js?v=20261204-mobile-v5"></script><style>html body.admin-body .admin-main #adminProducts .jp-admin-product-card :is(h3,.jp-admin-model,.jp-admin-price-grid small,.jp-admin-availability label,.jp-admin-stock-line small){color:#334155!important;opacity:1!important;text-shadow:none!important}html body.admin-body .admin-main #adminProducts .jp-direct-photos{display:block!important;width:calc(100% - 20px);margin:8px 10px;background:#075985!important;color:white!important;border:0;border-radius:9px;padding:10px;cursor:pointer}.jp-v21-dialog{max-height:85vh;overflow:auto;color:#17263a!important;background:white!important}.jp-v21-dialog button{color:#17263a!important;background:#e2e8f0!important}.jp-v21-dialog [data-save]{background:#075985!important;color:white!important}</style><script src="jimport-smart-search.js?v=44"></script><script src="new-arrivals-admin.js?v=45" defer></script><script src="jimport-social-admin.js?v=studio1" defer></script></body></html>
+</style><script src="visual-editor.js?v=20261204-mobile-v5"></script><style>html body.admin-body .admin-main #adminProducts .jp-admin-product-card :is(h3,.jp-admin-model,.jp-admin-price-grid small,.jp-admin-availability label,.jp-admin-stock-line small){color:#334155!important;opacity:1!important;text-shadow:none!important}html body.admin-body .admin-main #adminProducts .jp-direct-photos{display:block!important;width:calc(100% - 20px);margin:8px 10px;background:#075985!important;color:white!important;border:0;border-radius:9px;padding:10px;cursor:pointer}.jp-v21-dialog{max-height:85vh;overflow:auto;color:#17263a!important;background:white!important}.jp-v21-dialog button{color:#17263a!important;background:#e2e8f0!important}.jp-v21-dialog [data-save]{background:#075985!important;color:white!important}</style><script src="jimport-smart-search.js?v=44"></script><script src="new-arrivals-admin.js?v=45" defer></script><script src="jimport-social-admin.js?v=studio1" defer></script>
+<style id="jp-admin-selection-contrast-v1">
+/* Keep selected-sale summary in the same light visual system as the dashboard. */
+html body.admin-body .admin-main #verifiedSaleForm .sale-selection-summary{
+ background:#f8fafc!important;color:#17263a!important;border:2px solid #94a3b8!important;
+}
+html body.admin-body .admin-main #verifiedSaleForm .sale-selection-summary :is(strong,span,label,b,small,p),
+html body.admin-body .admin-main #saleSelectedItems{
+ color:#17263a!important;opacity:1!important;text-shadow:none!important;
+}
+html body.admin-body .admin-main #verifiedSaleForm .sale-summary-line{
+ border-bottom-color:#cbd5e1!important;padding-block:12px;
+}
+html body.admin-body .admin-main #verifiedSaleForm .sale-summary-line>b,
+html body.admin-body .admin-main #verifiedSaleForm #saleTotal{
+ color:#065f46!important;font-weight:800!important;
+}
+html body.admin-body .admin-main #verifiedSaleForm .sale-line-subtotal.invalid{color:#b91c1c!important;}
+html body.admin-body .admin-main #verifiedSaleForm .sale-manual-price input{
+ background:#fff!important;color:#17263a!important;border:1px solid #64748b!important;
+}
+html body.admin-body .admin-main #verifiedSaleForm .sale-manual-price input:invalid{border-color:#b91c1c!important;}
+html body.admin-body .admin-main #saleClearSelection{background:#fff!important;color:#17263a!important;border:1px solid #64748b!important;}
+html body.admin-body .admin-main :is(.sale-product-card.is-selected,.sale-product-card:has(input[type=checkbox]:checked),.jx-choice-selected,.jp-pick>label.is-selected,.jp-pick>label:has(input:checked)){
+ background:#dcfce7!important;border-color:#047857!important;box-shadow:inset 0 0 0 2px #047857!important;
+}
+html body.admin-body .admin-main :is(.sale-product-card,.jx-choice-selected,.jp-pick>label) input[type=checkbox]{accent-color:#047857;}
+html body.admin-body .admin-main :is(.sale-product-card,.jx-choice-selected,.jp-pick>label,.sale-selection-summary) :is(input,button,select):focus-visible{
+ outline:3px solid #0369a1!important;outline-offset:2px;
+}
+</style>
+</body></html>
 
