@@ -1,6 +1,7 @@
 const base='https://jzthabpvevvustttlreb.supabase.co', anon='sb_publishable_i90Ns7-JD-iNInfajvHy8Q_3_TzOMUK';
 const env=process.env;
 const crypto=require('node:crypto');
+const facebookPhotoJob=id=>crypto.createHash('sha256').update('jimport:facebook-photos:'+id).digest('hex').slice(0,32).replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
 const SITE_FALLBACK='https://jimport-web.vercel.app';
 const origin=()=>{const raw=String(env.SOCIAL_ORIGIN||'').trim();const u=new URL(raw);if(u.protocol!=='https:'||u.origin!==raw)throw Error('SOCIAL_ORIGIN debe ser https://jimport-web.vercel.app sin barra final');return u.origin;};
 const safeOrigin=()=>{try{return origin();}catch{return SITE_FALLBACK;}};
@@ -257,6 +258,23 @@ if(b.action==='reset-publication'){
  if(row.facebook_status==='publishing'||row.instagram_status==='publishing')return res.status(409).json({error:'La publicación está en curso. Espera a que termine.'});
  const logs=legacy?[]:await request(base+'/rest/v1/jimport_marketing_posts?job=eq.'+encodeURIComponent(b.job)+'&select=*',{headers:sh});
  const patch=async(url,values,headers)=>{const r=await fetch(url,{method:'PATCH',headers:{...headers,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(values)});if(!r.ok||!(await r.json().catch(()=>[])).length)throw Error('No se pudo actualizar el registro de Supabase');};
+ if(!legacy){
+ const secondaryUrl=base+'/rest/v1/jimport_marketing_posts?job=eq.'+facebookPhotoJob(b.job)+'&platform=eq.Facebook';
+ const secondary=(await request(secondaryUrl+'&select=*',{headers:sh}))[0];
+ if(secondary){
+  if(secondary.status==='pending'&&Date.now()-new Date(secondary.created_at).getTime()<900000)return res.status(409).json({error:'Las fotos de Facebook todavía se están publicando.'});
+  try{
+   const id=String(secondary.external_id||'');
+   if(!(Array.isArray(b.manuallyRemoved)&&b.manuallyRemoved.includes('Facebook (fotos)'))){
+    if(!/^\d+(?:_\d+)?$/.test(id))throw Error('Verifica y elimina manualmente la publicación de fotografías.');
+    const result=await request(graph()+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+creds.FB_PAGE_TOKEN}});
+    if(result?.success!==true)throw Error('Meta no confirmó la eliminación de fotos.');
+   }
+   const removed=await fetch(secondaryUrl,{method:'DELETE',headers:privileged});if(!removed.ok)throw Error('No se pudo limpiar el registro de fotos.');
+   results['Facebook (fotos)']='Eliminación confirmada';
+  }catch(e){return res.status(409).json({error:'No se pudo reiniciar la publicación adicional de fotos.',errors:[{platform:'Facebook (fotos)',error:clean(e.providerMessage||e.message,220),manualRequired:true}],results});}
+ }
+ }
  // Lock pending legacy work by withdrawing approval before network operations.
  if(legacy)await patch(target+'&facebook_status=neq.publishing&instagram_status=neq.publishing',{approved_at:null},privileged);
  for(const platform of ['Facebook','Instagram']){
@@ -316,18 +334,25 @@ if(b.action==='publish'){
  }
  const bytes=p==='Telegram'?Buffer.from(b.image.split(',')[1],'base64'):null;
  if(p==='Telegram'&&(bytes[0]!==255||bytes[1]!==216))return res.status(400).json({error:'JPG inválido'});
+ let logJob=b.job;
+ if(b.variant==='photos'){
+  if(p!=='Facebook'||!media.length||media.some(x=>x.type!=='image'))return res.status(400).json({error:'La publicación adicional requiere solo fotos de Facebook'});
+  const rows=await request(base+'/rest/v1/jimport_ai_campaigns?id=eq.'+encodeURIComponent(b.job)+'&select=status,image_path',{headers:sh});
+  if(!rows[0]||!['approved','partially_published','published'].includes(rows[0].status)||!/\.mp4$/i.test(rows[0].image_path))return res.status(400).json({error:'Requiere una campaña de video aprobada'});
+  logJob=facebookPhotoJob(b.job);
+ }
  const logTable=base+'/rest/v1/jimport_marketing_posts';
- const claim=await fetch(logTable,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:b.job,platform:p,status:'pending',caption})});
+ const claim=await fetch(logTable,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:logJob,platform:p,status:'pending',caption})});
  if(claim.status===409)return res.status(409).json({error:'Este envío ya fue registrado; consulta el historial antes de repetir'});
  if(!claim.ok)return res.status(503).json({error:'No se pudo registrar el envío. Comprueba la tabla de publicaciones de Marketing IA'});
  const update=async(status,external_id)=>{
-  const r=await fetch(logTable+'?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.'+encodeURIComponent(p),{
+  const r=await fetch(logTable+'?job=eq.'+encodeURIComponent(logJob)+'&platform=eq.'+encodeURIComponent(p),{
    method:'PATCH',headers:{...sh,'Content-Type':'application/json'},
    body:JSON.stringify({status,external_id})
   });
   return r.ok;
  };
- const removeClaim=async()=>fetch(logTable+'?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.'+encodeURIComponent(p),{method:'DELETE',headers:sh}).catch(()=>null);
+ const removeClaim=async()=>fetch(logTable+'?job=eq.'+encodeURIComponent(logJob)+'&platform=eq.'+encodeURIComponent(p),{method:'DELETE',headers:db()}).catch(()=>null);
  let id=null,publishStarted=false;
  try{
   const graphRoot=graph();

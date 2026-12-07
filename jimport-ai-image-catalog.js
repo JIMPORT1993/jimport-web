@@ -14,7 +14,7 @@ const SITE = location.origin;
 const state = {
   products: [], campaigns: [], legacyQueue: new Map(), items: [], activeProduct: null, activeCampaign: null,
   imageBlob: null, imageObjectUrl: null, imageDirty: false, metaDirty: false, busy: false,
-  selectedItems: new Set(), photoChoices: new Map(), prompt: '', showArchived: false, uploadedSlides: [], resetSelection:new Map()
+  selectedItems: new Set(), photoChoices: new Map(), prompt: '', showArchived: false, uploadedSlides: [], resetSelection:new Map(), fbPhotoLogs:new Map()
 };
 const statusNames = {
   pending:'Pendiente', generated:'Imagen generada', approved:'Aprobado',
@@ -185,6 +185,9 @@ $('aiModeAds').onclick=()=>{collectionMode='ads';renderCollectionMode();};
 $('aiAdsCopy').onclick=async()=>{const d=collectionData();if(!d)return;try{await navigator.clipboard.writeText(d.caption+'\\n\\nCompra aquí: '+d.destination);$('aiAdsStatus').textContent='Texto y enlace copiados.';}catch{$('aiAdsStatus').textContent='No se pudo copiar. Descarga la ficha de anuncio.';}};
 $('aiAdsExport').onclick=()=>{const d=collectionData();if(!d)return;const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JIMPORT-coleccion-'+d.campaign_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('aiAdsStatus').textContent='Ficha descargada. No se creó ni activó ningún anuncio.';};
 
+async function facebookPhotoJob(id){const hex=(await sha256(new Blob(['jimport:facebook-photos:'+id]))).slice(0,32);return hex.replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');}
+function fbPhotosStatus(c){const log=state.fbPhotoLogs.get(c?.id);return log?.status==='pending'?(Date.now()-new Date(log.created_at).getTime()>900000?'uncertain':'publishing'):log?.status||'not_started';}
+async function loadFacebookPhotoLog(c){if(!c||!isVideoPath(c.image_path))return;try{const {data,error}=await db.from('jimport_marketing_posts').select('status,external_id,created_at').eq('job',await facebookPhotoJob(c.id)).eq('platform','Facebook').maybeSingle();if(error)throw error;state.fbPhotoLogs.set(c.id,data);}catch{state.fbPhotoLogs.set(c.id,{status:'uncertain'});}}
 function updateButtons() {
   animatedButtons();
   renderCaptionPreview();
@@ -204,7 +207,11 @@ function updateButtons() {
   disable('aiCampaignApprove',!savedComposition(c)||!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   
   disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title=isPrimaryVideo()?'Facebook publicará el video principal sin fotos.':'Facebook publicará las fotos del producto en una publicación múltiple.';
+  const fbButton=$('aiCampaignPublishFB');if(fbButton){fbButton.textContent=isPrimaryVideo()?'Publicar video en Facebook':'Publicar fotos en Facebook';}
+  const photoButton=$('aiCampaignPublishFBPhotos'),photoState=$('aiCampaignFacebookPhotosState'),video=isPrimaryVideo(),ps=fbPhotosStatus(c);
+  photoButton.hidden=!video;photoState.parentElement.hidden=!video;
+  photoState.textContent=channelLabel(ps);photoState.className='badge '+statusClass(ps);
+  disable('aiCampaignPublishFBPhotos',!video||!c||!['approved','partially_published','published'].includes(c.status)||!state.fbPhotoLogs.has(c.id)||!['not_started','failed'].includes(ps)||!selectedCatalogPhotos().length||state.busy||state.imageDirty||state.metaDirty);
   disable('aiCampaignPublishIG',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
@@ -554,6 +561,7 @@ async function selectProduct(id,force=false,campaignId=null) {
       if(error)throw error;state.items=data||[];
       state.selectedItems=new Set([id]);state.photoChoices=new Map();state.photoSelection=restorePhotoSelection();
       await loadUploadedSlides(state.activeCampaign.id);
+      await loadFacebookPhotoLog(state.activeCampaign);
       $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign.caption||productCaption(p));
       const url=imageUrl(state.activeCampaign.image_path);
       const response=await fetch(url);if(!response.ok)throw Error('No se pudo recuperar la imagen guardada.');
@@ -577,6 +585,8 @@ async function refreshCampaigns() {
   state.legacyQueue=new Map((legacy.error?[]:(legacy.data||[])).map(x=>[x.product_id,x]));
   const logs=new Map((marketingLog.error?[]:(marketingLog.data||[])).map(x=>[x.job+'|'+x.platform,x]));
   const campaignRows=campaigns.data||[],now=Date.now();
+  state.fbPhotoLogs.clear();
+  for(const c of campaignRows.filter(c=>isVideoPath(c.image_path)))state.fbPhotoLogs.set(c.id,marketingLog.error?{status:"uncertain"}:logs.get((await facebookPhotoJob(c.id))+"|Facebook")||null);
   for(const c of campaignRows){
     if(c.status==='archived')continue;
     const patch={};
@@ -809,6 +819,27 @@ async function prepareCarouselMedia(campaign) {
   }
   return media;
 }
+async function publishFacebookPhotos(){
+ const c=state.activeCampaign;if(!c||!isPrimaryVideo()||state.busy||state.imageDirty||state.metaDirty||!['approved','partially_published','published'].includes(c.status)||!['not_started','failed'].includes(fbPhotosStatus(c)))return;
+ if(!confirm('¿Publicar las fotos seleccionadas en Facebook por separado del video? No tiene costo publicitario.'))return;
+ state.busy=true;updateButtons();
+ let attempted=false;
+ try{
+  const media=(await prepareCarouselMedia(c)).filter(x=>x.type==='image');
+  if(!media.length)throw Error('Selecciona al menos una fotografía.');
+  const url=state.items.find(x=>x.product_id===c.product_id)?.product_url||state.activeProduct?.link||'';
+  const suffix='Ver producto: '+url;
+  const caption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'',2200-suffix.length-2)+'\n\n'+suffix;
+  const headers=await authHeaders();attempted=true;
+  const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'publish',platform:'Facebook',variant:'photos',job:c.id,caption,media})});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(payload.error||'Facebook no confirmó la publicación de fotos (HTTP '+response.status+').');
+  state.fbPhotoLogs.set(c.id,{status:'published',external_id:payload.id});
+  if(!payload.logged)setMessage('Fotos publicadas, pero falta confirmar el registro. No repitas el envío.',true);
+  else setMessage('Fotografías publicadas en Facebook. ID: '+payload.id);
+ }catch(e){if(attempted)await loadFacebookPhotoLog(c);setMessage('Facebook · fotos: '+e.message,true);}
+ finally{state.busy=false;renderHistory();updateButtons();}
+}
 async function publishChannel(channel) {
   const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy||!savedComposition(c)||state.imageDirty||state.metaDirty)return;
   const key=channel==='Facebook'?'facebook_status':'instagram_status';
@@ -839,7 +870,7 @@ async function publishChannel(channel) {
     if(!api.ok){
       const uncertain=payload.uncertain===true||api.status===409||api.status===504;
       const next=uncertain?'uncertain':'failed';
-      await db.from('jimport_ai_campaigns').update({[key]:next,last_error:payload.error||'No se pudo completar la publicación.',updated_at:new Date().toISOString()}).eq('id',c.id);
+      await db.from('jimport_ai_campaigns').update({[key]:next,last_error:payload.error||'La plataforma no devolvió detalles (HTTP '+api.status+'). Comprueba el estado de Meta.',updated_at:new Date().toISOString()}).eq('id',c.id);
       responseHandled=true;
       throw Error((payload.error||'Error de publicación')+(uncertain?' Revisa '+channel+' antes de volver a intentarlo.':''));
     }
@@ -884,7 +915,7 @@ function renderHistory() {
     const link=document.createElement('small');link.textContent=c.status==='archived'?'Borrador retirado':c.status==='generated'?'En revisión':campaignUrl(c.id);
     info.append(title,date,link);
     const channels=document.createElement('div');channels.className='ai-history-channels';
-    for(const [name,status] of [['Facebook',c.facebook_status],['Instagram',c.instagram_status]]){
+    for(const [name,status] of [['Facebook'+(isVideoPath(c.image_path)?' · video':''),c.facebook_status],...(isVideoPath(c.image_path)?[['Facebook · fotos',fbPhotosStatus(c)]]:[]),['Instagram',c.instagram_status]]){
       const line=document.createElement('span');line.textContent=name+': '+channelLabel(status);line.className=statusClass(status);channels.append(line);
     }
     const actions=document.createElement('div');actions.className='ai-history-actions';
@@ -1016,6 +1047,7 @@ $('aiCampaignSave').addEventListener('click',saveCampaign);
 $('aiCampaignApprove').addEventListener('click',approveCampaign);
 $('aiCampaignNoPrice').addEventListener('change',updateButtons);
 $('aiCampaignPublishFB').addEventListener('click',()=>publishChannel('Facebook'));
+$('aiCampaignPublishFBPhotos').addEventListener('click',publishFacebookPhotos);
 $('aiCampaignPublishIG').addEventListener('click',()=>publishChannel('Instagram'));
 $('aiCampaignRefresh').addEventListener('click',()=>refreshCampaigns().catch(e=>setMessage('No se pudo actualizar: '+e.message,true)));
 $('aiCampaignProductList').addEventListener('click',()=>{});
