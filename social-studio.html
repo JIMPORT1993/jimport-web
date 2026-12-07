@@ -122,7 +122,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
    <div class="progress-tile"><strong>—</strong><small>Aprobados</small></div>
    <div class="progress-tile"><strong>—</strong><small>Publicados</small></div>
   </div>
-  <div class="layout">
+  <section class="step" id="proDashboard"><div class="eyebrow">STUDIO PRO · CONTROL GRATUITO</div><div class="progress-grid" id="proStats"></div><p class="muted">Estadísticas de registros de Studio, no de alcance ni clics de Meta.</p><details><summary>Calendario de publicaciones</summary><p class="muted">Planificador manual, guardado en este navegador. No publica automáticamente.</p><div class="actions"><input id="proDate" type="date" aria-label="Fecha"><select id="proChannel" aria-label="Red"><option>Facebook</option><option>Instagram</option><option>WhatsApp</option></select><button id="proPlan" disabled type="button">Añadir producto seleccionado</button></div><div id="proCalendar"></div></details><details><summary>Banco de flyers y videos guardados</summary><div id="proBank"></div></details></section><div class="layout">
    <aside class="list-panel">
     <h2>Productos del catálogo</h2>
     <label for="aiCampaignSearch">Buscar producto</label>
@@ -183,7 +183,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <input id="aiCampaignFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
      <textarea id="aiCampaignPrompt" hidden aria-hidden="true"></textarea>
      <video id="aiCampaignVideoPreview" class="ai-campaign-preview" controls playsinline preload="metadata" hidden></video><img id="aiCampaignPreview" class="ai-campaign-preview" alt="Vista previa del flyer" hidden>
-     <p id="aiCampaignImageState" class="muted" role="status">Todavía no hay un flyer seleccionado.</p>
+     <details><summary>Editor de video · HD</summary><p class="muted">Recorta el video principal sin cambiar sus dimensiones ni añadir imágenes. Exportación MP4 con audio si el navegador la admite.</p><label>Inicio (segundos)<input id="proStart" type="number" min="0" step="0.1" value="0"></label><label>Fin (segundos)<input id="proEnd" type="number" min="3" step="0.1" value="10"></label><button id="proTrim" type="button" disabled>Recortar y usar como principal</button><p id="proEditStatus" role="status"></p></details><p id="aiCampaignImageState" class="muted" role="status">Todavía no hay un flyer seleccionado.</p>
      <p class="warning">La cuenta personal de ChatGPT no se puede ejecutar dentro de una web externa. El botón abre ChatGPT sin modificar tu portapapeles; al terminar, importa aquí la imagen final. No se usa una API de pago.</p>
     </div>
     <div class="step">
@@ -211,7 +211,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
 <div class="actions"><button id="aiAdsCopy" type="button" disabled>Copiar texto y destino</button><button id="aiAdsExport" type="button" disabled>Descargar ficha de anuncio</button><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Abrir Administrador de anuncios ↗</a></div>
 <p id="aiAdsStatus" class="muted" role="status"></p></div>
 </div><div id="aiOrganicPanel">
-     <div class="ai-publish-status">
+     <div class="step"><strong>Revisión antes de publicar</strong><div class="actions"><button id="proCheck" disabled type="button">Verificar archivos y conexión</button><button id="proRefresh" type="button">Actualizar estados sin publicar</button></div><p id="proCheckStatus" role="status"></p></div><div class="step"><strong>WhatsApp · compartir manualmente</strong><p class="muted">Descarga la portada o comparte el archivo original desde un dispositivo compatible. Tú eliges el contacto o estado.</p><div class="actions"><button id="proDownload" disabled type="button">Descargar publicidad</button><button id="proShare" disabled type="button">Compartir archivo</button><button id="proCopy" disabled type="button">Copiar texto y enlace</button></div><p id="proShareStatus" role="status"></p></div><div class="ai-publish-status">
       <div><strong>Facebook</strong><span id="aiCampaignFacebookState" class="badge">Sin publicar</span></div>
       <div hidden><strong>Facebook · fotos adicionales</strong><span id="aiCampaignFacebookPhotosState" class="badge">Sin publicar</span></div>
       <div><strong>Instagram</strong><span id="aiCampaignInstagramState" class="badge">Sin publicar</span></div>
@@ -250,6 +250,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.4.13"></script>
+<script src="/jimport-ai-image-catalog.js?v=3.0.0"></script>
 </body>
 </html>
