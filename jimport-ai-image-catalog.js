@@ -132,9 +132,9 @@ async function runAnimated(exporting){
    ctx.fillStyle='#831a80';ctx.font='bold 30px Arial';ctx.textAlign='right';ctx.fillText('TECNOLOGÍA PREMIUM',1040,58);
    ctx.fillStyle='#090d16';ctx.fillRect(0,90,1080,900);fitAnimated(ctx,cover,0,90,1080,900);
    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 30px Arial';ctx.fillText('DESCUBRE MÁS PRODUCTOS',32,1035);
-   const step=340,cycle=products.length*step,offset=(t*speed)%cycle;
-   ctx.save();ctx.beginPath();ctx.rect(0,1050,1080,220);ctx.clip();
-   for(let x=-offset,i=0;x<1080;x+=step,i++){const p=products[i%products.length];ctx.fillStyle='#fff';ctx.fillRect(x+7,1055,326,176);fitAnimated(ctx,p.image,x+14,1060,312,164);ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.textAlign='center';let title=p.title;while(title.length>1&&ctx.measureText(title).width>310)title=title.slice(0,-2)+'…';ctx.fillText(title,x+170,1259);}
+   const step=230,cycle=products.length*step,offset=(t*speed)%cycle;
+   ctx.save();ctx.beginPath();ctx.rect(0,1050,1080,230);ctx.clip();
+   for(let x=-offset,i=0;x<1080;x+=step,i++){const p=products[i%products.length];ctx.fillStyle='#fff';ctx.fillRect(x+5,1055,220,220);fitAnimated(ctx,p.image,x+11,1061,208,208);}
    ctx.restore();ctx.fillStyle='#831a80';ctx.fillRect(0,1280,1080,70);ctx.fillStyle='#fff';ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillText('Descubre más en JIMPORT Ecuador · enlace en publicación',540,1324);
   }
   draw(0);
@@ -169,7 +169,7 @@ function renderCollectionMode(){
  $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación orgánica gratuita y colección de productos en tu web.';
  const url=state.imageObjectUrl||'',key=url+'|'+isPrimaryVideo();
  if(cover.dataset.key!==key){cover.dataset.key=key;cover.replaceChildren();if(url){const media=document.createElement(isPrimaryVideo()?'video':'img');media.src=url;if(isPrimaryVideo()){media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='Publicidad principal';cover.append(media);}else cover.textContent='Importa una imagen o video principal';}
- const strip=$('aiCollectionStrip');strip.replaceChildren();if(!selectedProductItems().length)strip.textContent='Selecciona los productos que aparecerán debajo.';for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;const label=document.createElement('span');label.textContent=p.title;a.append(img,label);strip.append(a);}
+ const strip=$('aiCollectionStrip');strip.replaceChildren();if(!selectedProductItems().length)strip.textContent='Selecciona los productos que aparecerán debajo.';for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;a.setAttribute('aria-label','Ver '+p.title);a.append(img);strip.append(a);}
  $('aiCollectionCTA').href=state.activeProduct?.link||'/';
  $('aiCollectionCopy').textContent=$('aiCampaignCaption').value.trim().slice(0,300);
  $('aiAdsCopy').disabled=!data||state.busy;$('aiAdsExport').disabled=!data||state.busy;
