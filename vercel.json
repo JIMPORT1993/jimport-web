@@ -1,5 +1,8 @@
 {
-  "functions": {\n    "api/marketing-ai.js": { "maxDuration": 60 }\n  },\n  "rewrites": [
+  "functions": {
+    "api/marketing-ai.js": { "maxDuration": 60 }
+  },
+  "rewrites": [
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
