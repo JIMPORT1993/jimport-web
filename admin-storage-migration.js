@@ -64,7 +64,7 @@ async function run(){
     for(const path of collectPaths(row[key]))referenced.add(path);
    }
   }
-  if(!referenced.size)throw Error('No encontré rutas /assets/productos/ en las fichas actuales. No voy a subir archivos sin confirmar que estén vinculados al catálogo.');
+  for(const id of missingProducts)failures.push({path:'producto '+id,error:'No existe este producto en public.products.'});
   write('Preparación lista: '+rows.length+' productos encontrados; '+referenced.size+' de '+TOTAL_FILES+' archivos están referenciados actualmente. Iniciando transferencia segura…');
   const jobs=PRODUCT_IDS.flatMap(id=>MANIFEST[id].map(file=>({id,...file})));
   let cursor=0;
@@ -104,7 +104,9 @@ async function run(){
    if(nextMain!==row.image_url)patch.image_url=nextMain;
    const oldGallery=parseGallery(row.gallery_images);
    const nextGallery=oldGallery.map(value=>deepReplace(value,uploadedMap));
-   if(JSON.stringify(nextGallery)!==JSON.stringify(oldGallery))patch.gallery_images=nextGallery;
+   for(const file of group){const url=uploadedMap.get(file.path);if(url&&url!==nextMain&&!nextGallery.includes(url))nextGallery.push(url);}
+   const cleanGallery=[...new Set(nextGallery)].filter(url=>url&&url!==nextMain).slice(0,11);
+   if(JSON.stringify(cleanGallery)!==JSON.stringify(oldGallery))patch.gallery_images=cleanGallery;
    if(Object.prototype.hasOwnProperty.call(row,'images')&&Array.isArray(row.images)){
     const nextImages=deepReplace(row.images,uploadedMap);
     if(JSON.stringify(nextImages)!==JSON.stringify(row.images))patch.images=nextImages;
