@@ -189,6 +189,7 @@ async function facebookPhotoJob(id){const hex=(await sha256(new Blob(['jimport:f
 function fbPhotosStatus(c){const log=state.fbPhotoLogs.get(c?.id);return log?.status==='pending'?(Date.now()-new Date(log.created_at).getTime()>900000?'uncertain':'publishing'):log?.status||'not_started';}
 async function loadFacebookPhotoLog(c){if(!c||!isVideoPath(c.image_path))return;try{const {data,error}=await db.from('jimport_marketing_posts').select('status,external_id,created_at').eq('job',await facebookPhotoJob(c.id)).eq('platform','Facebook').maybeSingle();if(error)throw error;state.fbPhotoLogs.set(c.id,data);}catch{state.fbPhotoLogs.set(c.id,{status:'uncertain'});}}
 function updateButtons() {
+  renderMarketplace();
   proButtons();
   animatedButtons();
   renderCaptionPreview();
@@ -1059,6 +1060,44 @@ function proDashboard(){
 $('proRefresh').onclick=async()=>{if(state.busy)return;if(state.imageDirty||state.metaDirty){setMessage('Guarda los cambios antes de actualizar los estados.',true);return;}state.busy=true;updateButtons();try{await refreshCampaigns();setMessage('Estados actualizados. No se envió ninguna publicación.');}catch(e){setMessage(e.message,true);}finally{state.busy=false;updateButtons();}};
 $('proCheck').onclick=async()=>{if(!state.activeProduct||state.busy)return;state.busy=true;updateButtons();const status=$('proCheckStatus');try{const slides=getCarouselSlides().slice(0,10);if(!slides.length)throw Error('Selecciona al menos una fotografía o video.');for(let i=0;i<slides.length;i++){const x=slides[i];status.textContent='Verificando archivo '+(i+1)+' de '+slides.length;if(x.type==='video'){const duration=await getVideoDuration(state.imageBlob);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('Video fuera de 3–60 segundos.');}else{const blob=await imagePng(x.url);const bitmap=await createImageBitmap(blob);if(!bitmap.width||!bitmap.height)throw Error('Imagen inválida');bitmap.close();}}status.textContent='Archivos legibles. Consultando Meta…';await checkMetaStatus();status.textContent='Archivos comprobados ('+slides.length+'). '+$('aiCampaignMetaStatus').textContent+' · Verifica y aprueba antes de publicar.';}catch(e){status.textContent='Revisión: '+e.message;}finally{state.busy=false;updateButtons();}};
 $('proTrim').onclick=async()=>{if(!isPrimaryVideo()||state.busy)return;const status=$('proEditStatus'),v=document.createElement('video');const source=state.imageBlob,url=URL.createObjectURL(source);let stream,rec, timer;state.busy=true;updateButtons();try{const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));if(!mime||!v.captureStream)throw Error('Este navegador no admite recorte MP4 con audio. Prueba Chrome o Edge actualizado.');v.preload='auto';v.playsInline=true;v.src=url;await new Promise((resolve,reject)=>{v.onloadeddata=resolve;v.onerror=()=>reject(Error('Video ilegible'));setTimeout(()=>reject(Error('Tiempo de carga agotado')),15000);});const a=Number($('proStart').value),b=Number($('proEnd').value);if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b>v.duration||b-a<3||b-a>60)throw Error('Selecciona un intervalo válido de 3 a 60 segundos dentro del video.');v.currentTime=a;await new Promise((resolve,reject)=>{if(!v.seeking)return resolve();v.onseeked=resolve;setTimeout(()=>reject(Error('No se pudo posicionar el video')),10000);});stream=v.captureStream();if(!stream.getVideoTracks().length)throw Error('No se pudo capturar el video.');const parts=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:192000});const result=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onstop=()=>resolve(new Blob(parts,{type:'video/mp4'}));rec.onerror=()=>reject(Error('Error de exportación'));});rec.start();await v.play();timer=setInterval(()=>{status.textContent='Recortando: '+Math.min(99,Math.round((v.currentTime-a)/(b-a)*100))+'%';if(v.currentTime>=b||v.ended){clearInterval(timer);if(rec.state!=='inactive')rec.stop();v.pause();}},50);const blob=await Promise.race([result,new Promise((_,reject)=>setTimeout(()=>reject(Error('El recorte excedió el tiempo de espera.')),75000))]);if(!blob.size||blob.size>50*1024*1024)throw Error('El resultado vacío o superior a 50 MB no se aplicó.');const duration=await getVideoDuration(blob);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('El MP4 resultante no cumple la duración admitida.');setPreview(blob);$('aiCampaignNoPrice').checked=false;status.textContent='Recorte listo. Revisa el video y su audio antes de guardar.';}catch(e){status.textContent=e.message;}finally{clearInterval(timer);v.pause();if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(url);state.busy=false;updateButtons();}};
+
+
+let marketProductKey='';
+function renderMarketplace(){
+ const p=state.activeProduct,fields=$('marketFields');if(!fields)return;
+ fields.hidden=!p;if(!p){marketProductKey='';$('marketStatus').textContent='Selecciona un producto.';return;}
+ const key=JSON.stringify([p.id,p.title,p.price,p.description,p.product_type,p.link,photoOptions(p)]);
+ if(key===marketProductKey)return;marketProductKey=key;
+ const title=String(p.title||'').replace(/\s+/g,' ').trim();
+ $('marketTitle').value=title;
+ const price=Number(String(p.price||'').replace(/\s*USD$/i,'').trim());
+ $('marketPrice').value=Number.isFinite(price)&&price>0?price.toFixed(2):'';
+ $('marketCategory').value=p.product_type||'Electrónica';
+ $('marketLink').value=p.link;
+ const desc=String(p.description||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/#{1,6}\s*/g,' ').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
+ $('marketDescription').value=[title,desc&&desc!==title?desc:'', '📍 JIMPORT Ecuador · Latacunga, calle 10 de Agosto y Paraguay.','📲 WhatsApp: 099 264 9832','🚚 Envíos a todo Ecuador.','🌐 Más detalles: '+p.link].filter(Boolean).join('\n\n');
+ const photos=$('marketPhotos');photos.replaceChildren();
+ photoOptions(p).forEach((url,i)=>{
+  const card=document.createElement('div');card.style.cssText='width:142px;display:grid;gap:6px';
+  const img=document.createElement('img');img.src=url;img.alt='Foto '+(i+1);img.loading='lazy';img.style.cssText='width:100%;height:132px;object-fit:contain;background:white;border-radius:8px';
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Descargar';btn.onclick=async()=>{
+   btn.disabled=true;const status=$('marketStatus');try{
+    const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);const blob=await r.blob();
+    if(!blob.type.startsWith('image/')||!blob.size)throw Error('Archivo no válido');
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif'})[blob.type]||'img';
+    const local=URL.createObjectURL(blob),a=document.createElement('a');a.href=local;a.download='JIMPORT-'+p.id+'-'+(i+1)+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(local),15000);status.textContent='Fotografía '+(i+1)+' descargada.';
+   }catch(e){status.textContent='No se pudo descargar la fotografía. Abre la foto original para guardarla.';}finally{btn.disabled=false;}
+  };
+  const original=document.createElement('a');original.href=url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='Ver original';
+  card.append(img,btn,original);photos.append(card);
+ });
+ $('marketStatus').textContent='Ficha preparada. Revisa precio, estado y categoría antes de publicar.';
+}
+$('marketPanel').addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-market-copy]');if(!btn)return;const field=$(btn.dataset.marketCopy),status=$('marketStatus');
+ if(!field.value.trim()){status.textContent='No hay información para copiar.';return;}
+ try{await navigator.clipboard.writeText(field.value);status.textContent='✓ Copiado: '+btn.textContent.replace('Copiar ','');}catch{field.focus();field.select();status.textContent='No se pudo copiar automáticamente. Usa Ctrl+C sobre el campo seleccionado.';}
+});
 
 $('aiCampaignCheckMeta').addEventListener('click',checkMetaStatus);
 $('aiCampaignConnectMeta').addEventListener('click',connectMetaAccount);

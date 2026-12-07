@@ -236,6 +236,20 @@ a{color:var(--accent)}[hidden]{display:none!important}
        <button id="aiCampaignConnectMeta" type="button">Conectar Meta</button>
       </div>
      </details>
+<details class="step" id="marketPanel" style="margin-top:16px">
+<summary><strong>Marketplace · preparar publicación gratuita</strong></summary>
+<p class="muted">Utiliza el producto seleccionado arriba. No necesitas generar ni aprobar un flyer. Abre Marketplace desde tu perfil personal y completa la publicación; Studio no publica ni activa anuncios allí.</p>
+<div id="marketFields" hidden>
+<label for="marketTitle">Título comercial</label><input id="marketTitle"><div class="actions"><button type="button" data-market-copy="marketTitle">Copiar título</button></div>
+<label for="marketPrice">Precio visible en el catálogo (USD)</label><input id="marketPrice" type="number" min="0.01" step="0.01"><div class="actions"><button type="button" data-market-copy="marketPrice">Copiar precio</button></div>
+<label for="marketCategory">Categoría sugerida (elige la equivalente en Marketplace)</label><input id="marketCategory"><div class="actions"><button type="button" data-market-copy="marketCategory">Copiar categoría</button></div>
+<label for="marketDescription">Descripción comercial editable</label><textarea id="marketDescription" rows="8"></textarea><div class="actions"><button type="button" data-market-copy="marketDescription">Copiar descripción</button></div>
+<label for="marketLink">Ficha directa del producto</label><input id="marketLink" readonly><div class="actions"><button type="button" data-market-copy="marketLink">Copiar enlace</button></div>
+<p class="muted">Ubicación: Latacunga · Estado del producto: nuevo (verifica antes de publicar).</p>
+<strong>Fotografías originales del catálogo</strong><p class="muted">Descarga las imágenes que prefieras, sin reducir su resolución.</p><div id="marketPhotos" class="ai-carousel-preview" style="display:flex;flex-wrap:wrap;gap:12px"></div>
+<div class="actions"><a href="https://www.facebook.com/marketplace/create/item" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px;border-radius:10px;background:#97f4d9;color:#10251f;font-weight:700">Abrir Marketplace ↗</a></div>
+</div><p id="marketStatus" role="status" aria-live="polite" class="muted">Selecciona un producto.</p>
+</details>
     </div>
    </section>
   </div>
@@ -250,6 +264,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=3.0.2"></script>
+<script src="/jimport-ai-image-catalog.js?v=3.0.3"></script>
 </body>
 </html>
