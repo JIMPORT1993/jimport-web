@@ -261,7 +261,7 @@ function renderUploadedSlides() {
     const actions=document.createElement('div');actions.className='actions';
     const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===0;up.onclick=()=>moveUploadedSlide(slide.id,-1);
     const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===state.uploadedSlides.length-1;down.onclick=()=>moveUploadedSlide(slide.id,1);
-    const remove=document.createElement('button');remove.type='button';remove.textContent='Eliminar y reiniciar';remove.onclick=()=>removeUploadedSlide(slide.id);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Quitar';remove.onclick=()=>removeUploadedSlide(slide.id);
     actions.append(up,down,remove);card.append(media,name,type,actions);box.append(card);
   });
 }
@@ -406,15 +406,15 @@ async function copyPrompt() {
 }
 function productCaption(p) {
   const raw=String(p.description||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/#{1,6}\s*/g,' ').replace(/\*\*/g,'');
-  const sentences=raw.split(/(?<=[.!?])\s+|\n+/).map(x=>clean(x)).filter(x=>x.length>20&&x.length<340&&!/precio|descuento|\$|USD/i.test(x));
-  const icons=/micr[oó]fono|audio|aud[ií]fono/i.test(p.title)?['🎙️','🔊','🎧']:/cargador|power bank|bater[ií]a/i.test(p.title)?['⚡','🔋','🔌']:/cable|adaptador/i.test(p.title)?['🔌','⚡','🔗']:['✨','⚙️','🔹'];
+  const sentences=raw.split(/(?<=[.!?])\s+|\n+/).filter(x=>!/precio|descuento|\$|USD/i.test(x)).map(x=>clean(x)).filter(x=>x.length>20&&x.length<340);
+  const icons=/micr[oó]fono|audio|aud[ií]fono/i.test(p.title)?['🎙️','🔊','🎧']:/cargador|power bank|bater[ií]a|\b\d+\s*mAh\b/i.test(p.title)?['⚡','🔋','🔌']:/cable|adaptador/i.test(p.title)?['🔌','⚡','🔗']:['✨','⚙️','🔹'];
   return ['✨ '+p.title,'Descubre tecnología premium con JIMPORT Ecuador.',...sentences.slice(0,3).map((s,i)=>icons[i]+' '+s),'🛒 Consulta disponibilidad y ficha completa: '+p.link,'#JIMPORT #TecnologíaPremium #Ecuador'].join('\n\n').slice(0,1800);
 }
 function renderCaptionPreview(){
  const box=$('aiCaptionPreview');if(!box)return;box.replaceChildren();
  const title=document.createElement('strong');title.textContent='Vista previa · Facebook e Instagram';box.append(title);
  const lines=$('aiCampaignCaption').value.split(/\n+/).filter(x=>x.trim());
- lines.forEach((line,i)=>{const p=document.createElement(i===0?'h3':'p');p.textContent=line.replace(/^#{1,6}\s*/,'');box.append(p);});
+ lines.forEach((line,i)=>{const p=document.createElement(i===0?'h3':'p');p.textContent=line.replace(/^#{1,6}\s+/,'');box.append(p);});
  const count=$('aiCaptionCount');if(count)count.textContent=$('aiCampaignCaption').value.length+' / 2200 caracteres';
 
 }
@@ -767,7 +767,7 @@ function renderHistory() {
     const restart=document.createElement('button');restart.type='button';restart.className='restart';restart.textContent='Volver a cero';restart.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';restart.onclick=()=>resetPublication(c);
     actions.append(open);if(c.status!=='archived'||c.facebook_post_id||c.instagram_post_id||['published','uncertain'].includes(c.facebook_status)||['published','uncertain'].includes(c.instagram_status))actions.append(restart);
     if(c.status!=='archived'){
-      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='Quitar';remove.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';remove.onclick=()=>resetPublication(c);actions.append(remove);
+      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='Eliminar y reiniciar';remove.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';remove.onclick=()=>resetPublication(c);actions.append(remove);
     }
     info.append(actions);if(c.status!=='archived')info.append(resetCheckbox(c));row.append(img,info,channels);box.append(row);
   }
