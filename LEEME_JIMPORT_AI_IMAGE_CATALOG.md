@@ -9,13 +9,15 @@ Actualización aditiva para el proyecto `jimport-web` recibido en `9090.zip`.
 - Los productos salen automáticamente de **Pendientes** cuando guardas la imagen generada.
 - Selección del producto principal y hasta 7 productos adicionales (8 tarjetas en total), con vista previa y controles para reordenar o quitar tarjetas.
 - Prompt publicitario personalizado para ChatGPT usando la ficha del catálogo; prohíbe precios, símbolos monetarios, descuentos inventados y logos duplicados.
-- Botón para descargar la foto real del producto y el logo original, abrir ChatGPT y copiar el prompt.
-- Importación de la imagen generada desde archivo o portapapeles.
+- Un botón único abre ChatGPT y prepara el prompt con enlaces públicos a la foto del producto y al logo original.
+- Importación del flyer generado desde archivo. El navegador no puede adjuntar archivos automáticamente a una conversación de la cuenta personal de ChatGPT.
 - Guardado de la imagen en Supabase y creación del carrusel interactivo de productos.
 - Página pública `/social-campaign.html?id=...` con la imagen principal y tarjetas deslizables que llevan a las fichas exactas del catálogo.
 - Aprobación manual con confirmación de que el flyer no contiene precios.
-- Publicación manual e independiente en Facebook e Instagram mediante la API `/api/marketing-ai` que ya existe en el proyecto.
+- Publicación manual e independiente de carruseles nativos (2–10 imágenes) en Facebook e Instagram mediante la API `/api/marketing-ai`.
+- Las diapositivas se preparan como JPG 4:5 y se guardan en Supabase Storage antes de enviarlas a Meta.
 - Estado por red: pendiente, publicando, publicado, error o resultado incierto.
+- Edición del texto y selección/orden de productos desde JIMPORT Studio; opción de quitar el flyer o iniciar una nueva versión sin borrar el historial publicado.
 - Historial por campaña y producto. Sincroniza los resultados con el registro de `/api/marketing-ai` y también intenta leer la cola social antigua para mostrar publicaciones anteriores si sus columnas están disponibles.
 
 ## Importante: cómo se genera la imagen
@@ -24,11 +26,11 @@ La generación usa la cuenta de ChatGPT del administrador: Studio copia el promp
 
 ## Qué se publica
 
-- Facebook e Instagram reciben la imagen publicitaria principal y el texto aprobado.
-- El texto incluye el enlace a una página pública de JIMPORT que muestra el carrusel web interactivo y los enlaces individuales a los productos.
-- En Facebook el enlace de la publicación puede abrir la página del carrusel.
-- En Instagram los enlaces escritos en el pie de foto no son clicables; para llevar visitas a la página, comparte el enlace también mediante el sticker de enlace de una historia o en la biografía.
-- El carrusel interactivo vive en la página web de JIMPORT. Esta versión no crea un carrusel nativo de varias imágenes dentro de la publicación de Instagram.
+- Facebook e Instagram reciben un carrusel nativo con el flyer como primera diapositiva y fotografías JPG del catálogo después.
+- Facebook incluye el enlace directo al producto principal y el enlace a la página de destino de la campaña.
+- La página de destino presenta los productos relacionados; cada imagen y botón abre la ficha exacta del producto en JIMPORT.
+- Instagram no convierte los enlaces del pie de foto en enlaces clicables. Comparte la página de destino mediante el sticker de enlace de una historia o en la biografía.
+- El carrusel nativo es de 2 a 10 imágenes. Si el catálogo no ofrece al menos una foto distinta del flyer, Studio bloquea la publicación en vez de crear un carrusel falso.
 
 ## Instalación
 
