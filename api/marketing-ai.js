@@ -144,7 +144,7 @@ async function callback(req,res){
 
   const instagramId=page.instagram_business_account?.id||null;
   stage='supabase_connection_save';
-  await post(table,{id:'meta',encrypted:seal({page:String(page.id),name:page.name,token:page.access_token,ig:instagramId?String(instagramId):null})},{...db(),Prefer:'resolution=merge-duplicates'});
+  await post(table,{id:'meta',encrypted:seal({page:String(page.id),name:page.name,token:page.access_token,userToken:long.access_token,ig:instagramId?String(instagramId):null})},{...db(),Prefer:'resolution=merge-duplicates'});
   return finish(instagramId?'connected':'facebook_connected',instagramId?'':'instagram_not_linked');
  }catch(error){
   const detail={
@@ -210,7 +210,7 @@ function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
 const b=req.body||{};try{
-if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
+if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_contents,business_management',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
 if(b.action==='disconnect-meta'){if(!metaReady())throw Error('Meta no configurado');const r=await fetch(table+'?id=eq.meta',{method:'DELETE',headers:db()});if(!r.ok)throw Error('No se pudo desconectar');return res.json({ok:true});}
 const diagnostic=metaDiagnostics();
 let connection=null,connectionStoreReady=null,connectionStoreError=null;
@@ -231,6 +231,47 @@ if(b.action==='status'){
   }
  }
  return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,appCredentialCheck,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,available(p)]))});
+}
+if(b.action==='reset-publication'){
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
+ const legacy=b.legacy===true,tableName=legacy?'jimport_social_queue':'jimport_ai_campaigns',keyName=legacy?'product_id':'id';
+ const target=base+'/rest/v1/'+tableName+'?'+keyName+'=eq.'+encodeURIComponent(b.job);
+ const rows=await request(target+'&select=*',{headers:sh});const row=rows[0];
+ if(!row)return res.status(404).json({error:'Registro no encontrado'});
+ const privileged=db(), errors=[],results={};
+ if(row.facebook_status==='publishing'||row.instagram_status==='publishing')return res.status(409).json({error:'La publicación está en curso. Espera a que termine.'});
+ const logs=legacy?[]:await request(base+'/rest/v1/jimport_marketing_posts?job=eq.'+encodeURIComponent(b.job)+'&select=*',{headers:sh});
+ const patch=async(url,values,headers)=>{const r=await fetch(url,{method:'PATCH',headers:{...headers,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(values)});if(!r.ok||!(await r.json().catch(()=>[])).length)throw Error('No se pudo actualizar el registro de Supabase');};
+ // Lock pending legacy work by withdrawing approval before network operations.
+ if(legacy)await patch(target+'&facebook_status=neq.publishing&instagram_status=neq.publishing',{approved_at:null},privileged);
+ for(const platform of ['Facebook','Instagram']){
+  const prefix=platform.toLowerCase(),statusKey=prefix+'_status',idKey=prefix+'_post_id';
+  const log=logs.find(x=>x.platform===platform),id=String(row[idKey]||log?.external_id||'');
+  const needs=Boolean(id||['published','uncertain','review','publishing'].includes(row[statusKey])||['published','uncertain','pending'].includes(log?.status));
+  try{
+   if(needs&&!(Array.isArray(b.manuallyRemoved)&&b.manuallyRemoved.includes(platform))){
+    if(!id)throw Error('No hay ID guardado. Elimina la publicación en Meta y confirma manualmente en Studio.');
+    if(!/^\d+(?:_\d+)?$/.test(id))throw Error('ID de publicación inválido');
+    const token=platform==='Facebook'?creds.FB_PAGE_TOKEN:(connection?.userToken||env.IG_USER_ACCESS_TOKEN||creds.IG_ACCESS_TOKEN);
+    if(!token||!available(platform))throw Error('Conecta de nuevo esta red social.');
+    const d=await request(graph()+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+    if(d?.success!==true)throw Error('Meta no confirmó la eliminación.');
+   }
+   if(!legacy&&log){const r=await fetch(base+'/rest/v1/jimport_marketing_posts?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.'+platform,{method:'DELETE',headers:privileged});if(!r.ok)throw Error('No se pudo limpiar el historial de envío.');}
+   await patch(target,{[statusKey]:legacy?'pending':'not_started',[idKey]:null,...(!legacy?{[prefix+'_published_at']:null}:{}),updated_at:new Date().toISOString()},privileged);
+   results[platform]=needs?'Eliminación confirmada':'Sin publicación; envío cancelado';
+  }catch(e){errors.push({platform,error:clean(e.providerMessage||e.message,220),manualRequired:true});}
+ }
+ if(errors.length){
+  if(!legacy){const read=await request(target+'&select=facebook_status,instagram_status,status',{headers:sh});const x=read[0];await patch(target,{status:row.status==='archived'?'archived':x.facebook_status==='published'||x.instagram_status==='published'?'partially_published':row.status,last_error:errors.map(e=>e.platform+': '+e.error).join(' · ')},privileged);}
+  return res.status(409).json({error:'No se ha reiniciado completamente. Revisa los canales pendientes.',results,errors});
+ }
+ if(legacy){
+  const removed=await fetch(target+'&facebook_status=eq.pending&instagram_status=eq.pending',{method:'DELETE',headers:privileged});if(!removed.ok)throw Error('No se pudo retirar el registro anterior');
+ }else{
+  await patch(target,{status:'archived',approved_at:null,last_error:null,updated_at:new Date().toISOString()},privileged);
+ }
+ return res.json({ok:true,results});
 }
 if(b.action==='publish'){
  const p=b.platform;

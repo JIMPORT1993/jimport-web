@@ -103,7 +103,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
 @media(max-width:600px){.ai-carousel-select{grid-template-columns:minmax(0,1fr);max-height:400px}.ai-carousel-option{grid-template-columns:26px 68px minmax(0,1fr)}.ai-carousel-option img{width:68px;height:68px}.ai-carousel-chip{min-width:175px}.ai-carousel-publication-preview{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-publication-slide img,.ai-publication-slide video{height:115px}.ai-brand-reference img{width:105px}.ai-carousel-selection-bar{align-items:flex-start;flex-direction:column}}
 @media(max-width:360px){.ai-carousel-publication-preview{grid-template-columns:minmax(0,1fr)}.ai-carousel-chip{min-width:165px}}
 
-</style>
+.ai-caption-preview{background:#101d2b;border:1px solid #345b64;border-radius:14px;padding:18px;margin:12px 0;overflow-wrap:anywhere}.ai-caption-preview>strong{color:#91efd8;font-size:12px;text-transform:uppercase;letter-spacing:.08em}.ai-caption-preview h3{font-size:20px;margin:12px 0}.ai-caption-preview p{margin:10px 0;line-height:1.55}.ai-carousel-chip select,.ai-publication-slide select{max-width:100%;width:100%;font-size:12px}.ai-publication-slide a{font-size:12px;color:#91efd8}.ai-carousel-chip{flex-wrap:wrap}</style>
 </head>
 <body>
 <header>
@@ -186,7 +186,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
     <div class="step">
      <div class="eyebrow">03 · EDITAR Y APROBAR</div>
      <label for="aiCampaignCaption">Texto de la publicación (editable)</label>
-     <textarea id="aiCampaignCaption" rows="6" maxlength="2200" placeholder="Descripción comercial del producto, sin precios…"></textarea>
+     <textarea id="aiCampaignCaption" rows="8" maxlength="2200" placeholder="Descripción comercial del producto, sin precios…"></textarea><div class="actions"><button id="aiCaptionRegenerate" type="button">✨ Generar texto profesional</button><small id="aiCaptionCount" class="muted"></small></div><div id="aiCaptionPreview" class="ai-caption-preview"></div>
      <label class="no-price-lock"><input id="aiCampaignNoPrice" type="checkbox"><span>Confirmo que revisé el flyer y que no contiene precios ni descuentos inventados.</span></label>
      <div class="actions">
       <button class="primary" id="aiCampaignSave" type="button" disabled>Guardar flyer y cambios</button>
@@ -223,14 +223,14 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <section class="step" style="margin-top:16px">
    <div class="eyebrow">05 · HISTORIAL Y CONTROL</div>
    <h2>Publicaciones generadas</h2>
-   <p class="muted">Controla cada campaña. «Quitar» la retira de la lista activa de Studio, pero no borra publicaciones de Facebook o Instagram. «Empezar de nuevo» crea un borrador nuevo para ese producto.</p>
-   <div class="actions" style="margin:10px 0"><button id="aiCampaignToggleArchived" type="button">Ver versiones retiradas</button></div>
+   <p class="muted">Elimina las publicaciones de Facebook e Instagram, cancela los envíos pendientes y devuelve el producto a Pendientes (sin flyer). Si Meta no permite borrar automáticamente, abre Meta Business Suite, elimina allí la publicación y confirma en Studio. Instagram puede requerir reconectar con el nuevo permiso. Se conserva el historial retirado y el catálogo no cambia.</p>
+   <div class="actions" style="margin:10px 0"><button id="aiCampaignToggleArchived" type="button">Ver versiones retiradas</button><button id="aiResetSelected" type="button">Volver a cero seleccionados (0)</button></div>
    <div id="aiCampaignHistory"><p class="muted">Cargando historial…</p></div>
    <button id="aiCampaignRefresh" type="button">Actualizar historial</button>
   </section>
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.2.0"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.3.0"></script>
 </body>
 </html>
