@@ -9,10 +9,10 @@
 <script src="/config.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b0e17;--panel:#151b29;--panel2:#0d1421;--line:#2b3548;--muted:#a9b6ca;--accent:#92ffdb;--purple:#b64cff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b2941 0,#0b0e17 58%);color:#f8faff;font:15px system-ui,sans-serif}
+*{box-sizing:border-box}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b2941 0,#0b0e17 58%);color:#f8faff;font:15px system-ui,sans-serif}img{max-width:100%}
 header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:16px max(20px,calc((100% - 1320px)/2));border-bottom:1px solid var(--line);background:#0b0e17e8}
 header img{width:145px;max-height:60px;object-fit:contain}header a{color:var(--accent);text-decoration:none;font-weight:700}
-main{max-width:1320px;margin:auto;padding:28px 20px 60px}
+main{width:100%;max-width:1320px;min-width:0;margin:0 auto;padding:28px 20px 60px}
 h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:8px 0}h2{font-size:20px;margin:0 0 12px}
 .eyebrow{font-size:12px;letter-spacing:.17em;color:var(--accent);font-weight:850}
 .muted,small{color:var(--muted)}p{line-height:1.55}
@@ -20,7 +20,7 @@ h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:8px 0}h2{font-siz
 .progress-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
 .progress-tile{background:#0c111d;border:1px solid var(--line);border-radius:12px;padding:12px}
 .progress-tile strong{display:block;font-size:25px}.progress-tile small{font-size:12px}
-.layout{display:grid;grid-template-columns:minmax(260px,.72fr) minmax(0,1.7fr);gap:16px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(250px,.72fr) minmax(0,1.7fr);gap:16px;align-items:start;min-width:0}.layout>*{min-width:0}.workspace,.step,.panel,.list-panel{min-width:0;max-width:100%}
 .list-panel,.step{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}
 label{display:block;font-weight:700;margin:13px 0 7px}
 input,select,textarea{width:100%;display:block;background:#090f1a;color:#f8faff;border:1px solid #354055;border-radius:10px;padding:12px;font:inherit;min-width:0}
@@ -29,7 +29,7 @@ button{background:#283348;color:#fff;border:1px solid #43516a;border-radius:10px
 button.primary{background:var(--accent);color:#08251d;border-color:transparent}
 button:disabled{opacity:.45;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
-.actions button{flex:0 0 auto}
+.actions button{flex:0 1 auto;min-width:0;max-width:100%}
 .workspace{display:grid;gap:13px}
 .ai-campaign-product-list{max-height:720px;overflow:auto;margin-top:12px}
 .ai-campaign-product{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--line);border-radius:9px;cursor:pointer}
@@ -51,14 +51,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ai-status-published{color:#8cffc9;border-color:#28765d}.ai-status-uncertain{color:#ffd18c;border-color:#88622c}.ai-status-failed{color:#ff9b9b;border-color:#8a4545}
 .warning{padding:12px;background:#2b2419;border-radius:9px;color:#ffdf9b;margin-top:12px}
 .ai-history-item{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(170px,.8fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.ai-history-item img{width:60px;height:72px;object-fit:contain;background:#fff;border-radius:7px}
+.ai-history-item img{width:60px;height:72px;max-width:100%;object-fit:contain;background:#fff;border-radius:7px}.ai-history-item>*{min-width:0}.ai-history-item small{overflow-wrap:anywhere;word-break:break-word}.ai-history-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ai-history-actions button{font-size:13px;padding:8px 11px}.ai-history-actions .remove{border-color:#8a4545;color:#ffb0b0}.ai-history-actions .restart{border-color:#28765d;color:#9fffd2}
 .ai-history-item strong,.ai-history-item small{display:block}.ai-history-channels{display:grid;gap:5px;font-size:12px}
 .status{min-height:24px;color:var(--accent);white-space:pre-wrap}
 .no-price-lock{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #684b87;background:#241b35;border-radius:12px}
 .no-price-lock input{width:auto;margin:3px 0 0}
 details{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;color:var(--accent);font-weight:700}
 a{color:var(--accent)}[hidden]{display:none!important}
-@media(max-width:820px){main{padding:20px 12px 45px}.layout{grid-template-columns:1fr}.ai-campaign-product-list{max-height:300px}.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-history-item{grid-template-columns:56px minmax(0,1fr)}.ai-history-channels{grid-column:2}.panel{padding:14px}}
+@media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr)}.ai-campaign-product-list{max-height:320px}}
+@media(max-width:820px){header{padding:12px 14px}header img{width:112px}main{width:100%;padding:20px 12px 45px}.layout{grid-template-columns:minmax(0,1fr)}.ai-campaign-product-list{max-height:300px}.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-history-item{grid-template-columns:52px minmax(0,1fr);gap:9px}.ai-history-item img{width:52px;height:64px}.ai-history-channels,.ai-history-actions{grid-column:2}.panel{padding:14px}.step{padding:13px}.actions button{flex:1 1 145px}.ai-publish-status{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){h1{font-size:30px}.progress-tile{padding:9px}.progress-tile strong{font-size:21px}.ai-history-actions button{flex:1 1 100%}.ai-carousel-option{min-width:0}.ai-carousel-select{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -159,13 +161,14 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <section class="step" style="margin-top:16px">
    <div class="eyebrow">05 · HISTORIAL Y CONTROL</div>
    <h2>Publicaciones generadas</h2>
-   <p class="muted">Conserva el registro de cada versión, los flyers aprobados y el resultado de Facebook e Instagram. Las publicaciones ya realizadas no se borran del historial.</p>
+   <p class="muted">Controla cada campaña. «Quitar» la retira de la lista activa de Studio, pero no borra publicaciones de Facebook o Instagram. «Empezar de nuevo» crea un borrador nuevo para ese producto.</p>
+   <div class="actions" style="margin:10px 0"><button id="aiCampaignToggleArchived" type="button">Ver versiones retiradas</button></div>
    <div id="aiCampaignHistory"><p class="muted">Cargando historial…</p></div>
    <button id="aiCampaignRefresh" type="button">Actualizar historial</button>
   </section>
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.0.0"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.1.0"></script>
 </body>
 </html>
