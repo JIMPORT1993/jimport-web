@@ -1,6 +1,6 @@
 (()=>{
 const main=document.getElementById('pImage'),field=document.getElementById('pGalleryImages'),preview=document.getElementById('jimportGalleryPreview'),form=document.getElementById('productForm');if(!main||!field||!preview)return;
-const cfg=window.JIMPORT_CONFIG||{},db=window.supabase?.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+const cfg=window.JIMPORT_CONFIG||{},db=window.JIMPORT_ADMIN_CLIENT||(window.supabase?.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY));
 const valid=v=>/^https:\/\//i.test(v.trim());const urls=()=>[...new Set([main.value,...field.value.split(/\r?\n/)].map(x=>x.trim()).filter(valid))];
 const controls=document.createElement('div'), upload=document.createElement('input'), status=document.createElement('p'), btn=document.createElement('button');controls.className='jimport-gallery-upload-controls';upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.multiple=true;btn.type='button';btn.textContent='Subir fotografías';controls.append(upload,btn,status);preview.before(controls);
 function set(list){main.value=list[0]||'';field.value=list.slice(1).join('\n');main.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('input',{bubbles:true}));render();}
