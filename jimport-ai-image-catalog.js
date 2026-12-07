@@ -14,7 +14,7 @@ const SITE = location.origin;
 const state = {
   products: [], campaigns: [], legacyQueue: new Map(), items: [], activeProduct: null, activeCampaign: null,
   imageBlob: null, imageObjectUrl: null, imageDirty: false, metaDirty: false, busy: false,
-  selectedItems: new Set(), photoChoices: new Map(), prompt: '', showArchived: false, uploadedSlides: [], resetSelection:new Map(), fbPhotoLogs:new Map()
+  selectedItems: new Set(), photoChoices: new Map(), prompt: '', uploadedSlides: [], resetSelection:new Map(), fbPhotoLogs:new Map()
 };
 const statusNames = {
   pending:'Pendiente', generated:'Imagen generada', approved:'Aprobado',
@@ -729,7 +729,7 @@ async function blobToDataUrl(blob) {
 async function resetPublication(c,legacy=false,confirmed=false){
  if(state.busy)return false;
  const id=legacy?c.product_id:c.id;
- if(!confirmed&&!confirm('¿Eliminar las publicaciones de Facebook e Instagram de este producto y volver a cero? Se cancelarán los envíos pendientes. El catálogo no se modificará.'))return false;
+ if(!confirmed&&!confirm('¿Eliminar definitivamente esta campaña y sus publicaciones de Facebook e Instagram? Se cancelarán los envíos pendientes y podrás crear una campaña nueva. El catálogo no se modificará.'))return false;
  state.busy=true;updateButtons();
  try{
   const headers=await authHeaders();
@@ -742,24 +742,13 @@ async function resetPublication(c,legacy=false,confirmed=false){
    if(manual)result=await call(result.data.errors.map(e=>e.platform));
   }
   if(!result.ok)throw Error(result.data.error||'Eliminación no confirmada.');
+  state.campaigns=state.campaigns.filter(x=>legacy||x.id!==id);state.fbPhotoLogs.delete(id);state.resetSelection.delete((legacy?'legacy:':'campaign:')+id);
   if(state.activeProduct?.id===c.product_id)resetCampaignDraft(state.activeProduct,'Sin crear flyer. Puedes comenzar desde cero.');
-  await refreshCampaigns();setMessage('Reinicio completado. El producto está nuevamente en Pendientes, sin flyer activo.');
+  await refreshCampaigns();
+  if(state.activeProduct?.id===c.product_id)resetCampaignDraft(state.activeProduct,'Sin crear flyer. Puedes comenzar desde cero.');setMessage('Reinicio completado. El producto está nuevamente en Pendientes, sin flyer activo.');
   return true;
  }catch(e){setMessage('No se pudo completar: '+e.message,true);return false;}
  finally{state.busy=false;updateButtons();renderHistory();}
-}
-async function archiveCampaign(c, confirmText='¿Quitar esta campaña de la lista activa de JIMPORT Studio?') {
-  if(!c)return false;
-  if(c.facebook_status==='publishing'||c.instagram_status==='publishing'){
-    setMessage('No puedes quitar una campaña mientras se está publicando.',true);return false;
-  }
-  if(c.status!=='archived'&&!confirm(confirmText+' Las publicaciones que ya existen en Facebook o Instagram no se eliminarán; el registro quedará en versiones retiradas.'))return false;
-  if(c.status!=='archived'){
-    const {data,error}=await db.from('jimport_ai_campaigns').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',c.id).select('*').maybeSingle();
-    if(error){setMessage('No se pudo quitar la campaña: '+error.message,true);return false;}
-    if(data)state.campaigns=state.campaigns.map(x=>x.id===data.id?data:x);
-  }
-  return true;
 }
 function resetCampaignDraft(p,message='Nuevo borrador. Puedes generar un flyer para comenzar.') {
   if(!p)return;
@@ -775,26 +764,11 @@ async function startOver() {
   const p=state.activeProduct;if(!p||state.busy)return;
   const c=state.activeCampaign;
   if(!c){const legacy=state.legacyQueue.get(p.id);if(legacy&&(legacy.approved_at||legacy.facebook_status!=='pending'||legacy.instagram_status!=='pending')){await resetPublication(legacy,true);return;}}
-  if(c&&c.status!=='archived'){
+  if(c){
     const ok=await resetPublication(c);if(!ok)return;return;
   }
   resetCampaignDraft(p,'Nueva versión lista. Genera un flyer para comenzar.');
   setMessage('Nuevo borrador listo.');
-}
-async function removeCampaignFromStudio(c) {
-  const ok=await archiveCampaign(c);
-  if(!ok)return;
-  if(state.activeCampaign?.id===c.id&&state.activeProduct){
-    resetCampaignDraft(state.activeProduct,'Campaña retirada. Puedes empezar una nueva versión cuando quieras.');
-  }else{
-    renderHistory();renderProductList();updateCounts();
-  }
-  setMessage('Campaña quitada de la lista activa. Las publicaciones realizadas no se borraron.');
-}
-async function restartCampaignFromHistory(c) {
-  if(state.busy)return;
-  await selectProduct(c.product_id,true,c.id);
-  if(state.activeProduct?.id===c.product_id)await startOver();
 }
 let progressTimer=null,progressStarted=0,progressActivity=0,progressPercent=0,progressRunning=false;
 function startPublishProgress(channel){
@@ -951,17 +925,14 @@ async function reloadCampaign(id) {
 function resetCheckbox(c,legacy=false){const key=(legacy?'legacy:':'campaign:')+(legacy?c.product_id:c.id),label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=state.resetSelection.has(key);input.disabled=state.busy||c.facebook_status==='publishing'||c.instagram_status==='publishing';input.onchange=()=>{if(input.checked)state.resetSelection.set(key,{c,legacy});else state.resetSelection.delete(key);$('aiResetSelected').textContent='Volver a cero seleccionados ('+state.resetSelection.size+')';};label.append(input,document.createTextNode(' Seleccionar para reiniciar'));return label;}
 function renderHistory() {
   const box=$('aiCampaignHistory');box.replaceChildren();$('aiResetSelected').textContent='Volver a cero seleccionados ('+state.resetSelection.size+')';
-  const archivedCount=state.campaigns.filter(c=>c.status==='archived').length;
-  const toggle=$('aiCampaignToggleArchived');
-  if(toggle)toggle.textContent=state.showArchived?'Ocultar versiones retiradas':'Ver versiones retiradas ('+archivedCount+')';
-  const visibleCampaigns=state.campaigns.filter(c=>state.showArchived||c.status!=='archived');
+  const visibleCampaigns=state.campaigns.filter(c=>c.status!=='archived'||c.facebook_post_id||c.instagram_post_id||['published','uncertain','publishing'].some(x=>[c.facebook_status,c.instagram_status,fbPhotosStatus(c)].includes(x)));
   if(!visibleCampaigns.length&&!state.legacyQueue.size){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay campañas activas. Los productos aparecerán aquí después de guardar su primer flyer.';box.append(p);return;}
   for(const c of visibleCampaigns.slice(0,80)){
     const p=productById(c.product_id),row=document.createElement('div');row.className='ai-history-item';
     const img=document.createElement(isVideoPath(c.image_path)?'video':'img');img.src=imageUrl(c.image_path);if(isVideoPath(c.image_path)){img.muted=true;img.preload='metadata';img.playsInline=true;img.style.maxWidth='90px';}else{img.alt='Flyer '+c.title;img.loading='lazy';}
     const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p?.title||c.title;
     const date=document.createElement('small');date.textContent=new Date(c.created_at).toLocaleString('es-EC')+' · '+statusNames[c.status];
-    const link=document.createElement('small');link.textContent=c.status==='archived'?'Borrador retirado':c.status==='generated'?'En revisión':campaignUrl(c.id);
+    const link=document.createElement('small');link.textContent=c.status==='archived'?'Publicación anterior pendiente de eliminar':c.status==='generated'?'En revisión':campaignUrl(c.id);
     info.append(title,date,link);
     const channels=document.createElement('div');channels.className='ai-history-channels';
     for(const [name,status] of [['Facebook'+(isVideoPath(c.image_path)?' · video':''),c.facebook_status],...(isVideoPath(c.image_path)?[['Facebook · fotos',fbPhotosStatus(c)]]:[]),['Instagram',c.instagram_status]]){
@@ -970,11 +941,11 @@ function renderHistory() {
     const actions=document.createElement('div');actions.className='ai-history-actions';
     const open=document.createElement('button');open.type='button';open.textContent='Abrir campaña';open.onclick=()=>selectProduct(c.product_id,true,c.id);
     const restart=document.createElement('button');restart.type='button';restart.className='restart';restart.textContent='Volver a cero';restart.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';restart.onclick=()=>resetPublication(c);
-    actions.append(open);if(c.status!=='archived'||c.facebook_post_id||c.instagram_post_id||['published','uncertain'].includes(c.facebook_status)||['published','uncertain'].includes(c.instagram_status))actions.append(restart);
+    actions.append(open,restart);
     if(c.status!=='archived'){
       const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='Eliminar y reiniciar';remove.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';remove.onclick=()=>resetPublication(c);actions.append(remove);
     }
-    info.append(actions);if(c.status!=='archived')info.append(resetCheckbox(c));row.append(img,info,channels);box.append(row);
+    info.append(actions);info.append(resetCheckbox(c));row.append(img,info,channels);box.append(row);
   }
   for(const [productId,legacy] of state.legacyQueue){
     if(state.campaigns.some(c=>c.product_id===productId&&c.status!=='archived'))continue;
@@ -1081,7 +1052,7 @@ function proDashboard(){
  const latest=state.products.map(p=>state.campaigns.find(c=>c.product_id===p.id&&c.status!=='archived')||state.legacyQueue.get(p.id)||{});
  const values=[['Facebook publicado',latest.filter(c=>c.facebook_status==='published').length],['Instagram publicado',latest.filter(c=>c.instagram_status==='published').length],['Ambas redes',latest.filter(c=>c.facebook_status==='published'&&c.instagram_status==='published').length],['Revisar errores',latest.filter(c=>['failed','uncertain'].some(x=>[c.facebook_status,c.instagram_status].includes(x))).length]];
  $('proStats').replaceChildren(...values.map(([label,n])=>{const d=document.createElement('div');d.className='progress-tile';const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=n;small.textContent=label;d.append(strong,small);return d;}));
- const bank=$('proBank');bank.replaceChildren();const entries=state.campaigns.filter(c=>c.image_path).slice(0,80);
+ const bank=$('proBank');bank.replaceChildren();const entries=state.campaigns.filter(c=>c.image_path&&c.status!=='archived').slice(0,80);
  if(!entries.length)bank.textContent='Todavía no hay archivos guardados.';
  for(const c of entries){const line=document.createElement('div');line.className='actions';const label=document.createElement('span');label.textContent=c.title+' · '+(isVideoPath(c.image_path)?'Video':'Flyer')+' · '+new Date(c.created_at).toLocaleDateString('es-EC');const download=document.createElement('button');download.textContent='Descargar';download.onclick=()=>downloadReference(imageUrl(c.image_path),'JIMPORT-'+c.id+(isVideoPath(c.image_path)?'.mp4':'.jpg'));const reuse=document.createElement('button');reuse.textContent='Reutilizar';reuse.onclick=async()=>{if(state.busy||!state.activeProduct||state.activeProduct.id!==c.product_id){setMessage('Selecciona primero el mismo producto del archivo.',true);return;}if(!confirm('¿Usar este archivo como portada de una nueva versión?'))return;try{const r=await fetch(imageUrl(c.image_path));if(!r.ok)throw Error('Archivo no disponible');const b=await r.blob();if(state.activeProduct?.id!==c.product_id||state.busy)return;setPreview(isVideoPath(c.image_path)?new Blob([b],{type:'video/mp4'}):b);$('aiCampaignNoPrice').checked=false;}catch(e){setMessage(e.message,true);}};line.append(label,download,reuse);bank.append(line);}
 }
@@ -1107,7 +1078,6 @@ $('aiCampaignChoose').addEventListener('click',()=>$('aiCampaignFile').click());
 $('aiCampaignFile').addEventListener('change',e=>{importFile(e.target.files?.[0]);e.target.value='';});
 $('aiCampaignStartOver').addEventListener('click',()=>startOver());
 $('aiResetSelected').addEventListener('click',async()=>{const selected=[...state.resetSelection.entries()];if(state.busy||!selected.length)return;if(!confirm('¿Eliminar y reiniciar '+selected.length+' registros seleccionados?'))return;let count=0;for(const [key,{c,legacy}] of selected){if(await resetPublication(c,legacy,true)){state.resetSelection.delete(key);count++;}}renderHistory();setMessage('Reiniciados '+count+' de '+selected.length+' registros. Los no confirmados permanecen en el historial.',count!==selected.length);});
-$('aiCampaignToggleArchived').addEventListener('click',()=>{state.showArchived=!state.showArchived;renderHistory();});
 $('aiCampaignClear').addEventListener('click',()=>{setPreview(null);$('aiCampaignNoPrice').checked=false;setMessage('Flyer retirado. Puedes importar otro o empezar una nueva versión.');});
 $('aiCaptionRegenerate').addEventListener('click',()=>{if(state.activeProduct&&confirm('¿Sustituir el texto actual por una descripción profesional?')){$('aiCampaignCaption').value=productCaption(state.activeProduct);state.metaDirty=true;updateButtons();}});
 $('aiCampaignCaption').addEventListener('input',()=>{state.metaDirty=true;updateButtons();});

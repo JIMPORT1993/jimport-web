@@ -302,7 +302,7 @@ if(b.action==='reset-publication'){
  if(legacy){
   const removed=await fetch(target+'&facebook_status=eq.pending&instagram_status=eq.pending',{method:'DELETE',headers:privileged});if(!removed.ok)throw Error('No se pudo retirar el registro anterior');
  }else{
-  await patch(target,{status:'archived',approved_at:null,last_error:null,updated_at:new Date().toISOString()},privileged);
+  const removed=await fetch(target+'&facebook_status=eq.not_started&instagram_status=eq.not_started',{method:'DELETE',headers:{...privileged,Prefer:'return=representation'}});if(!removed.ok||!(await removed.json().catch(()=>[])).length)throw Error('No se pudo eliminar definitivamente la campaña. Actualiza el historial y vuelve a intentar.');
  }
  return res.json({ok:true,results});
 }
