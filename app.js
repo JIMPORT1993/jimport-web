@@ -678,6 +678,7 @@
   "/assets/productos/fb60c8ae-9843-4905-b6b9-c0fce6a2977c/9372694817f9a87a.webp",
   "/assets/productos/fe8fd323-f3b9-47d1-8739-d55884e592c9/b94f901d677c9098.webp"
 ]);
+  for(const path of [...discardedProductPhotos]){const marker='/assets/productos/';const index=path.indexOf(marker);if(index>=0)discardedProductPhotos.add('/storage/v1/object/public/jimport-product-images/'+path.slice(index+marker.length));}
   const photoAliases={
   "https://jimport-web.vercel.app/assets/productos/0b5b48d9-5d59-4da8-b410-c35608e3edb7/e49d0070f57e669f.webp": "46dd63e17a43c49d90d38a01dc2902a97898406872ab3dc4c460d3e80fd940df",
   "https://jimport-web.vercel.app/assets/productos/1d8d7320-dcbe-4a43-a5ab-e71b2a780181/d42a1073a0ac6e6b.webp": "db5b7923a9f7d6c49dd04b4b021385d76654c285b59d30635ef3a255efcddbff",
