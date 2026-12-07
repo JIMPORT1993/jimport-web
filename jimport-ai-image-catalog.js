@@ -458,7 +458,7 @@ async function publishChannel(channel) {
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
   if(!confirm('¿Publicar esta imagen en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();
-  let apiAttempted=false;
+  let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
     const {error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id);
@@ -477,10 +477,11 @@ async function publishChannel(channel) {
     })});
     const payload=await api.json().catch(()=>({}));
     if(!api.ok){
-      const uncertain=[409,502,504].includes(api.status);
+      const uncertain=payload.uncertain===true||api.status===409||api.status===504;
       const next=uncertain?'uncertain':'failed';
-      await db.from('jimport_ai_campaigns').update({[key]:next,last_error:payload.error||'No se pudo confirmar la publicación.',updated_at:new Date().toISOString()}).eq('id',c.id);
-      throw Error((payload.error||'Error de publicación')+(uncertain?' Revisa '+channel+' antes de cualquier reintento.':''));
+      await db.from('jimport_ai_campaigns').update({[key]:next,last_error:payload.error||'No se pudo completar la publicación.',updated_at:new Date().toISOString()}).eq('id',c.id);
+      responseHandled=true;
+      throw Error((payload.error||'Error de publicación')+(uncertain?' Revisa '+channel+' antes de volver a intentarlo.':''));
     }
     const update={
       [key]:'published',[idKey]:String(payload.id||''),[dateKey]:new Date().toISOString(),
@@ -496,7 +497,7 @@ async function publishChannel(channel) {
   }catch(e){
     if(!apiAttempted){
       await db.from('jimport_ai_campaigns').update({[key]:'failed',last_error:e.message,updated_at:new Date().toISOString()}).eq('id',c.id).eq(key,'publishing');
-    }else{
+    }else if(!responseHandled){
       await db.from('jimport_ai_campaigns').update({[key]:'uncertain',last_error:'La respuesta de la plataforma no pudo confirmarse. Comprueba la publicación antes de reintentar.',updated_at:new Date().toISOString()}).eq('id',c.id).eq(key,'publishing');
     }
     setMessage('Publicación '+channel+': '+e.message,true);
