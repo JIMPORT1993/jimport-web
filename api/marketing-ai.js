@@ -420,7 +420,8 @@ if(b.action==='publish'){
    publishStarted=true;
    const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',{message:caption,link:carouselDestination,picture:media[0].url,access_token:creds.FB_PAGE_TOKEN});id=postResult.id;
   }else if(p==='Facebook'&&carouselDestination&&media.length>=2){
-   const children=media.map((item,index)=>({link:carouselDestination,picture:item.url,name:carouselTitle+' · '+(index+1)}));
+   const cardTitles=[carouselTitle,'Descubre todos los detalles','Explora el producto','Conoce más en JIMPORT','Ver ficha del producto'];
+   const children=media.map((item,index)=>({link:carouselDestination,picture:item.url,name:cardTitles[index]}));
    publishStarted=true;
    const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',{message:caption,link:carouselDestination,child_attachments:JSON.stringify(children),multi_share_end_card:'false',multi_share_optimized:'false',access_token:creds.FB_PAGE_TOKEN});
    id=postResult.id;

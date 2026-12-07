@@ -893,12 +893,11 @@
         button.classList.toggle('is-active',i===galleryIndex);
         button.setAttribute('aria-current',i===galleryIndex?'true':'false');
       });
-      const counter=dlg.querySelector('.jp-gallery-counter');if(counter)counter.textContent=`${galleryIndex+1} / ${gallery.length}`;
     };
     galleryButtons.forEach((btn,i)=>btn.addEventListener('click',()=>showGalleryImage(i)));
     if(photo&&gallery.length>1){
       const controls=document.createElement('div');controls.className='jp-gallery-controls';
-      controls.innerHTML='<button type="button" class="jp-gallery-prev" aria-label="Fotografía anterior">‹</button><span class="jp-gallery-counter" aria-live="polite">1 / '+gallery.length+'</span><button type="button" class="jp-gallery-next" aria-label="Fotografía siguiente">›</button>';
+      controls.innerHTML='<button type="button" class="jp-gallery-prev" aria-label="Fotografía anterior">‹</button><button type="button" class="jp-gallery-next" aria-label="Fotografía siguiente">›</button>';
       photo.append(controls);
       controls.querySelector('.jp-gallery-prev').addEventListener('click',()=>showGalleryImage(galleryIndex-1));
       controls.querySelector('.jp-gallery-next').addEventListener('click',()=>showGalleryImage(galleryIndex+1));
