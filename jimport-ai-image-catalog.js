@@ -377,10 +377,21 @@ async function copyPromptOnly() {
 }
 const logoUrl=new URL('/assets/logo-jimport.png',location.origin).href;
 const clipboardImages=new Map();
-async function imagePng(url){
+async function loadClipboardImage(url){
   const img=new Image();
   img.crossOrigin='anonymous';
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo cargar la imagen original.'));img.src=url;});
+  return img;
+}
+async function imagePng(url){
+  let img;
+  try{img=await loadClipboardImage(url);}catch(error){
+    if(new URL(url,location.origin).origin===location.origin)throw error;
+    const response=await fetch('/api/jimport-flyer-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'photo',url})});
+    if(!response.ok)throw Error('No se pudo recuperar la foto original.');
+    const objectUrl=URL.createObjectURL(await response.blob());
+    try{img=await loadClipboardImage(objectUrl);}finally{URL.revokeObjectURL(objectUrl);}
+  }
   const canvas=document.createElement('canvas');
   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
   canvas.getContext('2d').drawImage(img,0,0);
