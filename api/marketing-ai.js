@@ -199,7 +199,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitForInstagramMedia(id,token,isVideo=false){
  const attempts=isVideo?48:12;
  for(let attempt=0;attempt<attempts;attempt++){
-  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code,status',access_token:token}));
+  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code',access_token:token}));
   if(status.status_code==='FINISHED')return;
   if(status.status_code==='ERROR'||status.status_code==='EXPIRED')throw Error('Meta no pudo procesar una diapositiva: '+(status.status||status.status_code));
   await sleep(1000);
