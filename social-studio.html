@@ -151,13 +151,13 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <h3>Vista previa · publicidad arriba y productos debajo</h3><div class="collection-preview"><div class="collection-brand"><img src="/assets/logo-jimport.png" alt="JIMPORT"><div><strong>JIMPORT Ecuador</strong><small class="muted" style="display:block">Vista previa de colección</small></div></div><div id="aiCollectionCover" class="collection-cover">Importa una imagen o video principal</div><div id="aiCollectionStrip" class="collection-strip"></div><a id="aiCollectionCTA" class="collection-cta" href="/" target="_blank" rel="noopener">Ver producto protagonista ↗</a><div id="aiCollectionCopy" class="collection-copy"></div></div><section class="collection-mode" aria-labelledby="aiAnimatedTitle"><h3 id="aiAnimatedTitle">✦ Colección Inteligente · carrusel animado</h3><p class="muted">Convierte tu flyer o video principal en una publicidad vertical con fotografías en movimiento debajo. Exporta localmente, sin gastos ni publicación automática. El video resultante no tiene audio; las tarjetas son visuales, el enlace de la publicación abre tu colección web.</p><label for="aiAnimatedSpeed">Velocidad de desplazamiento</label><select id="aiAnimatedSpeed"><option value="65">Suave</option><option value="110" selected>Normal</option><option value="165">Rápida</option></select><label for="aiAnimatedDuration">Duración de la publicidad</label><select id="aiAnimatedDuration"><option value="10">10 segundos</option><option value="15" selected>15 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select><canvas id="aiAnimatedCanvas" width="1080" height="1350" hidden style="width:100%;max-width:420px;margin:12px auto;background:#101725;border-radius:12px;display:block"></canvas><div class="actions"><button id="aiAnimatedPreview" type="button" disabled>▶ Vista previa animada</button><button id="aiAnimatedExport" type="button" disabled>Descargar MP4</button><button id="aiAnimatedStop" type="button" disabled>Detener</button><button id="aiAnimatedUse" type="button" disabled>Usar video generado como publicidad principal</button></div><p id="aiAnimatedStatus" role="status" aria-live="polite" class="muted">Importa tu flyer o video y selecciona productos.</p></section><div class="ai-carousel-upload-panel">
       <div><strong>Contenido propio para el carrusel</strong><p class="muted">Añade fotografías JPG, PNG o WebP y videos MP4 de 3 a 60 segundos (máximo 50 MB por video).</p></div>
       <input id="aiCarouselMediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple hidden>
-      <div class="actions"><button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button><button class="primary" id="aiPrimaryVideoUpload" type="button" disabled>▶ Subir video principal</button></div><input id="aiPrimaryVideoFile" type="file" accept="video/mp4" hidden><p class="muted">El video reemplaza el flyer como primera diapositiva del producto principal. Puedes importar una imagen para volver al formato flyer.</p>
+      <div class="actions"><button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button><button class="primary" id="aiPrimaryVideoUpload" type="button" disabled>▶ Subir video principal</button></div><input id="aiPrimaryVideoFile" type="file" accept="video/mp4" hidden><p class="muted">El video reemplaza el flyer como portada de la composición animada. Puedes importar una imagen para volver al formato flyer.</p>
       <div id="aiCarouselUploads" class="ai-carousel-uploads"><p class="muted">Todavía no has añadido contenido propio.</p></div>
-      <p class="muted" id="aiCarouselPlatformNote">Instagram: video principal seguido de fotos del carrusel. Facebook: video principal con enlace al carrusel en tu web; los carruseles de solo fotos siguen disponibles.</p>
+      <p class="muted" id="aiCarouselPlatformNote">Facebook e Instagram: un solo video animado con portada superior y fotos inferiores. La colección web mantiene los enlaces por producto.</p>
      </div>
      <div class="ai-carousel-preview-wrap ai-publication-preview-wrap">
-      <div class="ai-preview-heading"><strong>Vista previa del carrusel orgánico (diapositivas)</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
-      <p class="muted">La primera diapositiva será tu video o flyer principal. Después aparecerán los productos y el contenido propio en el orden mostrado.</p>
+      <div class="ai-preview-heading"><strong>Materiales seleccionados (no se publican como diapositivas)</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
+      <p class="muted">La publicación gratuita será un único video con portada arriba y fotografías de productos animadas debajo. El contenido propio adicional no se incorpora al video; puedes usarlo como portada.</p>
       <div id="aiCarouselPublicationPreview" class="ai-carousel-publication-preview"></div>
       <p id="aiCarouselPreviewNote" class="muted" role="status"></p>
      </div>
@@ -192,7 +192,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <textarea id="aiCampaignCaption" rows="8" maxlength="2200" placeholder="Descripción comercial del producto, sin precios…"></textarea><div class="actions"><button id="aiCaptionRegenerate" type="button">✨ Generar texto profesional</button><small id="aiCaptionCount" class="muted"></small></div><div id="aiCaptionPreview" class="ai-caption-preview"></div>
      <label class="no-price-lock"><input id="aiCampaignNoPrice" type="checkbox"><span>Confirmo que revisé la publicidad y que no contiene precios ni descuentos inventados.</span></label>
      <div class="actions">
-      <button class="primary" id="aiCampaignSave" type="button" disabled>Guardar publicidad y cambios</button>
+      <button class="primary" id="aiCampaignSave" type="button" disabled>Generar y guardar colección animada</button>
       <button id="aiCampaignApprove" type="button" disabled>Aprobar publicación</button>
      </div>
      <p id="aiCampaignStatus" class="status" role="status"></p>
@@ -202,7 +202,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
 <div class="collection-mode">
 <strong>Modalidad de publicación</strong>
 <div class="collection-tabs" role="group" aria-label="Modalidad"><button type="button" id="aiModeOrganic" aria-pressed="true">Publicación gratuita</button><button type="button" id="aiModeAds" aria-pressed="false">Anuncio de colección · Meta</button></div>
-<p id="aiModeHint" class="muted">Publicación orgánica gratuita y colección de productos en tu web.</p>
+<p id="aiModeHint" class="muted">Publicación gratuita como video animado y colección interactiva en tu web.</p>
 
 <div id="aiAdsPanel" hidden>
 <p class="warning">Preparación manual sin gastos. Studio no crea ni activa anuncios, no asigna presupuesto ni modifica la cuenta publicitaria. Meta define la apariencia final.</p>
@@ -217,8 +217,8 @@ a{color:var(--accent)}[hidden]{display:none!important}
      </div>
      <p id="aiCampaignLastError" class="warning" role="status" hidden></p>
      <div class="actions">
-      <button class="primary" id="aiCampaignPublishFB" type="button" disabled>Publicar carrusel en Facebook</button>
-      <button class="primary" id="aiCampaignPublishIG" type="button" disabled>Publicar carrusel en Instagram</button>
+      <button class="primary" id="aiCampaignPublishFB" type="button" disabled>Publicar video animado en Facebook</button>
+      <button class="primary" id="aiCampaignPublishIG" type="button" disabled>Publicar Reel animado en Instagram</button>
      </div>
      <label for="aiCampaignPublicLink">Página de destino JIMPORT</label>
      <input id="aiCampaignPublicLink" readonly placeholder="Se crea al guardar la campaña">
@@ -246,6 +246,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.3.9"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.4.0"></script>
 </body>
 </html>

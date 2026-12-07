@@ -281,8 +281,9 @@ if(b.action==='publish'){
  if(!caption)return res.status(400).json({error:'La descripción está vacía'});
  const media=Array.isArray(b.media)?b.media:(Array.isArray(b.images)?b.images.map(url=>({type:'image',url})):[]);
  if(p==='Facebook'||p==='Instagram'){
-  const fbVideo=p==='Facebook'&&media.length===1&&media[0]?.type==='video';
-  if((media.length<2&&!fbVideo)||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
+  const singleVideo=media.length===1&&media[0]?.type==='video';
+  const fbVideo=p==='Facebook'&&singleVideo;
+  if((media.length<2&&!singleVideo)||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
   if(p==='Facebook'&&!fbVideo&&media.some(item=>item?.type==='video'))return res.status(400).json({error:'Este flujo de Facebook admite carruseles de fotos. Publica los videos en Instagram o quítalos para Facebook.'});
   for(const item of media){
    if(!item||!['image','video'].includes(item.type)||typeof item.url!=='string')return res.status(400).json({error:'Hay una diapositiva con tipo o URL inválidos'});
@@ -333,6 +334,12 @@ if(b.action==='publish'){
    publishStarted=true;
    const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',fields);
    id=postResult.id;
+  }else if(p==='Instagram'&&media.length===1&&media[0].type==='video'){
+   const reel=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{media_type:'REELS',video_url:media[0].url,caption,share_to_feed:'true',access_token:creds.IG_ACCESS_TOKEN});
+   if(!reel.id)throw Error('Instagram no devolvió el contenedor del Reel');
+   await waitForInstagramMedia(reel.id,creds.IG_ACCESS_TOKEN,true);
+   publishStarted=true;
+   const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{creation_id:reel.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;
   }else if(p==='Instagram'){
    const childIds=[];
    for(const item of media){
