@@ -61,6 +61,48 @@ a{color:var(--accent)}[hidden]{display:none!important}
 @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr)}.ai-campaign-product-list{max-height:320px}}
 @media(max-width:820px){header{padding:12px 14px}header img{width:112px}main{width:100%;padding:20px 12px 45px}.layout{grid-template-columns:minmax(0,1fr)}.ai-campaign-product-list{max-height:300px}.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-history-item{grid-template-columns:52px minmax(0,1fr);gap:9px}.ai-history-item img{width:52px;height:64px}.ai-history-channels,.ai-history-actions{grid-column:2}.panel{padding:14px}.step{padding:13px}.actions button{flex:1 1 145px}.ai-publish-status{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){h1{font-size:30px}.progress-tile{padding:9px}.progress-tile strong{font-size:21px}.ai-history-actions button{flex:1 1 100%}.ai-carousel-option{min-width:0}.ai-carousel-select{grid-template-columns:minmax(0,1fr)}}
+
+.ai-carousel-selection-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 4px;padding:10px 12px;background:#17283a;border:1px solid #3d5a70;border-radius:10px;color:#a7f5d9}
+.ai-carousel-selection-bar span{color:var(--muted);font-size:13px}
+.ai-carousel-select{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));max-height:340px;overflow:auto;padding:3px}
+.ai-carousel-option{position:relative;display:grid;grid-template-columns:24px 64px minmax(0,1fr);align-items:center;gap:10px;min-height:88px;padding:10px;background:#141f30;border:1px solid #35455e;border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s}
+.ai-carousel-option.is-selected{background:#17382f;border:2px solid #70e6b8;box-shadow:0 0 0 2px #70e6b822}
+.ai-carousel-option input{width:20px;height:20px;accent-color:#79f0c2;cursor:pointer}
+.ai-carousel-option img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:9px}
+.ai-carousel-option span{min-width:0;font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.ai-carousel-option small{margin-top:4px;color:#9db1c9;font-size:11px;font-weight:500}
+.ai-carousel-option.is-selected:after{content:"✓ SELECCIONADO";position:absolute;right:8px;top:7px;padding:3px 6px;border-radius:20px;background:#79f0c2;color:#0b2a20;font-size:9px;font-weight:900}
+.ai-carousel-preview{align-items:stretch;gap:10px;padding:10px 0}
+.ai-carousel-chip{position:relative;min-width:190px;max-width:220px;min-height:116px;display:grid;grid-template-columns:66px minmax(0,1fr) 30px;align-items:center;gap:8px;padding:10px;background:#202c40;border:1px solid #4a5b75;border-radius:12px}
+.ai-carousel-chip img{width:66px;height:66px;object-fit:contain;background:#fff;border-radius:8px}
+.ai-carousel-chip span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.ai-carousel-chip .order-controls{display:flex;flex-direction:column;gap:4px}
+.ai-carousel-chip .order-controls button{min-width:28px;padding:5px 4px;font-size:13px}
+.ai-carousel-upload-panel{margin-top:14px;padding:14px;border:1px dashed #60738d;border-radius:12px;background:#121d2c}
+.ai-carousel-upload-panel>div:first-child p{margin:5px 0 10px}
+.ai-carousel-uploads{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+.ai-upload-slide{min-width:0;padding:9px;background:#202c40;border:1px solid #465872;border-radius:11px}
+.ai-upload-slide img,.ai-upload-slide video{display:block;width:100%;height:126px;object-fit:contain;background:#080d16;border-radius:8px}
+.ai-upload-slide strong{display:block;margin-top:7px;font-size:12px;overflow-wrap:anywhere}
+.ai-upload-slide small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.ai-upload-slide .actions{gap:5px}
+.ai-upload-slide button{padding:6px 9px;font-size:12px}
+.ai-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ai-preview-heading span{padding:4px 9px;border:1px solid #4b6b63;border-radius:20px;color:#a7f5d9;font-size:12px;font-weight:800}
+.ai-carousel-publication-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.ai-publication-slide{position:relative;min-width:0;padding:9px;background:#202c40;border:1px solid #465872;border-radius:11px}
+.ai-publication-slide img,.ai-publication-slide video{display:block;width:100%;height:150px;object-fit:contain;background:#080d16;border-radius:8px}
+.ai-publication-slide .slide-number{position:absolute;left:14px;top:14px;padding:4px 8px;border-radius:20px;background:#9bf5d6;color:#08251d;font-size:12px;font-weight:900}
+.ai-publication-slide strong{display:block;margin-top:7px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.ai-publication-slide small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.ai-publication-slide.is-pending{display:grid;place-items:center;min-height:190px;border-style:dashed;color:#a9b8cc;text-align:center}
+.ai-brand-reference{display:flex;align-items:center;gap:14px;padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#111b2a}
+.ai-brand-reference img{width:150px;max-height:62px;object-fit:contain;background:#fff;border-radius:7px;padding:4px}
+.ai-brand-reference small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.ai-creative-actions button{flex:1 1 190px}
+@media(max-width:600px){.ai-carousel-select{grid-template-columns:minmax(0,1fr);max-height:400px}.ai-carousel-option{grid-template-columns:26px 68px minmax(0,1fr)}.ai-carousel-option img{width:68px;height:68px}.ai-carousel-chip{min-width:175px}.ai-carousel-publication-preview{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-publication-slide img,.ai-publication-slide video{height:115px}.ai-brand-reference img{width:105px}.ai-carousel-selection-bar{align-items:flex-start;flex-direction:column}}
+@media(max-width:360px){.ai-carousel-publication-preview{grid-template-columns:minmax(0,1fr)}.ai-carousel-chip{min-width:165px}}
+
 </style>
 </head>
 <body>
@@ -100,17 +142,36 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <div class="eyebrow">01 · PRODUCTO Y CARRUSEL</div>
      <label for="aiCampaignProduct">Producto principal</label>
      <select id="aiCampaignProduct"></select>
-     <p class="muted">El flyer será la primera diapositiva. Añade productos relacionados y el sistema buscará más fotografías públicas del catálogo para completar el carrusel (hasta 10 imágenes).</p>
+     <p class="muted">Selecciona productos relacionados. Cada tarjeta quedará resaltada y aparecerá en el orden exacto del carrusel. Puedes añadir tus propias fotos y videos (máximo 10 diapositivas).</p>
+     <div class="ai-carousel-selection-bar"><strong id="aiCarouselSelectedCount">1 producto seleccionado</strong><span id="aiCarouselSlideCount">1 diapositiva prevista</span></div>
      <label for="aiCarouselSearch">Buscar productos relacionados</label>
      <input id="aiCarouselSearch" placeholder="Buscar por nombre o marca…">
      <div id="aiCarouselProducts" class="ai-carousel-select"></div>
-     <div class="ai-carousel-preview-wrap"><strong>Orden de las diapositivas</strong><div id="aiCarouselPreview" class="ai-carousel-preview"></div></div>
+     <div class="ai-carousel-preview-wrap"><strong>Orden de productos seleccionados</strong><div id="aiCarouselPreview" class="ai-carousel-preview"></div></div>
+     <div class="ai-carousel-upload-panel">
+      <div><strong>Contenido propio para el carrusel</strong><p class="muted">Añade fotografías JPG, PNG o WebP y videos MP4 de 3 a 60 segundos (máximo 50 MB por video).</p></div>
+      <input id="aiCarouselMediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple hidden>
+      <button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button>
+      <div id="aiCarouselUploads" class="ai-carousel-uploads"><p class="muted">Todavía no has añadido contenido propio.</p></div>
+     </div>
+     <div class="ai-carousel-preview-wrap ai-publication-preview-wrap">
+      <div class="ai-preview-heading"><strong>Vista previa de lo que se publicará</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
+      <p class="muted">La primera diapositiva será tu flyer. Después aparecerán los productos y el contenido propio en el orden mostrado.</p>
+      <div id="aiCarouselPublicationPreview" class="ai-carousel-publication-preview"></div>
+      <p id="aiCarouselPreviewNote" class="muted" role="status"></p>
+     </div>
     </div>
     <div class="step">
      <div class="eyebrow">02 · GENERAR FLYER CON CHATGPT</div>
      <p class="muted">Pulsa una vez para abrir ChatGPT y preparar automáticamente el texto de trabajo con los datos y enlaces de referencia del producto y del logo original.</p>
-     <div class="actions">
-      <button class="primary" id="aiCampaignGenerate" type="button" disabled>✦ Generar flyer con ChatGPT</button>
+     <div class="ai-brand-reference">
+      <img src="/assets/logo-jimport.png" alt="Logotipo original de JIMPORT">
+      <div><strong>Logo original de JIMPORT</strong><small>Se incluye como referencia en las instrucciones. No se debe redibujar ni deformar.</small></div>
+     </div>
+     <div class="actions ai-creative-actions">
+      <button id="aiCampaignCopyProductImage" type="button" disabled>Copiar imagen original</button>
+      <button id="aiCampaignCopyPrompt" type="button" disabled>Copiar instrucciones</button>
+      <button class="primary" id="aiCampaignGenerate" type="button" disabled>✦ Abrir ChatGPT y generar flyer</button>
       <button id="aiCampaignChoose" type="button" disabled>Importar flyer generado</button>
       <button id="aiCampaignClear" type="button" disabled>Quitar flyer</button>
       <button id="aiCampaignStartOver" type="button" disabled>Empezar de nuevo</button>
@@ -169,6 +230,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.1.0"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.2.0"></script>
 </body>
 </html>
