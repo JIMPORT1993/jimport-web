@@ -213,7 +213,7 @@ function updateButtons() {
   photoState.textContent=channelLabel(ps);photoState.className='badge '+statusClass(ps);
   disable('aiCampaignPublishFBPhotos',!video||!c||!['approved','partially_published','published'].includes(c.status)||!state.fbPhotoLogs.has(c.id)||!['not_started','failed'].includes(ps)||!selectedCatalogPhotos().length||state.busy||state.imageDirty||state.metaDirty);
   disable('aiCampaignPublishIG',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
+  const link=c&&['approved','partially_published','published'].includes(c.status)?(state.items.find(x=>x.product_id===c.product_id)?.product_url||state.activeProduct?.link||SITE+'/?producto='+encodeURIComponent(c.product_id)):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
   if(publicLink)publicLink.value=link;
   if(openLink){openLink.hidden=!link;if(link)openLink.href=link;else openLink.removeAttribute('href');}
@@ -517,9 +517,9 @@ prepareClipboardImages();
 function copyPrompt(){
   window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
 }
-const BUSINESS_FOOTER = "⚡ JIMPORT ECUADOR | TECNOLOGÍA PREMIUM\nDescubre tecnología innovadora, productos de calidad y las mejores marcas: UGREEN, ANKER, DJI y más.\n📍 Ubicación: Latacunga, calle 10 de Agosto y Paraguay.\n📲 WhatsApp: 099 264 9832\n🌐 Tienda online: https://jimport-web.vercel.app/\n🚚 Envíos a todo Ecuador.\n🎵 TikTok: @jimport._\n✨ ¡Eleva tu experiencia tecnológica con JIMPORT!";
+const BUSINESS_FOOTER = "⚡ JIMPORT ECUADOR | TECNOLOGÍA PREMIUM\nDescubre tecnología innovadora, productos de calidad y las mejores marcas: UGREEN, ANKER, DJI y más.\n📍 Ubicación: Latacunga, calle 10 de Agosto y Paraguay.\n📲 WhatsApp: 099 264 9832\n🌐 Tienda online: https://jimport-web.vercel.app/\n🚚 Envíos a todo Ecuador.\n🎵 TikTok: jimport._\n✨ ¡Eleva tu experiencia tecnológica con JIMPORT!";
 function withBusinessFooter(input, limit=2200) {
-  let body=String(input||'').split(BUSINESS_FOOTER).join('').replace(/^[ \t]*(?:🛒[ \t]*)?Consulta disponibilidad y ficha completa:[^\n\r]*$/gim,'').trim();
+  let body=String(input||'').replaceAll('🎵 TikTok: @jimport._','🎵 TikTok: jimport._').split(BUSINESS_FOOTER).join('').replace(/^[ \t]*(?:🛒[ \t]*)?Consulta disponibilidad y ficha completa:[^\n\r]*$/gim,'').trim();
   const tags=body.match(/(?:^|\n)(#[^\s#]+(?:[ \t]+#[^\s#]+)*[ \t]*)$/u);
   const tail=tags?'\n\n'+tags[1].trim():'';
   if(tags)body=body.slice(0,tags.index).trim();
