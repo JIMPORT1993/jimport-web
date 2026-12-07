@@ -701,12 +701,64 @@
   $('saleBrandFilter')?.addEventListener('change',populateSaleProducts);
   $('saleClearFilters')?.addEventListener('click',()=>{$('saleProductSearch').value='';$('saleBrandFilter').value='';populateSaleProducts();});
   $('saleClearSelection')?.addEventListener('click',()=>{saleSelections.clear();saleManualPrices.clear();saleComboSelections.clear();populateSaleProducts();renderSaleCombos();});
+
+  // Reenvío independiente del registro de la venta. Nunca llama a la RPC de inventario.
+  let saleSubmitting=false;
+  const resendPanel=document.createElement('div');
+  resendPanel.id='saleResendPanel';
+  resendPanel.style.cssText='margin:16px 0;padding:16px;background:#f8fafc;color:#17263a;border:2px solid #94a3b8;border-radius:12px';
+  $('saleResult').after(resendPanel);
+  const makeSaleButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='button';b.textContent=label;b.onclick=fn;return b;};
+  function saleShareActions(target,thanks,code){
+    const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0';
+    function link(label,msg,base){const a=document.createElement('a');a.className='button';a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;a.href=base+encodeURIComponent(msg);return a;}
+    const status=document.createElement('p');status.style.color='#334155';
+    const copy=async msg=>{try{await navigator.clipboard.writeText(msg);status.textContent='Copiado. Pégalo directamente en el chat de WhatsApp.';}catch{const t=document.createElement('textarea');t.value=msg;t.readOnly=true;status.replaceChildren(t);t.focus();t.select();}};
+    actions.append(link('Reenviar agradecimiento y enlace',thanks,'https://wa.me/?text='),link('Reenviar código de compra',code,'https://wa.me/?text='),makeSaleButton('Copiar agradecimiento y enlace',()=>copy(thanks)),makeSaleButton('Copiar código',()=>copy(code)),link('Abrir código en WhatsApp Web',code,'https://web.whatsapp.com/send?text='));
+    target.append(actions,status);
+  }
+  async function saleHistoryKey(){const {data}=await client.auth.getSession();return authorized&&data?.session?.user?.id?'jimport-sale-resends-v1:'+data.session.user.id:null;}
+  async function readSaleHistory(){const key=await saleHistoryKey();if(!key)return [];try{return JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x&&x.code&&x.reference);}catch{return [];}}
+  async function saveSaleHistory(entry){const key=await saleHistoryKey();if(!key)return false;try{const history=await readSaleHistory();localStorage.setItem(key,JSON.stringify([entry,...history.filter(x=>x.code!==entry.code)].slice(0,100)));return true;}catch{return false;}}
+  async function renderSaleResends(){
+    if(!authorized){resendPanel.replaceChildren();return;}
+    const history=await readSaleHistory();if(!authorized)return;
+    resendPanel.replaceChildren();
+    const title=document.createElement('h3');title.textContent='Reenviar código de una compra ya registrada';resendPanel.append(title);
+    const hint=document.createElement('p');hint.textContent='No registra otra venta ni descuenta stock. Historial de los últimos 100 códigos guardados en este navegador y cuenta. Si WhatsApp se queda cargando, copia el mensaje y pégalo en el chat.';resendPanel.append(hint);
+    const select=document.createElement('select');select.setAttribute('aria-label','Compra guardada para reenviar');
+    const empty=document.createElement('option');empty.value='';empty.textContent='Selecciona una compra guardada';select.append(empty);
+    history.forEach((entry,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=entry.reference+' · '+new Date(entry.at).toLocaleString('es-EC');select.append(o);});
+    const details=document.createElement('div');
+    select.onchange=()=>{details.replaceChildren();if(select.value==='')return;const entry=history[Number(select.value)];const p=document.createElement('p');p.textContent='Código original: '+entry.code;details.append(p);saleShareActions(details,entry.thanks,entry.code);};
+    resendPanel.append(select,details);
+    const manual=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Reutilizar un código anterior que ya tengo';manual.append(summary);
+    const instructions=document.createElement('p');instructions.textContent='Pega el código original que apareció al registrar la venta. No se genera otro código. Comprueba que corresponde a esa compra.';manual.append(instructions);
+    const reference=document.createElement('input');reference.placeholder='Referencia de la venta registrada';reference.setAttribute('aria-label','Referencia de la venta registrada');
+    const code=document.createElement('input');code.placeholder='JIMP-…';code.setAttribute('aria-label','Código original de compra');
+    const result=document.createElement('div');
+    manual.append(reference,code,makeSaleButton('Preparar reenvío sin descontar stock',async()=>{result.replaceChildren();const ref=reference.value.trim(),original=code.value.trim().toUpperCase();if(!authorized||!ref||!/^JIMP-[A-F0-9]{24}$/.test(original)){result.textContent='Ingresa la referencia y el código original completo.';return;}
+      const {data,error}=await client.from('jimport_sales').select('sale_reference').eq('sale_reference',ref).limit(1);
+      if(error||!data?.length){result.textContent='No se pudo confirmar una venta con esa referencia. No se hizo ningún cambio.';return;}
+      const thanks='Hola, gracias por tu compra en JIMPORT. Puedes registrar tu opinión verificada aquí: '+new URL('calificar.html',location.href).href+' con el código original de tu compra. ¡Gracias por confiar en nosotros!';
+      const saved=await saveSaleHistory({reference:ref,code:original,thanks,at:Date.now()});result.textContent=saved?'Código introducido guardado para reenviar.':'Código listo para reenviar; no se pudo guardar en este navegador.';saleShareActions(result,thanks,original);
+    }),result);resendPanel.append(manual);
+  }
+  window.addEventListener('jimport-admin-ready',()=>{renderSaleResends().catch(()=>{});});
+  $('logout').addEventListener('click',()=>{resendPanel.replaceChildren();$('saleResult').replaceChildren();});
+
   $('verifiedSaleForm')?.addEventListener('submit',async e=>{
-    e.preventDefault();const out=$('saleResult');
+    e.preventDefault();const out=$('saleResult');if(saleSubmitting||!authorized)return;
     const items=[...saleSelections].map(([product_id,quantity])=>({product_id,quantity,unit_price:Number(saleManualPrices.get(product_id))}));
     const combos=[...saleComboSelections].map(([combo_id,v])=>({combo_id,quantity:v.quantity,items:Object.entries(v.prices||{}).map(([product_id,unit_price])=>({product_id,unit_price:Number(unit_price)}))}));
     const reference=$('saleReference').value.trim(),customer=$('saleCustomer').value.trim(),withCode=$('saleWithCode').checked;
     if((!items.length&&!combos.length)||!reference||items.some(x=>{const p=rows.find(p=>String(p.id)===String(x.product_id));return !p||!saleManualPrices.has(String(x.product_id))||saleManualPrices.get(String(x.product_id))===''||!Number.isFinite(x.unit_price)||x.unit_price<=0||x.unit_price>10000000||!/^\d+(?:\.\d{1,2})?$/.test(saleManualPrices.get(String(x.product_id)));})||combos.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||!x.items.length||x.items.some(i=>!Number.isFinite(i.unit_price)||i.unit_price<=0))||items.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>100000)){out.textContent='Selecciona productos, ingresa un precio válido (máximo dos decimales) para cada artículo y componente de los Súper Combos y completa la referencia.';return;}
+    // Check registered references before any new stock mutation.
+    saleSubmitting=true;const submit=$('verifiedSaleForm').querySelector('[type=submit]');submit.disabled=true;
+    try{
+    const previous=await client.from('jimport_sales').select('sale_reference').eq('sale_reference',reference).limit(1);
+    if(previous.error){out.textContent='No se pudo comprobar la referencia. No se registró otra venta. Revisa la conexión.';return;}
+    if(previous.data?.length){out.textContent='Esta referencia ya está registrada. No se descontó stock nuevamente. Usa el panel de reenvío.';return;}
     // Valida el inventario real, sumando artículos individuales y componentes de combos.
     const required=new Map();
     for(const x of items)required.set(x.product_id,(required.get(x.product_id)||0)+x.quantity);
@@ -735,11 +787,15 @@
       productNames.push(...combos.map(x=>(saleCombos.find(c=>String(c.id)===x.combo_id)?.name||'Súper Combo')+' × '+x.quantity));
       const greeting=customer?'Hola '+customer+', ':'Hola, ';
       const thanksMsg=greeting+'gracias por tu compra en JIMPORT.\n\nTu compra: '+productNames.join(', ')+'.\n\n¿Nos ayudarías calificando tu experiencia? Tu opinión nos ayuda a seguir mejorando.\n\nCalifícanos aquí: '+url.href+'\n\nPuedes usar el código que te enviaremos en un segundo mensaje en nuestra página para registrar tu calificación.\n\n¡Gracias por confiar en nosotros!';
-      const codeMsg=code;
-      const thanksShare=document.createElement('a');thanksShare.className='button button-outline';thanksShare.target='_blank';thanksShare.rel='noopener noreferrer';thanksShare.textContent='1. Enviar agradecimiento y enlace ↗';thanksShare.href='https://wa.me/?text='+encodeURIComponent(thanksMsg);out.append(thanksShare);
-      const codeShare=document.createElement('a');codeShare.className='button button-outline';codeShare.target='_blank';codeShare.rel='noopener noreferrer';codeShare.textContent='2. Enviar código de compra ↗';codeShare.href='https://wa.me/?text='+encodeURIComponent(codeMsg);out.append(codeShare);
+      saleShareActions(out,thanksMsg,code);
+      const saved=await saveSaleHistory({reference,code,thanks:thanksMsg,at:Date.now()}).catch(()=>false);
+      const reminder=document.createElement('p');reminder.textContent=saved?'Código guardado en el historial de reenvío. No confirmes la venta otra vez.':'No se pudo guardar el código en este navegador. Cópialo antes de cerrar.';
+      out.append(reminder);renderSaleResends().catch(()=>{});
+
     }
-    saleSelections.clear();saleManualPrices.clear();saleComboSelections.clear();$('verifiedSaleForm').reset();await refresh();populateSaleProducts();renderSaleCombos();
+    saleSelections.clear();saleManualPrices.clear();saleComboSelections.clear();$('verifiedSaleForm').reset();await refresh().catch(()=>{});populateSaleProducts();renderSaleCombos();
+    }catch(err){out.textContent='No se pudo completar la comprobación. La venta podría estar registrada: verifica la referencia en el reporte antes de intentar nuevamente. No generes otra referencia para la misma venta.';}
+    finally{saleSubmitting=false;submit.disabled=false;}
   });
 
   $('reloadReviews').addEventListener('click',refreshReviews);
