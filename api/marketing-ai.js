@@ -321,6 +321,41 @@ if(b.action==='recover-instagram'){
  if(!updated.ok||!(await updated.json()).length)throw Error('No se pudo restablecer Instagram.');
  return res.json({ok:true});
 }
+if(b.action==='instagram-continue'){
+ const p='Instagram';
+ if(!available(p))return res.status(400).json({error:'Instagram no configurado'});
+ const sign=v=>crypto.createHmac('sha256',env.SUPABASE_SERVICE_ROLE_KEY).update(v).digest('hex');
+ const [encoded,sig]=String(b.ticket||'').split('.');
+ if(!encoded||!sig||sig!==sign(encoded))return res.status(400).json({error:'Solicitud de procesamiento inválida'});
+ const ticket=JSON.parse(Buffer.from(encoded,'base64url').toString());
+ if(ticket.job!==b.job||ticket.expires<Date.now()||ticket.ig!==String(creds.IG_USER_ID))return res.status(400).json({error:'La sesión de procesamiento expiró. Verifica Instagram antes de reintentar.',uncertain:true});
+ const logUrl=base+'/rest/v1/jimport_marketing_posts?job=eq.'+encodeURIComponent(ticket.job)+'&platform=eq.Instagram';
+ const log=(await request(logUrl+'&select=*',{headers:sh}))[0];
+ if(log?.status==='published')return res.json({id:log.external_id,logged:true});
+ if(!log||log.status!=='pending'||log.created_at!==ticket.created)return res.status(409).json({error:'El envío ya cambió de estado. Verifica Instagram.',uncertain:true});
+ const signed=next=>{const x=Buffer.from(JSON.stringify(next)).toString('base64url');return x+'.'+sign(x);};
+ const ids=ticket.parent?[ticket.parent]:ticket.children;
+ const statuses=await Promise.all(ids.map(id=>request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code,status',access_token:creds.IG_ACCESS_TOKEN}))));
+ if(statuses.some(x=>['ERROR','EXPIRED'].includes(x.status_code))){
+  const d=await fetch(logUrl+'&status=eq.pending&created_at=eq.'+encodeURIComponent(log.created_at),{method:'DELETE',headers:{...db(),Prefer:'return=representation'}});
+  if(!d.ok||!(await d.json()).length)return res.status(409).json({error:'No se pudo liberar el envío. Verifica Instagram.',uncertain:true});
+  return res.status(422).json({error:'Meta rechazó un archivo: '+clean(statuses.find(x=>['ERROR','EXPIRED'].includes(x.status_code))?.status||'ERROR',180),retryable:true});
+ }
+ if(!statuses.every(x=>x.status_code==='FINISHED'))return res.json({processing:true,ticket:b.ticket,stage:ticket.parent?'carrusel':'archivos'});
+ if(!ticket.parent){
+  const parent=await postForm(graph()+encodeURIComponent(creds.IG_USER_ID)+'/media',{media_type:'CAROUSEL',children:ticket.children.join(','),caption:log.caption,access_token:creds.IG_ACCESS_TOKEN});
+  if(!parent.id)throw Error('Instagram no devolvió el contenedor del carrusel');
+  return res.json({processing:true,ticket:signed({...ticket,parent:String(parent.id)}),stage:'carrusel'});
+ }
+ const lock=await fetch(logUrl+'&status=eq.pending&created_at=eq.'+encodeURIComponent(log.created_at),{method:'PATCH',headers:{...db(),Prefer:'return=representation'},body:JSON.stringify({status:'uncertain'})});
+ if(!lock.ok||!(await lock.json()).length)return res.status(409).json({error:'Otro envío está en curso. Verifica Instagram.',uncertain:true});
+ try{
+  const result=await postForm(graph()+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{creation_id:ticket.parent,access_token:creds.IG_ACCESS_TOKEN});
+  if(!result.id)throw Error('Instagram no devolvió el ID');
+  const saved=await fetch(logUrl,{method:'PATCH',headers:db(),body:JSON.stringify({status:'published',external_id:String(result.id)})});
+  return res.json({id:String(result.id),logged:saved.ok});
+ }catch(e){return res.status(502).json({error:'No se confirmó la publicación: '+clean(e.providerMessage||e.message,180),uncertain:true});}
+}
 if(b.action==='publish'){
  const p=b.platform;
  if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});
@@ -408,19 +443,13 @@ if(b.action==='publish'){
      :{image_url:item.url,is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN};
     const child=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',params);
     if(!child.id)throw Error('Instagram no devolvió el contenedor de una diapositiva');
-    await waitForInstagramMedia(child.id,creds.IG_ACCESS_TOKEN,item.type==='video');
     return String(child.id);
    }));
-   const parent=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
-    media_type:'CAROUSEL',children:childIds.join(','),caption,access_token:creds.IG_ACCESS_TOKEN
-   });
-   if(!parent.id)throw Error('Instagram no devolvió el contenedor del carrusel');
-   await waitForInstagramMedia(parent.id,creds.IG_ACCESS_TOKEN);
-   publishStarted=true;
-   const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{
-    creation_id:parent.id,access_token:creds.IG_ACCESS_TOKEN
-   });
-   id=result.id;
+   const log=(await request(logTable+'?job=eq.'+encodeURIComponent(logJob)+'&platform=eq.Instagram&select=created_at',{headers:sh}))[0];
+   if(!log)throw Error('No se pudo recuperar el registro del carrusel');
+   const encoded=Buffer.from(JSON.stringify({job:b.job,ig:String(creds.IG_USER_ID),children:childIds,created:log.created_at,expires:Date.now()+600000})).toString('base64url');
+   const sig=crypto.createHmac('sha256',env.SUPABASE_SERVICE_ROLE_KEY).update(encoded).digest('hex');
+   return res.json({processing:true,ticket:encoded+'.'+sig,stage:'archivos'});
   }else{
    const form=new FormData();
    form.append('chat_id',env.TELEGRAM_CHAT_ID);form.append('caption',caption);

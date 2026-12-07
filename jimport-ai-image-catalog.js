@@ -871,10 +871,19 @@ async function publishChannel(channel) {
     const caption=withBusinessFooter(rawCaption,2200-suffix.length-2)+'\n\n'+suffix;
     const headers=await authHeaders();
     apiAttempted=true;
-    const api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
+    let api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
       action:'publish',platform:channel,job:c.id,caption,media:carouselMedia
     })});
-    const payload=await api.json().catch(()=>({}));
+    let payload=await api.json().catch(()=>({}));
+    const deadline=Date.now()+8*60*1000;
+    while(api.ok&&payload.processing){
+      if(Date.now()>deadline)throw Error('Meta sigue procesando. Verifica Instagram antes de reintentar.');
+      setMessage('Instagram está procesando '+(payload.stage==='carrusel'?'el carrusel':'las imágenes y el video')+'. Mantén Studio abierto.');
+      await new Promise(resolve=>setTimeout(resolve,5000));
+      api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'instagram-continue',job:c.id,ticket:payload.ticket})});
+      payload=await api.json().catch(()=>({}));
+      if(!api.ok&&payload.retryable!==true)payload.uncertain=true;
+    }
     if(!api.ok){
       const uncertain=payload.uncertain===true||api.status===409||api.status===504;
       const next=uncertain?'uncertain':'failed';
