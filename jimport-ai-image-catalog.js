@@ -220,6 +220,7 @@ function updateButtons() {
   const fb=$('aiCampaignFacebookState'),ig=$('aiCampaignInstagramState');
   if(fb){fb.textContent=channelLabel(c?.facebook_status);fb.className='badge '+statusClass(c?.facebook_status);}
   if(ig){ig.textContent=channelLabel(c?.instagram_status);ig.className='badge '+statusClass(c?.instagram_status);}
+  const recover=$('aiCampaignRecoverIG');recover.hidden=c?.instagram_status!=='uncertain';recover.disabled=state.busy;
   const errorBox=$('aiCampaignLastError');
   if(errorBox){const detail=String(c?.last_error||'').trim();errorBox.textContent=detail?'Detalle del último intento: '+detail:'';errorBox.hidden=!detail;}
 }
@@ -841,6 +842,12 @@ async function publishFacebookPhotos(){
  }catch(e){if(attempted)await loadFacebookPhotoLog(c);setMessage('Facebook · fotos: '+e.message,true);}
  finally{state.busy=false;renderHistory();updateButtons();}
 }
+async function recoverInstagram(){
+ const c=state.activeCampaign;if(!c||c.instagram_status!=='uncertain'||state.busy)return;
+ if(!confirm('Revisa primero tu perfil de Instagram. ¿Confirmas que la publicación de esta campaña NO aparece y que ya pasaron al menos 15 minutos? Esto habilita un nuevo intento, sin publicar nada ahora.'))return;
+ state.busy=true;updateButtons();
+ try{const response=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'recover-instagram',job:c.id,confirmedAbsent:true})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw Error(payload.error||'Error HTTP '+response.status);await reloadCampaign(c.id);setMessage('Instagram listo para reintentar.');}catch(e){setMessage(e.message,true);}finally{state.busy=false;updateButtons();}
+}
 async function publishChannel(channel) {
   const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy||!savedComposition(c)||state.imageDirty||state.metaDirty)return;
   const key=channel==='Facebook'?'facebook_status':'instagram_status';
@@ -1050,6 +1057,7 @@ $('aiCampaignNoPrice').addEventListener('change',updateButtons);
 $('aiCampaignPublishFB').addEventListener('click',()=>publishChannel('Facebook'));
 $('aiCampaignPublishFBPhotos').addEventListener('click',publishFacebookPhotos);
 $('aiCampaignPublishIG').addEventListener('click',()=>publishChannel('Instagram'));
+$('aiCampaignRecoverIG').addEventListener('click',recoverInstagram);
 $('aiCampaignRefresh').addEventListener('click',()=>refreshCampaigns().catch(e=>setMessage('No se pudo actualizar: '+e.message,true)));
 $('aiCampaignProductList').addEventListener('click',()=>{});
 $('aiCampaignFilter').addEventListener('change',renderProductList);

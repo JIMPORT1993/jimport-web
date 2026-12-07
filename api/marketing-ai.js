@@ -306,6 +306,21 @@ if(b.action==='reset-publication'){
  }
  return res.json({ok:true,results});
 }
+if(b.action==='recover-instagram'){
+ if(!/^[a-f0-9-]{36}$/i.test(b.job||'')||b.confirmedAbsent!==true)return res.status(400).json({error:'Confirma primero que no existe la publicación en Instagram.'});
+ const target=base+'/rest/v1/jimport_ai_campaigns?id=eq.'+encodeURIComponent(b.job);
+ const row=(await request(target+'&select=*',{headers:sh}))[0];
+ if(!row||!['approved','partially_published'].includes(row.status)||row.instagram_status!=='uncertain')return res.status(409).json({error:'El estado cambió. Actualiza el historial.'});
+ const logUrl=base+'/rest/v1/jimport_marketing_posts?job=eq.'+encodeURIComponent(b.job)+'&platform=eq.Instagram';
+ const log=(await request(logUrl+'&select=*',{headers:sh}))[0];
+ if(log?.status==='published'||log?.external_id)return res.status(409).json({error:'Existe un envío confirmado. Actualiza el historial; no se repetirá.'});
+ if(Date.now()-new Date(log?.created_at||row.updated_at).getTime()<900000)return res.status(409).json({error:'Espera 15 minutos desde el último intento y revisa Instagram.'});
+ const headers=db();
+ if(log){const removed=await fetch(logUrl+'&status=eq.'+log.status,{method:'DELETE',headers:{...headers,Prefer:'return=representation'}});if(!removed.ok||!(await removed.json()).length)throw Error('No se pudo liberar el intento anterior.');}
+ const updated=await fetch(target+'&instagram_status=eq.uncertain',{method:'PATCH',headers:{...headers,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({instagram_status:'ready',last_error:null,updated_at:new Date().toISOString()})});
+ if(!updated.ok||!(await updated.json()).length)throw Error('No se pudo restablecer Instagram.');
+ return res.json({ok:true});
+}
 if(b.action==='publish'){
  const p=b.platform;
  if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});
@@ -387,16 +402,15 @@ if(b.action==='publish'){
    publishStarted=true;
    const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{creation_id:image.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;
   }else if(p==='Instagram'){
-   const childIds=[];
-   for(const item of media){
+   const childIds=await Promise.all(media.map(async item=>{
     const params=item.type==='video'
      ?{video_url:item.url,media_type:'VIDEO',is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN}
      :{image_url:item.url,is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN};
     const child=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',params);
     if(!child.id)throw Error('Instagram no devolvió el contenedor de una diapositiva');
-    childIds.push(String(child.id));
     await waitForInstagramMedia(child.id,creds.IG_ACCESS_TOKEN,item.type==='video');
-   }
+    return String(child.id);
+   }));
    const parent=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
     media_type:'CAROUSEL',children:childIds.join(','),caption,access_token:creds.IG_ACCESS_TOKEN
    });
@@ -418,6 +432,7 @@ if(b.action==='publish'){
   if(!id)throw Error('La plataforma no devolvió un identificador de publicación');
  }catch(error){
   const detail=clean(error.providerMessage||error.message||'Error desconocido',180);
+  console.warn('Publication failed',p,b.job,detail,error.httpStatus||'',error.providerCode||'',publishStarted?'publishing':'preparing');
   if(publishStarted)await update('uncertain',null).catch(()=>{});
   else await removeClaim();
   return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.'),retryable:!publishStarted,uncertain:publishStarted});
