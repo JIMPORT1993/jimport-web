@@ -1,0 +1,17 @@
+# JIMPORT: conservar en GitHub, pero no enviar a cada despliegue de Vercel
+# Documentación y manuales de mantenimiento
+**/*.md
+
+# Scripts SQL de instalación, migración y reparación de Supabase
+**/*.sql
+
+# CSV de auditorías, fuentes y respaldos; no son archivos servidos por la tienda
+**/*.csv
+
+# Copias de seguridad y archivos de trabajo
+**/*.zip
+**/*.py
+.github/
+scripts/
+VISTA_PREVIA_EJEMPLO.jpg
+JIMPORT NUEVO
