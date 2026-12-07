@@ -195,7 +195,7 @@ function renderSelectedCarousel() {
   const selected=$('aiCarouselSelectedCount');if(selected)selected.textContent=ids.length+' producto'+(ids.length===1?'':'s')+' seleccionado'+(ids.length===1?'':'s');
   renderUploadedSlides();renderPublicationPreview();
 }
-function getCarouselSlides({forPublish=false,campaign=null,items=null}={}) {
+function getCarouselSlides({forPublish=false,campaign=null,items=null,includeExtras=true}={}) {
   const p=state.activeProduct;
   if(!p)return [];
   const flyer=forPublish&&campaign?imageUrl(campaign.image_path):(state.imageBlob?state.imageObjectUrl:(state.activeCampaign?imageUrl(state.activeCampaign.image_path):''));
@@ -206,10 +206,12 @@ function getCarouselSlides({forPublish=false,campaign=null,items=null}={}) {
     const url=forPublish?(slide.url||''):(slide.previewUrl||slide.url||'');
     if(url)slides.push({type:slide.type,url,label:slide.name||'Contenido propio',source:'upload',storageReady:!!slide.path,path:slide.path});
   }
-  for(const item of products){
-    const product=productById(item.id);if(!product)continue;
-    const extras=String(product.additional_image_link||'').split(',').map(x=>x.trim()).filter(Boolean);
-    for(const url of extras)slides.push({type:'image',url,label:(product.title||'Producto')+' · foto adicional',source:'extra'});
+  if(includeExtras){
+    for(const item of products){
+      const product=productById(item.id);if(!product)continue;
+      const extras=String(product.additional_image_link||'').split(',').map(x=>x.trim()).filter(Boolean);
+      for(const url of extras)slides.push({type:'image',url,label:(product.title||'Producto')+' · foto adicional',source:'extra'});
+    }
   }
   const seen=new Set(),unique=[];
   for(const slide of slides){
@@ -286,7 +288,7 @@ async function getVideoDuration(file) {
 async function handleCarouselMediaFiles(files) {
   if(!files?.length||state.busy)return;
   for(const file of [...files]){
-    const current=getCarouselSlides().length;
+    const current=getCarouselSlides({includeExtras:false}).length;
     if(current>=10){setMessage('El carrusel ya tiene 10 diapositivas. Quita una para añadir más contenido.',true);break;}
     if(['image/jpeg','image/png','image/webp'].includes(file.type)){
       if(file.size>20*1024*1024){setMessage('La imagen '+file.name+' supera el límite de 20 MB.',true);continue;}
