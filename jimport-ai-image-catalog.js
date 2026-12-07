@@ -14,7 +14,7 @@ const SITE = location.origin;
 const state = {
   products: [], campaigns: [], legacyQueue: new Map(), items: [], activeProduct: null, activeCampaign: null,
   imageBlob: null, imageObjectUrl: null, imageDirty: false, metaDirty: false, busy: false,
-  selectedItems: new Set(), prompt: ''
+  selectedItems: new Set(), prompt: '', showArchived: false
 };
 const statusNames = {
   pending:'Pendiente', generated:'Imagen generada', approved:'Aprobado',
@@ -391,24 +391,51 @@ async function authHeaders() {
 async function blobToDataUrl(blob) {
   return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 }
-async function startOver() {
-  const p=state.activeProduct;if(!p||state.busy)return;
-  const c=state.activeCampaign;
-  if(c){
-    const alreadyPublished=c.facebook_status==='published'||c.instagram_status==='published';
-    const inFlight=c.facebook_status==='publishing'||c.instagram_status==='publishing';
-    if(!alreadyPublished&&!inFlight&&c.status!=='archived'){
-      const {data,error}=await db.from('jimport_ai_campaigns').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',c.id).select('*').maybeSingle();
-      if(error){setMessage('No se pudo retirar el borrador: '+error.message,true);return;}
-      if(data)state.campaigns=state.campaigns.map(x=>x.id===data.id?data:x);
-    }
+async function archiveCampaign(c, confirmText='¿Quitar esta campaña de la lista activa de JIMPORT Studio?') {
+  if(!c)return false;
+  if(c.facebook_status==='publishing'||c.instagram_status==='publishing'){
+    setMessage('No puedes quitar una campaña mientras se está publicando.',true);return false;
   }
+  if(c.status!=='archived'&&!confirm(confirmText+' Las publicaciones que ya existen en Facebook o Instagram no se eliminarán; el registro quedará en versiones retiradas.'))return false;
+  if(c.status!=='archived'){
+    const {data,error}=await db.from('jimport_ai_campaigns').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',c.id).select('*').maybeSingle();
+    if(error){setMessage('No se pudo quitar la campaña: '+error.message,true);return false;}
+    if(data)state.campaigns=state.campaigns.map(x=>x.id===data.id?data:x);
+  }
+  return true;
+}
+function resetCampaignDraft(p,message='Nuevo borrador. Puedes generar un flyer para comenzar.') {
+  if(!p)return;
   state.activeCampaign=null;state.items=[];state.selectedItems=new Set([p.id]);
   state.imageDirty=false;state.metaDirty=false;$('aiCampaignNoPrice').checked=false;
   setPreview(null);$('aiCampaignCaption').value=productCaption(p);
-  $('aiCampaignImageState').textContent='Nuevo borrador. Genera un flyer para comenzar.';
+  $('aiCampaignImageState').textContent=message;
   renderCarouselOptions();renderProductList();renderHistory();updateCounts();updateButtons();
-  setMessage('Empezaste una nueva versión. Las publicaciones anteriores permanecen en el historial.');
+}
+async function startOver() {
+  const p=state.activeProduct;if(!p||state.busy)return;
+  const c=state.activeCampaign;
+  if(c&&c.status!=='archived'){
+    const ok=await archiveCampaign(c,'¿Empezar una versión completamente nueva de este producto?');
+    if(!ok)return;
+  }
+  resetCampaignDraft(p,'Nueva versión lista. Genera un flyer para comenzar.');
+  setMessage('Empezaste de nuevo. Las publicaciones anteriores siguen en tus redes y en versiones retiradas.');
+}
+async function removeCampaignFromStudio(c) {
+  const ok=await archiveCampaign(c);
+  if(!ok)return;
+  if(state.activeCampaign?.id===c.id&&state.activeProduct){
+    resetCampaignDraft(state.activeProduct,'Campaña retirada. Puedes empezar una nueva versión cuando quieras.');
+  }else{
+    renderHistory();renderProductList();updateCounts();
+  }
+  setMessage('Campaña quitada de la lista activa. Las publicaciones realizadas no se borraron.');
+}
+async function restartCampaignFromHistory(c) {
+  if(state.busy)return;
+  await selectProduct(c.product_id,true,c.id);
+  if(state.activeProduct?.id===c.product_id)await startOver();
 }
 async function prepareCarouselImages(campaign) {
   let items=state.items;
@@ -510,8 +537,12 @@ async function reloadCampaign(id) {
 }
 function renderHistory() {
   const box=$('aiCampaignHistory');box.replaceChildren();
-  if(!state.campaigns.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no se han generado campañas. Los productos aparecerán aquí después de guardar su primera imagen.';box.append(p);return;}
-  for(const c of state.campaigns.slice(0,80)){
+  const archivedCount=state.campaigns.filter(c=>c.status==='archived').length;
+  const toggle=$('aiCampaignToggleArchived');
+  if(toggle)toggle.textContent=state.showArchived?'Ocultar versiones retiradas':'Ver versiones retiradas ('+archivedCount+')';
+  const visibleCampaigns=state.campaigns.filter(c=>state.showArchived||c.status!=='archived');
+  if(!visibleCampaigns.length&&!state.legacyQueue.size){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay campañas activas. Los productos aparecerán aquí después de guardar su primer flyer.';box.append(p);return;}
+  for(const c of visibleCampaigns.slice(0,80)){
     const p=productById(c.product_id),row=document.createElement('div');row.className='ai-history-item';
     const img=document.createElement('img');img.src=imageUrl(c.image_path);img.alt='Flyer '+c.title;img.loading='lazy';
     const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p?.title||c.title;
@@ -522,8 +553,14 @@ function renderHistory() {
     for(const [name,status] of [['Facebook',c.facebook_status],['Instagram',c.instagram_status]]){
       const line=document.createElement('span');line.textContent=name+': '+channelLabel(status);line.className=statusClass(status);channels.append(line);
     }
+    const actions=document.createElement('div');actions.className='ai-history-actions';
     const open=document.createElement('button');open.type='button';open.textContent='Abrir campaña';open.onclick=()=>selectProduct(c.product_id,true,c.id);
-    info.append(open);row.append(img,info,channels);box.append(row);
+    const restart=document.createElement('button');restart.type='button';restart.className='restart';restart.textContent='Empezar de nuevo';restart.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';restart.onclick=()=>restartCampaignFromHistory(c);
+    actions.append(open,restart);
+    if(c.status!=='archived'){
+      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='Quitar';remove.disabled=c.facebook_status==='publishing'||c.instagram_status==='publishing';remove.onclick=()=>removeCampaignFromStudio(c);actions.append(remove);
+    }
+    info.append(actions);row.append(img,info,channels);box.append(row);
   }
   for(const [productId,legacy] of state.legacyQueue){
     if(state.campaigns.some(c=>c.product_id===productId))continue;
@@ -623,6 +660,7 @@ $('aiCampaignGenerate').addEventListener('click',copyPrompt);
 $('aiCampaignChoose').addEventListener('click',()=>$('aiCampaignFile').click());
 $('aiCampaignFile').addEventListener('change',e=>{importFile(e.target.files?.[0]);e.target.value='';});
 $('aiCampaignStartOver').addEventListener('click',()=>startOver());
+$('aiCampaignToggleArchived').addEventListener('click',()=>{state.showArchived=!state.showArchived;renderHistory();});
 $('aiCampaignClear').addEventListener('click',()=>{setPreview(null);$('aiCampaignNoPrice').checked=false;setMessage('Flyer retirado. Puedes importar otro o empezar una nueva versión.');});
 $('aiCampaignCaption').addEventListener('input',()=>{state.metaDirty=true;updateButtons();});
 $('aiCampaignSave').addEventListener('click',saveCampaign);
