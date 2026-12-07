@@ -151,13 +151,13 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <div class="ai-carousel-upload-panel">
       <div><strong>Contenido propio para el carrusel</strong><p class="muted">Añade fotografías JPG, PNG o WebP y videos MP4 de 3 a 60 segundos (máximo 50 MB por video).</p></div>
       <input id="aiCarouselMediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple hidden>
-      <button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button>
+      <div class="actions"><button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button><button class="primary" id="aiPrimaryVideoUpload" type="button" disabled>▶ Subir video principal</button></div><input id="aiPrimaryVideoFile" type="file" accept="video/mp4" hidden><p class="muted">El video reemplaza el flyer como primera diapositiva del producto principal. Puedes importar una imagen para volver al formato flyer.</p>
       <div id="aiCarouselUploads" class="ai-carousel-uploads"><p class="muted">Todavía no has añadido contenido propio.</p></div>
-      <p class="muted" id="aiCarouselPlatformNote">Los videos se publican en carruseles de Instagram. Para Facebook, esta conexión requiere un carrusel de fotografías.</p>
+      <p class="muted" id="aiCarouselPlatformNote">Instagram: video principal seguido de fotos del carrusel. Facebook: video principal con enlace al carrusel en tu web; los carruseles de solo fotos siguen disponibles.</p>
      </div>
      <div class="ai-carousel-preview-wrap ai-publication-preview-wrap">
       <div class="ai-preview-heading"><strong>Vista previa de lo que se publicará</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
-      <p class="muted">La primera diapositiva será tu flyer. Después aparecerán los productos y el contenido propio en el orden mostrado.</p>
+      <p class="muted">La primera diapositiva será tu video o flyer principal. Después aparecerán los productos y el contenido propio en el orden mostrado.</p>
       <div id="aiCarouselPublicationPreview" class="ai-carousel-publication-preview"></div>
       <p id="aiCarouselPreviewNote" class="muted" role="status"></p>
      </div>
@@ -175,14 +175,14 @@ a{color:var(--accent)}[hidden]{display:none!important}
       <button id="aiCampaignCopyPrompt" type="button" disabled>Copiar instrucciones</button>
       <button class="primary" id="aiCampaignGenerate" type="button" disabled>✦ Abrir ChatGPT</button>
       <button id="aiCampaignChoose" type="button" disabled>Importar flyer generado</button>
-      <button id="aiCampaignClear" type="button" disabled>Quitar flyer</button>
+      <button id="aiCampaignClear" type="button" disabled>Quitar publicidad principal</button>
       <button id="aiCampaignStartOver" type="button" disabled>Empezar de nuevo</button>
      </div>
      <p id="aiCopyStatus" class="ai-copy-status" role="status" aria-live="polite"></p>
      <div id="aiCopyFallback" hidden><p class="muted">Alternativa: haz clic derecho en esta imagen y selecciona «Copiar imagen» (en móvil, mantenla pulsada). No copies la dirección de la imagen.</p><img id="aiCopyFallbackImage" alt="Imagen original para copiar" style="display:block;max-width:260px;max-height:220px;object-fit:contain;background:white;border-radius:8px"></div>
      <input id="aiCampaignFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
      <textarea id="aiCampaignPrompt" hidden aria-hidden="true"></textarea>
-     <img id="aiCampaignPreview" class="ai-campaign-preview" alt="Vista previa del flyer" hidden>
+     <video id="aiCampaignVideoPreview" class="ai-campaign-preview" controls playsinline preload="metadata" hidden></video><img id="aiCampaignPreview" class="ai-campaign-preview" alt="Vista previa del flyer" hidden>
      <p id="aiCampaignImageState" class="muted" role="status">Todavía no hay un flyer seleccionado.</p>
      <p class="warning">La cuenta personal de ChatGPT no se puede ejecutar dentro de una web externa. El botón abre ChatGPT sin modificar tu portapapeles; al terminar, importa aquí la imagen final. No se usa una API de pago.</p>
     </div>
@@ -190,9 +190,9 @@ a{color:var(--accent)}[hidden]{display:none!important}
      <div class="eyebrow">03 · EDITAR Y APROBAR</div>
      <label for="aiCampaignCaption">Texto de la publicación (editable)</label>
      <textarea id="aiCampaignCaption" rows="8" maxlength="2200" placeholder="Descripción comercial del producto, sin precios…"></textarea><div class="actions"><button id="aiCaptionRegenerate" type="button">✨ Generar texto profesional</button><small id="aiCaptionCount" class="muted"></small></div><div id="aiCaptionPreview" class="ai-caption-preview"></div>
-     <label class="no-price-lock"><input id="aiCampaignNoPrice" type="checkbox"><span>Confirmo que revisé el flyer y que no contiene precios ni descuentos inventados.</span></label>
+     <label class="no-price-lock"><input id="aiCampaignNoPrice" type="checkbox"><span>Confirmo que revisé la publicidad y que no contiene precios ni descuentos inventados.</span></label>
      <div class="actions">
-      <button class="primary" id="aiCampaignSave" type="button" disabled>Guardar flyer y cambios</button>
+      <button class="primary" id="aiCampaignSave" type="button" disabled>Guardar publicidad y cambios</button>
       <button id="aiCampaignApprove" type="button" disabled>Aprobar publicación</button>
      </div>
      <p id="aiCampaignStatus" class="status" role="status"></p>
@@ -234,6 +234,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.3.4"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.3.5"></script>
 </body>
 </html>

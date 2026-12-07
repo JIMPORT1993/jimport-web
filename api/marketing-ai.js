@@ -281,8 +281,9 @@ if(b.action==='publish'){
  if(!caption)return res.status(400).json({error:'La descripción está vacía'});
  const media=Array.isArray(b.media)?b.media:(Array.isArray(b.images)?b.images.map(url=>({type:'image',url})):[]);
  if(p==='Facebook'||p==='Instagram'){
-  if(media.length<2||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
-  if(p==='Facebook'&&media.some(item=>item?.type==='video'))return res.status(400).json({error:'Este flujo de Facebook admite carruseles de fotos. Publica los videos en Instagram o quítalos para Facebook.'});
+  const fbVideo=p==='Facebook'&&media.length===1&&media[0]?.type==='video';
+  if((media.length<2&&!fbVideo)||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
+  if(p==='Facebook'&&!fbVideo&&media.some(item=>item?.type==='video'))return res.status(400).json({error:'Este flujo de Facebook admite carruseles de fotos. Publica los videos en Instagram o quítalos para Facebook.'});
   for(const item of media){
    if(!item||!['image','video'].includes(item.type)||typeof item.url!=='string')return res.status(400).json({error:'Hay una diapositiva con tipo o URL inválidos'});
    let u;
@@ -314,7 +315,11 @@ if(b.action==='publish'){
  let id=null,publishStarted=false;
  try{
   const graphRoot=graph();
-  if(p==='Facebook'){
+  if(p==='Facebook'&&media.length===1&&media[0].type==='video'){
+   publishStarted=true;
+   const result=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/videos',{file_url:media[0].url,description:caption,published:'true',access_token:creds.FB_PAGE_TOKEN});
+   id=result.id;
+  }else if(p==='Facebook'){
    const photoIds=[];
    for(const item of media){
     const uploaded=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/photos',{
