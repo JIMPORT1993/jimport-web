@@ -679,6 +679,7 @@ async function saveCampaign() {
     }
     if(result.error)throw result.error;
     const campaign=result.data;rowSaved=true;state.activeCampaign=campaign;
+    await loadFacebookPhotoLog(campaign);
     state.campaigns=[campaign,...state.campaigns.filter(x=>x.id!==campaign.id)];
     const itemRows=selectedProductItems().map((item,index)=>({
       product_id:item.id,position:index,title_snapshot:item.title,brand_snapshot:item.brand||'',
