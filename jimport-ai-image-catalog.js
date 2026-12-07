@@ -14,7 +14,7 @@ const SITE = location.origin;
 const state = {
   products: [], campaigns: [], legacyQueue: new Map(), items: [], activeProduct: null, activeCampaign: null,
   imageBlob: null, imageObjectUrl: null, imageDirty: false, metaDirty: false, busy: false,
-  selectedItems: new Set(), prompt: '', showArchived: false
+  selectedItems: new Set(), prompt: '', showArchived: false, uploadedSlides: []
 };
 const statusNames = {
   pending:'Pendiente', generated:'Imagen generada', approved:'Aprobado',
@@ -78,17 +78,23 @@ function setPreview(blob) {
   if(blob){state.imageObjectUrl=URL.createObjectURL(blob);preview.src=state.imageObjectUrl;preview.hidden=false;$('aiCampaignImageState').textContent='Imagen cargada. Revisa que el producto y el logo sean correctos y que no aparezcan precios.';}
   else {preview.removeAttribute('src');preview.hidden=true;$('aiCampaignImageState').textContent='Todavía no has importado una imagen.';}
   updateButtons();
+  renderPublicationPreview();
 }
 function updateButtons() {
   const hasProduct=!!state.activeProduct,hasImage=!!state.imageBlob,c=state.activeCampaign;
   const disable=(id,value)=>{const el=$(id);if(el)el.disabled=!!value;};
   disable('aiCampaignGenerate',!hasProduct||state.busy);
+  disable('aiCampaignCopyProductImage',!hasProduct||state.busy);
+  disable('aiCampaignCopyPrompt',!hasProduct||state.busy);
+  disable('aiCarouselUpload',!hasProduct||state.busy);
   disable('aiCampaignChoose',!hasProduct||state.busy);
   disable('aiCampaignClear',!hasImage||state.busy);
   disable('aiCampaignStartOver',!hasProduct||state.busy);
   disable('aiCampaignSave',!hasProduct||!hasImage||state.busy||(!state.imageDirty&&!state.metaDirty));
   disable('aiCampaignApprove',!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
-  disable('aiCampaignPublishFB',!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
+  const hasVideoSlides=state.uploadedSlides.some(x=>x.type==='video');
+  disable('aiCampaignPublishFB',!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy||hasVideoSlides);
+  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title=hasVideoSlides?'Facebook: quita los videos para publicar este carrusel. Los videos están habilitados para Instagram.':'';
   disable('aiCampaignPublishIG',!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
@@ -152,9 +158,9 @@ function renderCarouselOptions() {
   const box=$('aiCarouselProducts');if(!box)return;box.replaceChildren();
   const q=$('aiCarouselSearch').value.toLocaleLowerCase('es');
   for(const p of state.products.filter(x=>x.id!==state.activeProduct?.id&&(!q||(x.title+' '+x.brand).toLocaleLowerCase('es').includes(q)))){
-    const label=document.createElement('label');label.className='ai-carousel-option';
-    const input=document.createElement('input');input.type='checkbox';input.checked=state.selectedItems.has(p.id);input.disabled=state.selectedItems.size>=8&&!input.checked;
-    input.addEventListener('change',()=>{if(input.checked){if(state.selectedItems.size>=8){input.checked=false;return;}state.selectedItems.add(p.id);}else state.selectedItems.delete(p.id);state.metaDirty=true;syncPrompt();renderSelectedCarousel();updateButtons();});
+    const label=document.createElement('label');label.className='ai-carousel-option'+(state.selectedItems.has(p.id)?' is-selected':'');
+    const input=document.createElement('input');input.type='checkbox';input.checked=state.selectedItems.has(p.id);input.disabled=state.selectedItems.size>=8&&!input.checked;input.setAttribute('aria-label','Seleccionar '+p.title);
+    input.addEventListener('change',()=>{if(input.checked){if(state.selectedItems.size>=8){input.checked=false;return;}state.selectedItems.add(p.id);}else state.selectedItems.delete(p.id);state.metaDirty=true;syncPrompt();renderCarouselOptions();updateButtons();});
     const image=document.createElement('img');image.src=p.image_link;image.alt=p.title;image.loading='lazy';
     const text=document.createElement('span');text.textContent=p.title;const small=document.createElement('small');small.textContent=p.brand||'JIMPORT';text.append(small);
     label.append(input,image,text);box.append(label);
@@ -168,23 +174,173 @@ function renderSelectedCarousel() {
   ids.forEach((id,index)=>{
     const p=productById(id);if(!p)return;
     const chip=document.createElement('div');chip.className='ai-carousel-chip';
-    const img=document.createElement('img');img.src=p.image_link;img.alt=p.title;
-    const title=document.createElement('span');title.textContent=(index+1)+'. '+p.title;
-    chip.append(img,title);
+    const img=document.createElement('img');img.src=p.image_link;img.alt=p.title;img.loading='lazy';
+    const title=document.createElement('span');title.textContent=p.title;
+    const controls=document.createElement('div');controls.className='order-controls';
     if(index>0){
-      const controls=document.createElement('div');controls.className='order-controls';
       const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===1;
       up.onclick=()=>moveCarouselItem(id,-1);
-      const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===ids.length-1;
-      down.onclick=()=>moveCarouselItem(id,1);
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Quitar del carrusel';
       remove.onclick=()=>{state.selectedItems.delete(id);state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();};
-      controls.append(up,down,remove);chip.append(controls);
+      controls.append(up,remove);
     }else{
-      const main=document.createElement('small');main.textContent='Principal';chip.append(main);
+      const main=document.createElement('small');main.textContent='Principal';controls.append(main);
     }
-    box.append(chip);
+    if(index>0){
+      const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===ids.length-1;
+      down.onclick=()=>moveCarouselItem(id,1);controls.append(down);
+    }
+    chip.append(img,title,controls);box.append(chip);
   });
+  const selected=$('aiCarouselSelectedCount');if(selected)selected.textContent=ids.length+' producto'+(ids.length===1?'':'s')+' seleccionado'+(ids.length===1?'':'s');
+  renderUploadedSlides();renderPublicationPreview();
+}
+function getCarouselSlides({forPublish=false,campaign=null,items=null}={}) {
+  const p=state.activeProduct;
+  if(!p)return [];
+  const flyer=forPublish&&campaign?imageUrl(campaign.image_path):(state.imageBlob?state.imageObjectUrl:(state.activeCampaign?imageUrl(state.activeCampaign.image_path):''));
+  const slides=[{type:'image',url:flyer||'',label:'Flyer principal',primary:true,pending:!flyer}];
+  const products=items?items.map(item=>({id:item.product_id,title:item.title_snapshot||'Producto',image:item.image_url})):selectedProductItems().map(item=>({id:item.id,title:item.title,image:item.image_link}));
+  for(const item of products)slides.push({type:'image',url:item.image||'',label:item.title||'Producto',source:'product'});
+  for(const slide of state.uploadedSlides){
+    const url=forPublish?(slide.url||''):(slide.previewUrl||slide.url||'');
+    if(url)slides.push({type:slide.type,url,label:slide.name||'Contenido propio',source:'upload',storageReady:!!slide.path,path:slide.path});
+  }
+  for(const item of products){
+    const product=productById(item.id);if(!product)continue;
+    const extras=String(product.additional_image_link||'').split(',').map(x=>x.trim()).filter(Boolean);
+    for(const url of extras)slides.push({type:'image',url,label:(product.title||'Producto')+' · foto adicional',source:'extra'});
+  }
+  const seen=new Set(),unique=[];
+  for(const slide of slides){
+    if(slide.pending){if(!unique.some(x=>x.primary))unique.push(slide);continue;}
+    if(!slide.url)continue;
+    let key=slide.url;try{const u=new URL(slide.url);key=u.origin+u.pathname;}catch{}
+    if(seen.has(key))continue;seen.add(key);unique.push(slide);
+  }
+  return unique;
+}
+function renderPublicationPreview() {
+  const box=$('aiCarouselPublicationPreview');if(!box)return;box.replaceChildren();
+  const slides=getCarouselSlides(),visible=slides.slice(0,10);
+  const count=$('aiCarouselPreviewCount');if(count)count.textContent=visible.length+' / 10';
+  const slideCount=$('aiCarouselSlideCount');if(slideCount)slideCount.textContent=visible.length+' diapositivas previstas';
+  const note=$('aiCarouselPreviewNote');
+  if(note)note.textContent=slides.length>10?'Se usarán las primeras 10 diapositivas. Quita productos o contenido para cambiar el orden.':'';
+  if(!visible.length){box.textContent='Selecciona un producto para preparar la vista previa.';return;}
+  visible.forEach((slide,index)=>{
+    const card=document.createElement('div');card.className='ai-publication-slide'+(slide.pending?' is-pending':'');
+    const number=document.createElement('span');number.className='slide-number';number.textContent=String(index+1);
+    if(slide.pending){
+      const pending=document.createElement('strong');pending.textContent='Flyer principal pendiente';
+      const hint=document.createElement('small');hint.textContent='Importa el flyer para completar la primera diapositiva.';
+      card.append(number,pending,hint);
+    }else{
+      let media;
+      if(slide.type==='video'){
+        media=document.createElement('video');media.src=slide.url;media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';
+      }else{
+        media=document.createElement('img');media.src=slide.url;media.alt=slide.label;media.loading='lazy';
+      }
+      const title=document.createElement('strong');title.textContent=slide.label;
+      const kind=document.createElement('small');kind.textContent=slide.type==='video'?'Video':'Imagen';
+      card.append(number,media,title,kind);
+    }
+    box.append(card);
+  });
+}
+function renderUploadedSlides() {
+  const box=$('aiCarouselUploads');if(!box)return;box.replaceChildren();
+  if(!state.uploadedSlides.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Todavía no has añadido contenido propio.';box.append(empty);return;}
+  state.uploadedSlides.forEach((slide,index)=>{
+    const card=document.createElement('div');card.className='ai-upload-slide';
+    let media;
+    if(slide.type==='video'){media=document.createElement('video');media.src=slide.previewUrl||slide.url;media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}
+    else{media=document.createElement('img');media.src=slide.previewUrl||slide.url;media.alt=slide.name;media.loading='lazy';}
+    const name=document.createElement('strong');name.textContent=(index+1)+'. '+slide.name;
+    const type=document.createElement('small');type.textContent=slide.type==='video'?'Video MP4':'Imagen';
+    const actions=document.createElement('div');actions.className='actions';
+    const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===0;up.onclick=()=>moveUploadedSlide(slide.id,-1);
+    const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===state.uploadedSlides.length-1;down.onclick=()=>moveUploadedSlide(slide.id,1);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Quitar';remove.onclick=()=>removeUploadedSlide(slide.id);
+    actions.append(up,down,remove);card.append(media,name,type,actions);box.append(card);
+  });
+}
+function moveUploadedSlide(id,delta) {
+  const index=state.uploadedSlides.findIndex(x=>x.id===id),next=index+delta;
+  if(index<0||next<0||next>=state.uploadedSlides.length)return;
+  [state.uploadedSlides[index],state.uploadedSlides[next]]=[state.uploadedSlides[next],state.uploadedSlides[index]];
+  state.metaDirty=true;renderUploadedSlides();renderPublicationPreview();updateButtons();
+}
+function removeUploadedSlide(id) {
+  const index=state.uploadedSlides.findIndex(x=>x.id===id);if(index<0)return;
+  const slide=state.uploadedSlides[index];if(slide.previewUrl?.startsWith('blob:'))URL.revokeObjectURL(slide.previewUrl);
+  state.uploadedSlides.splice(index,1);state.metaDirty=true;
+  renderUploadedSlides();renderPublicationPreview();updateButtons();
+}
+async function getVideoDuration(file) {
+  const url=URL.createObjectURL(file);
+  try{return await new Promise((resolve,reject)=>{const video=document.createElement('video');video.preload='metadata';video.onloadedmetadata=()=>resolve(video.duration);video.onerror=()=>reject(Error('No se pudo leer la duración del video.'));video.src=url;});}
+  finally{URL.revokeObjectURL(url);}
+}
+async function handleCarouselMediaFiles(files) {
+  if(!files?.length||state.busy)return;
+  for(const file of [...files]){
+    const current=getCarouselSlides().length;
+    if(current>=10){setMessage('El carrusel ya tiene 10 diapositivas. Quita una para añadir más contenido.',true);break;}
+    if(['image/jpeg','image/png','image/webp'].includes(file.type)){
+      if(file.size>20*1024*1024){setMessage('La imagen '+file.name+' supera el límite de 20 MB.',true);continue;}
+      const previewUrl=URL.createObjectURL(file);
+      state.uploadedSlides.push({id:crypto.randomUUID(),file,type:'image',name:file.name,previewUrl,url:null,path:null});
+    }else if(file.type==='video/mp4'){
+      if(file.size>50*1024*1024){setMessage('El video '+file.name+' supera el límite de 50 MB.',true);continue;}
+      try{
+        const duration=await getVideoDuration(file);
+        if(duration<3||duration>60){setMessage('El video '+file.name+' debe durar entre 3 y 60 segundos para el carrusel de Instagram.',true);continue;}
+      }catch(e){setMessage(e.message,true);continue;}
+      const previewUrl=URL.createObjectURL(file);
+      state.uploadedSlides.push({id:crypto.randomUUID(),file,type:'video',name:file.name,previewUrl,url:null,path:null});
+    }else{
+      setMessage('Formato no admitido: '+file.name+'. Usa JPG, PNG, WebP o MP4.',true);
+    }
+    state.metaDirty=true;
+  }
+  renderUploadedSlides();renderPublicationPreview();updateButtons();
+  if(state.uploadedSlides.length)setMessage('Contenido añadido. Guarda los cambios para almacenarlo y preparar el carrusel.');
+}
+async function loadUploadedSlides(campaignId) {
+  const prefix='social-carousel/'+campaignId+'/uploads';
+  const {data,error}=await db.storage.from(BUCKET).list(prefix,{limit:100});
+  if(error)throw error;
+  state.uploadedSlides=(data||[]).filter(x=>x.name).sort((a,b)=>a.name.localeCompare(b.name)).map(file=>{
+    const path=prefix+'/'+file.name,video=/\.mp4$/i.test(file.name);
+    return {id:path,file:null,type:video?'video':'image',name:file.name.replace(/^\d+-/,'').replace(/-[a-f0-9]{12}\.(jpg|mp4)$/i,''),path,url:db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,previewUrl:db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl};
+  });
+  renderUploadedSlides();renderPublicationPreview();
+}
+async function saveUploadedSlides(campaignId) {
+  const prefix='social-carousel/'+campaignId+'/uploads';
+  const {data:existing,error:listError}=await db.storage.from(BUCKET).list(prefix,{limit:100});
+  if(listError)throw listError;
+  const saved=[];
+  for(let index=0;index<state.uploadedSlides.length;index++){
+    const slide=state.uploadedSlides[index];
+    if(!slide.file&&slide.path){saved.push(slide);continue;}
+    const blob=slide.type==='image'?await normalizeImage(slide.file):slide.file;
+    const hash=await sha256(blob),ext=slide.type==='video'?'mp4':'jpg';
+    const safeName=String(slide.name||'archivo').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,55);
+    const path=prefix+'/'+String(index+1).padStart(2,'0')+'-'+safeName+'-'+hash.slice(0,12)+'.'+ext;
+    const contentType=slide.type==='video'?'video/mp4':'image/jpeg';
+    const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType,upsert:true});
+    if(error)throw error;
+    const url=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    if(slide.previewUrl?.startsWith('blob:'))URL.revokeObjectURL(slide.previewUrl);
+    saved.push({...slide,file:null,path,url,previewUrl:url});
+  }
+  const keep=new Set(saved.map(x=>x.path));
+  const stale=(existing||[]).filter(x=>x.name).map(x=>prefix+'/'+x.name).filter(path=>!keep.has(path));
+  if(stale.length){const {error}=await db.storage.from(BUCKET).remove(stale);if(error)throw error;}
+  state.uploadedSlides=saved;renderUploadedSlides();renderPublicationPreview();
 }
 function moveCarouselItem(id,delta) {
   const ids=[...state.selectedItems].filter(x=>x!==state.activeProduct?.id);
@@ -201,10 +357,10 @@ function buildPrompt() {
   return [
     'Actúa como director de arte publicitario senior para JIMPORT Ecuador.',
     'Genera UNA IMAGEN final de publicidad profesional, lista para Instagram y Facebook, formato vertical 4:5 (1080 × 1350).',
-    'REFERENCIAS VISUALES PÚBLICAS: fotografía real del producto: '+photoUrl+' | logo original JIMPORT: '+logoUrl+'. Si puedes abrir las referencias, úsalas directamente. Conserva exactamente el producto, sus componentes, marca, materiales y proporciones. No redibujes ni deformes el logo.',
+    'REFERENCIAS VISUALES OBLIGATORIAS: usa la fotografía original del producto: '+photoUrl+' | usa el LOGO ORIGINAL de JIMPORT sin modificar: '+logoUrl+'. El logo adjunto/referenciado debe conservarse exactamente; no lo redibujes, no lo sustituyas, no deformes sus letras ni cambies sus colores.',
     'DIRECCIÓN ARTÍSTICA: editorial tecnológico de alta gama, iluminación de estudio, producto protagonista, composición elegante y realista. No uses plantillas infantiles ni marcos blancos.',
     'REGLA ABSOLUTA: NO incluyas precios, símbolos monetarios, descuentos, cuotas ni porcentajes. No inventes especificaciones, compatibilidades, accesorios, disponibilidad o garantías.',
-    'Incluye un titular breve, beneficios verificados y el logo original de JIMPORT una sola vez. Texto en español impecable, márgenes seguros y contraste alto.',
+    'Incluye un titular comercial breve, 2 a 4 características o beneficios llamativos que estén confirmados en la información del catálogo y el logo original de JIMPORT una sola vez. Texto en español impecable, márgenes seguros y contraste alto. No añadas cifras ni datos que no estén confirmados.',
     'Además del flyer, redacta un texto comercial independiente para acompañar la publicación de Instagram y Facebook, sin precios y con una llamada a consultar el producto en JIMPORT.',
     'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+clean(p.description)+'.',
     'Productos relacionados para el carrusel nativo de redes y la página de destino: '+related+'. No los agregues al flyer principal.',
@@ -215,6 +371,28 @@ function syncPrompt() {
   state.prompt=buildPrompt();
   const field=$('aiCampaignPrompt');if(field)field.value=state.prompt;
   const button=$('aiCampaignGenerate');if(button)button.disabled=!state.activeProduct||state.busy;
+}
+async function copyPromptOnly() {
+  syncPrompt();if(!state.prompt)return;
+  try{await navigator.clipboard.writeText(state.prompt);setMessage('Instrucciones copiadas. Pégalas en ChatGPT junto con la imagen original del producto y el logo de JIMPORT.');}
+  catch{const field=$('aiCampaignPrompt');field.hidden=false;field.focus();field.select();setMessage('El navegador bloqueó el portapapeles. Selecciona el texto que quedó abierto y cópialo.',true);}
+}
+async function copyProductImage() {
+  const p=state.activeProduct;if(!p||state.busy)return;
+  try{
+    const response=await fetch(p.image_link,{mode:'cors',cache:'no-store'});
+    if(!response.ok)throw Error('No se pudo obtener la fotografía original.');
+    const bitmap=await createImageBitmap(await response.blob());
+    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close?.();
+    const png=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('No se pudo preparar la imagen.')),'image/png'));
+    if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Este navegador no permite copiar imágenes directamente.');
+    await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+    setMessage('Imagen original copiada. Ahora puedes pegarla directamente en ChatGPT.');
+  }catch(e){
+    await downloadReference(p.image_link,(p.title||'producto').replace(/[^a-z0-9]+/gi,'-')+'.jpg');
+    setMessage('No se pudo copiar directamente: '+e.message+'. Se descargó la imagen original para que puedas adjuntarla en ChatGPT.',true);
+  }
 }
 async function copyPrompt() {
   syncPrompt();if(!state.prompt)return;
@@ -239,6 +417,8 @@ async function selectProduct(id,force=false,campaignId=null) {
       $('aiCampaignProduct').value=state.activeProduct.id;return;
     }
   }
+  state.uploadedSlides.forEach(x=>{if(x.previewUrl?.startsWith('blob:'))URL.revokeObjectURL(x.previewUrl);});
+  state.uploadedSlides=[];
   state.activeProduct=p;state.activeCampaign=campaignId?state.campaigns.find(c=>c.id===campaignId)||null:state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
   state.selectedItems=new Set([id]);state.items=[];
   $('aiCampaignProduct').value=id;
@@ -249,6 +429,7 @@ async function selectProduct(id,force=false,campaignId=null) {
       const {data,error}=await db.from('jimport_ai_campaign_items').select('*').eq('campaign_id',state.activeCampaign.id).order('position');
       if(error)throw error;state.items=data||[];
       state.selectedItems=new Set(state.items.map(x=>x.product_id));
+      await loadUploadedSlides(state.activeCampaign.id);
       $('aiCampaignCaption').value=state.activeCampaign.caption||productCaption(p);
       const url=imageUrl(state.activeCampaign.image_path);
       const response=await fetch(url);if(!response.ok)throw Error('No se pudo recuperar la imagen guardada.');
@@ -357,6 +538,7 @@ async function saveCampaign() {
     }));
     const {error:itemError}=await db.rpc('jimport_ai_campaign_replace_items',{p_campaign_id:campaign.id,p_items:itemRows});
     if(itemError)throw itemError;
+    await saveUploadedSlides(campaign.id);
     state.items=itemRows;state.imageBlob=blob;state.imageDirty=false;state.metaDirty=false;state.activeCampaign=campaign;
     $('aiCampaignImageState').textContent='Imagen guardada en la nube · 1080 × 1350 · sin precio.';
     setMessage('Imagen generada y guardada. El producto salió de Pendientes y ahora aparece en Imagen generada.');
@@ -406,6 +588,8 @@ async function archiveCampaign(c, confirmText='¿Quitar esta campaña de la list
 }
 function resetCampaignDraft(p,message='Nuevo borrador. Puedes generar un flyer para comenzar.') {
   if(!p)return;
+  state.uploadedSlides.forEach(x=>{if(x.previewUrl?.startsWith('blob:'))URL.revokeObjectURL(x.previewUrl);});
+  state.uploadedSlides=[];
   state.activeCampaign=null;state.items=[];state.selectedItems=new Set([p.id]);
   state.imageDirty=false;state.metaDirty=false;$('aiCampaignNoPrice').checked=false;
   setPreview(null);$('aiCampaignCaption').value=productCaption(p);
@@ -437,7 +621,7 @@ async function restartCampaignFromHistory(c) {
   await selectProduct(c.product_id,true,c.id);
   if(state.activeProduct?.id===c.product_id)await startOver();
 }
-async function prepareCarouselImages(campaign) {
+async function prepareCarouselMedia(campaign) {
   let items=state.items;
   if(!items.length){
     const {data,error}=await db.from('jimport_ai_campaign_items').select('*').eq('campaign_id',campaign.id).order('position');
@@ -445,36 +629,27 @@ async function prepareCarouselImages(campaign) {
     items=data||[];state.items=items;
   }
   if(!items.length)throw Error('Esta campaña no tiene productos guardados para construir el carrusel.');
-  const candidates=[{url:imageUrl(campaign.image_path),label:'Flyer principal',primary:true}];
-  for(const item of items)candidates.push({url:item.image_url,label:item.title_snapshot||'Producto'});
-  for(const item of items){
-    const p=productById(item.product_id);
-    if(!p)continue;
-    const extras=String(p.additional_image_link||'').split(',').map(x=>x.trim()).filter(Boolean);
-    for(const url of extras)candidates.push({url,label:p.title||'Fotografía adicional'});
-  }
-  const seen=new Set(),unique=[];
-  for(const item of candidates){
-    if(!item.url||unique.length>=10)break;
-    let key=item.url;try{const u=new URL(item.url);key=u.origin+u.pathname;}catch{}
-    if(seen.has(key))continue;
-    seen.add(key);unique.push(item);
-  }
-  if(unique.length<2)throw Error('El carrusel necesita al menos dos imágenes diferentes. Añade otra fotografía del producto en el catálogo.');
-  const urls=[];
+  const unique=getCarouselSlides({forPublish:true,campaign,items}).slice(0,10);
+  if(unique.length<2)throw Error('El carrusel necesita al menos dos diapositivas diferentes.');
+  if(unique.some(x=>x.pending))throw Error('Importa y guarda el flyer principal antes de publicar.');
+  const media=[];
   for(let i=0;i<unique.length;i++){
     const item=unique[i];
-    if(item.primary){urls.push(item.url);continue;}
+    if(item.type==='video'){
+      if(!item.url||!item.url.toLowerCase().includes('.mp4'))throw Error('Los videos del carrusel deben estar guardados como MP4.');
+      media.push({type:'video',url:item.url});continue;
+    }
+    if(item.primary||item.storageReady){media.push({type:'image',url:item.url});continue;}
     const response=await fetch(item.url,{mode:'cors',cache:'no-store'});
-    if(!response.ok)throw Error('No se pudo preparar la fotografía de '+item.label+'. Comprueba que la imagen del catálogo sea pública.');
+    if(!response.ok)throw Error('No se pudo preparar la fotografía de '+item.label+'. Comprueba que la imagen sea pública.');
     const jpeg=await normalizeImage(await response.blob());
     const hash=await sha256(jpeg);
     const path='social-carousel/'+campaign.id+'/'+i+'-'+hash.slice(0,12)+'.jpg';
     const {error}=await db.storage.from(BUCKET).upload(path,jpeg,{contentType:'image/jpeg',upsert:true});
     if(error)throw Error('No se pudo guardar una diapositiva del carrusel: '+error.message);
-    urls.push(db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+    media.push({type:'image',url:db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl});
   }
-  return urls;
+  return media;
 }
 async function publishChannel(channel) {
   const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy)return;
@@ -483,14 +658,15 @@ async function publishChannel(channel) {
   const dateKey=channel==='Facebook'?'facebook_published_at':'instagram_published_at';
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
-  if(!confirm('¿Publicar esta imagen en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
+  if(channel==='Facebook'&&state.uploadedSlides.some(x=>x.type==='video')){setMessage('Este carrusel contiene videos. Instagram admite carruseles mixtos; en Facebook, esta conexión permite publicar carruseles de fotos. Quita los videos para habilitar Facebook.',true);return;}
+  if(!confirm('¿Publicar este carrusel en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
     const {error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id);
     if(markError)throw markError;
-    const carouselImages=await prepareCarouselImages(c);
+    const carouselMedia=await prepareCarouselMedia(c);
     const primaryItem=state.items[0];
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
@@ -500,7 +676,7 @@ async function publishChannel(channel) {
     const headers=await authHeaders();
     apiAttempted=true;
     const api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
-      action:'publish',platform:channel,job:c.id,caption,images:carouselImages
+      action:'publish',platform:channel,job:c.id,caption,media:carouselMedia
     })});
     const payload=await api.json().catch(()=>({}));
     if(!api.ok){
@@ -657,6 +833,10 @@ $('aiCampaignSearch').addEventListener('input',renderProductList);
 $('aiCampaignFilter').addEventListener('change',renderProductList);
 $('aiCarouselSearch').addEventListener('input',renderCarouselOptions);
 $('aiCampaignGenerate').addEventListener('click',copyPrompt);
+$('aiCampaignCopyPrompt').addEventListener('click',copyPromptOnly);
+$('aiCampaignCopyProductImage').addEventListener('click',copyProductImage);
+$('aiCarouselUpload').addEventListener('click',()=>$('aiCarouselMediaFile').click());
+$('aiCarouselMediaFile').addEventListener('change',e=>{handleCarouselMediaFiles(e.target.files);e.target.value='';});
 $('aiCampaignChoose').addEventListener('click',()=>$('aiCampaignFile').click());
 $('aiCampaignFile').addEventListener('change',e=>{importFile(e.target.files?.[0]);e.target.value='';});
 $('aiCampaignStartOver').addEventListener('click',()=>startOver());
