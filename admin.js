@@ -738,8 +738,7 @@
     const code=document.createElement('input');code.placeholder='JIMP-…';code.setAttribute('aria-label','Código original de compra');
     const result=document.createElement('div');
     manual.append(reference,code,makeSaleButton('Preparar reenvío sin descontar stock',async()=>{result.replaceChildren();const ref=reference.value.trim(),original=code.value.trim().toUpperCase();if(!authorized||!ref||!/^JIMP-[A-F0-9]{24}$/.test(original)){result.textContent='Ingresa la referencia y el código original completo.';return;}
-      const {data,error}=await client.from('jimport_sales').select('sale_reference').eq('sale_reference',ref).limit(1);
-      if(error||!data?.length){result.textContent='No se pudo confirmar una venta con esa referencia. No se hizo ningún cambio.';return;}
+      if(!confirm('¿Confirmas que este código pertenece a la venta ya registrada con referencia '+ref+'? Esta opción no valida el código ni modifica el inventario.'))return;
       const thanks='Hola, gracias por tu compra en JIMPORT. Puedes registrar tu opinión verificada aquí: '+new URL('calificar.html',location.href).href+' con el código original de tu compra. ¡Gracias por confiar en nosotros!';
       const saved=await saveSaleHistory({reference:ref,code:original,thanks,at:Date.now()});result.textContent=saved?'Código introducido guardado para reenviar.':'Código listo para reenviar; no se pudo guardar en este navegador.';saleShareActions(result,thanks,original);
     }),result);resendPanel.append(manual);
@@ -756,9 +755,8 @@
     // Check registered references before any new stock mutation.
     saleSubmitting=true;const submit=$('verifiedSaleForm').querySelector('[type=submit]');submit.disabled=true;
     try{
-    const previous=await client.from('jimport_sales').select('sale_reference').eq('sale_reference',reference).limit(1);
-    if(previous.error){out.textContent='No se pudo comprobar la referencia. No se registró otra venta. Revisa la conexión.';return;}
-    if(previous.data?.length){out.textContent='Esta referencia ya está registrada. No se descontó stock nuevamente. Usa el panel de reenvío.';return;}
+    const previous=await readSaleHistory();
+    if(previous.some(entry=>entry.reference===reference)){out.textContent='Esta referencia ya está registrada. No se descontó stock nuevamente. Usa el panel de reenvío.';return;}
     // Valida el inventario real, sumando artículos individuales y componentes de combos.
     const required=new Map();
     for(const x of items)required.set(x.product_id,(required.get(x.product_id)||0)+x.quantity);
@@ -777,7 +775,7 @@
       if(/Falta registrar inventario|Inventario insuficiente/i.test(msg)){
         out.textContent='No se pudo registrar la venta: '+msg+'. Actualiza el inventario del producto desde Productos → Editar y vuelve a intentar. Si hay productos antiguos sin inventario, ejecuta CORREGIR_INVENTARIO_VENTAS_JIMPORT.sql en Supabase.';
         await loadPrivate();populateSaleProducts();renderSaleCombos();
-      }else out.textContent='No se pudo registrar la venta: '+msg;
+      }else if(/referencia.*registrada|venta ya registrada/i.test(msg))out.textContent='Esta referencia ya está registrada. No se descontó stock nuevamente. Usa el panel de reenvío.';else out.textContent='No se pudo registrar la venta: '+msg;
       return;
     }
     const code=data?.code||null;const url=new URL('calificar.html',location.href);
