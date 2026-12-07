@@ -122,7 +122,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
    <div class="progress-tile"><strong>—</strong><small>Aprobados</small></div>
    <div class="progress-tile"><strong>—</strong><small>Publicados</small></div>
   </div>
-  <section class="step" id="proDashboard"><div class="eyebrow">STUDIO PRO · CONTROL GRATUITO</div><div class="progress-grid" id="proStats"></div><p class="muted">Estadísticas de registros de Studio, no de alcance ni clics de Meta.</p><details><summary>Calendario de publicaciones</summary><p class="muted">Planificador manual, guardado en este navegador. No publica automáticamente.</p><div class="actions"><input id="proDate" type="date" aria-label="Fecha"><select id="proChannel" aria-label="Red"><option>Facebook</option><option>Instagram</option><option>WhatsApp</option></select><button id="proPlan" disabled type="button">Añadir producto seleccionado</button></div><div id="proCalendar"></div></details><details><summary>Banco de flyers y videos guardados</summary><div id="proBank"></div></details></section><div class="layout">
+  <section class="step" id="proDashboard"><div class="eyebrow">STUDIO PRO · CONTROL GRATUITO</div><div class="progress-grid" id="proStats"></div><p class="muted">Estadísticas de registros de Studio, no de alcance ni clics de Meta.</p><details><summary>Banco de flyers y videos guardados</summary><div id="proBank"></div></details></section><div class="layout">
    <aside class="list-panel">
     <h2>Productos del catálogo</h2>
     <label for="aiCampaignSearch">Buscar producto</label>
@@ -211,20 +211,20 @@ a{color:var(--accent)}[hidden]{display:none!important}
 <div class="actions"><button id="aiAdsCopy" type="button" disabled>Copiar texto y destino</button><button id="aiAdsExport" type="button" disabled>Descargar ficha de anuncio</button><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Abrir Administrador de anuncios ↗</a></div>
 <p id="aiAdsStatus" class="muted" role="status"></p></div>
 </div><div id="aiOrganicPanel">
-     <div class="step"><strong>Revisión antes de publicar</strong><div class="actions"><button id="proCheck" disabled type="button">Verificar archivos y conexión</button><button id="proRefresh" type="button">Actualizar estados sin publicar</button></div><p id="proCheckStatus" role="status"></p></div><div class="step"><strong>WhatsApp · compartir manualmente</strong><p class="muted">Descarga la portada o comparte el archivo original desde un dispositivo compatible. Tú eliges el contacto o estado.</p><div class="actions"><button id="proDownload" disabled type="button">Descargar publicidad</button><button id="proShare" disabled type="button">Compartir archivo</button><button id="proCopy" disabled type="button">Copiar texto y enlace</button></div><p id="proShareStatus" role="status"></p></div><div class="ai-publish-status">
+     <div class="step"><strong>Revisión antes de publicar</strong><div class="actions"><button id="proCheck" disabled type="button">Verificar archivos y conexión</button><button id="proRefresh" type="button">Actualizar estados sin publicar</button></div><p id="proCheckStatus" role="status"></p></div><div class="ai-publish-status">
       <div><strong>Facebook</strong><span id="aiCampaignFacebookState" class="badge">Sin publicar</span></div>
-      <div hidden><strong>Facebook · fotos adicionales</strong><span id="aiCampaignFacebookPhotosState" class="badge">Sin publicar</span></div>
+      <div hidden><strong>Facebook · carrusel de fotos</strong><span id="aiCampaignFacebookPhotosState" class="badge">Sin publicar</span></div>
       <div><strong>Instagram</strong><span id="aiCampaignInstagramState" class="badge">Sin publicar</span></div>
      </div>
      <button id="aiCampaignRecoverIG" type="button" hidden>Verifiqué Instagram · habilitar reintento</button>
      <div id="aiPublishProgress" hidden style="border:1px solid #345b64;border-radius:12px;padding:16px;margin:12px 0;background:#101d2b" aria-live="polite"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong id="aiPublishProgressTitle">Publicación</strong><strong id="aiPublishPercent">0%</strong></div><progress id="aiPublishBar" max="100" value="0" style="display:block;width:100%;height:18px;accent-color:var(--accent);margin:12px 0" aria-label="Avance por etapas"></progress><p id="aiPublishStage" style="margin:6px 0"></p><small id="aiPublishClock"></small><p class="muted" style="margin:8px 0 0;font-size:12px">Porcentaje por etapas confirmadas, no por tiempo de espera. Mantén esta página abierta durante el envío.</p></div>
      <p id="aiCampaignLastError" class="warning" role="status" hidden></p>
      <div class="actions">
-      <button class="primary" id="aiCampaignPublishFB" type="button" disabled>Publicar fotos en Facebook</button>
-      <button class="primary" id="aiCampaignPublishFBPhotos" type="button" hidden disabled>Publicar fotos en Facebook (por separado)</button>
+      <button class="primary" id="aiCampaignPublishFB" type="button" disabled>Publicar carrusel de fotos en Facebook</button>
+      <button class="primary" id="aiCampaignPublishFBPhotos" type="button" hidden disabled>Publicar carrusel de fotos en Facebook</button>
       <button class="primary" id="aiCampaignPublishIG" type="button" disabled>Publicar carrusel en Instagram</button>
      </div>
-     <p class="muted">Facebook permite enlaces en el texto. Instagram permite compartir enlaces en historias o en el perfil.</p><label for="aiCampaignPublicLink">Enlace directo de la ficha del producto</label>
+     <p class="muted">Facebook: carrusel de enlaces gratuito de hasta 5 fotografías (cada tarjeta lleva al producto). Con una sola foto se publica un enlace individual. Meta controla la apariencia y puede rechazar imágenes personalizadas. El video se publica aparte. Instagram permite compartir enlaces en historias o en el perfil.</p><label for="aiCampaignPublicLink">Enlace directo de la ficha del producto</label>
      <input id="aiCampaignPublicLink" readonly placeholder="Se crea al guardar la campaña">
      <div class="actions"><a id="aiCampaignOpenLink" target="_blank" rel="noopener" hidden>Abrir producto en JIMPORT ↗</a></div>
      <p class="muted">La publicación mostrará fotografías del producto seleccionado; los enlaces de Instagram en la descripción normalmente no son pulsables.</p>
@@ -250,6 +250,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=3.0.0"></script>
+<script src="/jimport-ai-image-catalog.js?v=3.0.1"></script>
 </body>
 </html>

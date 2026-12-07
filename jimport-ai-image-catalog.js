@@ -208,7 +208,7 @@ function updateButtons() {
   disable('aiCampaignApprove',!savedComposition(c)||!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   
   disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const fbButton=$('aiCampaignPublishFB');if(fbButton){fbButton.textContent=isPrimaryVideo()?'Publicar video en Facebook':'Publicar fotos en Facebook';}
+  const fbButton=$('aiCampaignPublishFB');if(fbButton){fbButton.textContent=isPrimaryVideo()?'Publicar video en Facebook':'Publicar carrusel de fotos en Facebook';}
   const photoButton=$('aiCampaignPublishFBPhotos'),photoState=$('aiCampaignFacebookPhotosState'),video=isPrimaryVideo(),ps=fbPhotosStatus(c);
   photoButton.hidden=!video;photoState.parentElement.hidden=!video;
   photoState.textContent=channelLabel(ps);photoState.className='badge '+statusClass(ps);
@@ -848,17 +848,17 @@ async function prepareCarouselMedia(campaign) {
 }
 async function publishFacebookPhotos(){
  const c=state.activeCampaign;if(!c||!isPrimaryVideo()||state.busy||state.imageDirty||state.metaDirty||!['approved','partially_published','published'].includes(c.status)||!['not_started','failed'].includes(fbPhotosStatus(c)))return;
- if(!confirm('¿Publicar las fotos seleccionadas en Facebook por separado del video? No tiene costo publicitario.'))return;
+ if(!confirm('¿Publicar hasta las primeras 5 fotos seleccionadas como carrusel de enlaces en Facebook, separado del video? No tiene costo publicitario.'))return;
  state.busy=true;updateButtons();startPublishProgress('Facebook · fotos');
  let attempted=false;
  try{
-  const media=(await prepareCarouselMedia(c)).filter(x=>x.type==='image');
+  const media=(await prepareCarouselMedia(c)).filter(x=>x.type==='image').slice(0,5);
   if(!media.length)throw Error('Selecciona al menos una fotografía.');
   const url=state.items.find(x=>x.product_id===c.product_id)?.product_url||state.activeProduct?.link||'';
   const suffix='Ver producto: '+url;
   const caption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'',2200-suffix.length-2)+'\n\n'+suffix;
   const headers=await authHeaders();attempted=true;updatePublishProgress(35,'Enviando fotos a Facebook; esperando confirmación de Meta');
-  const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'publish',platform:'Facebook',variant:'photos',job:c.id,caption,media})});
+  const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'publish',platform:'Facebook',variant:'photos',format:'link-carousel',job:c.id,caption,media})});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(payload.error||'Facebook no confirmó la publicación de fotos (HTTP '+response.status+').');
   state.fbPhotoLogs.set(c.id,{status:'published',external_id:payload.id});
@@ -881,14 +881,14 @@ async function publishChannel(channel) {
   const dateKey=channel==='Facebook'?'facebook_published_at':'instagram_published_at';
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
-  if(!confirm(channel==='Facebook'&&isPrimaryVideo()?'¿Publicar el video principal en Facebook? Esta conexión no permite combinar video y fotos en una misma publicación; se publicará solo el video, sin gastos.':'¿Publicar el carrusel del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
+  if(!confirm(channel==='Facebook'&&isPrimaryVideo()?'¿Publicar el video principal en Facebook? Esta conexión no permite combinar video y fotos en una misma publicación; se publicará solo el video, sin gastos.':channel==='Facebook'?'¿Publicar hasta 5 fotos como carrusel de enlaces gratuito en Facebook?':'¿Publicar el carrusel del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();startPublishProgress(channel);
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
-    const carouselMedia=channel==='Facebook'&&isPrimaryVideo()?[{type:'video',url:imageUrl(c.image_path)}]:await prepareCarouselMedia(c);
+    const carouselMedia=channel==='Facebook'&&isPrimaryVideo()?[{type:'video',url:imageUrl(c.image_path)}]:(await prepareCarouselMedia(c)).slice(0,channel==='Facebook'?5:10);
     const primaryItem=state.items.find(x=>x.product_id===c.product_id);
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
@@ -898,7 +898,7 @@ async function publishChannel(channel) {
     const headers=await authHeaders();
     apiAttempted=true;updatePublishProgress(35,'Enviando archivos a Meta; esperando respuesta');
     let api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
-      action:'publish',platform:channel,job:c.id,caption,media:carouselMedia
+      action:'publish',platform:channel,job:c.id,caption,media:carouselMedia,format:channel==='Facebook'&&!isPrimaryVideo()?'link-carousel':undefined
     })});
     let payload=await api.json().catch(()=>({}));
     const deadline=Date.now()+8*60*1000;
@@ -1073,31 +1073,18 @@ async function connectMetaAccount() {
 
 function proButtons(){
  const ready=!!state.activeProduct&&!state.busy;
- for(const id of ['proPlan','proCheck','proCopy'])$(id).disabled=!ready;
- for(const id of ['proDownload','proShare'])$(id).disabled=!ready||!state.imageBlob;
+ for(const id of ['proCheck'])$(id).disabled=!ready;
  $('proTrim').disabled=!ready||!isPrimaryVideo();
  $('proRefresh').disabled=state.busy;
 }
-function proPlans(){try{return JSON.parse(localStorage.getItem('jimport-studio-plans-v1')||'[]');}catch{return [];}}
-function proSavePlans(rows){try{localStorage.setItem('jimport-studio-plans-v1',JSON.stringify(rows));return true;}catch{setMessage('No se pudo guardar el calendario en este navegador.',true);return false;}}
 function proDashboard(){
  const latest=state.products.map(p=>state.campaigns.find(c=>c.product_id===p.id&&c.status!=='archived')||state.legacyQueue.get(p.id)||{});
  const values=[['Facebook publicado',latest.filter(c=>c.facebook_status==='published').length],['Instagram publicado',latest.filter(c=>c.instagram_status==='published').length],['Ambas redes',latest.filter(c=>c.facebook_status==='published'&&c.instagram_status==='published').length],['Revisar errores',latest.filter(c=>['failed','uncertain'].some(x=>[c.facebook_status,c.instagram_status].includes(x))).length]];
  $('proStats').replaceChildren(...values.map(([label,n])=>{const d=document.createElement('div');d.className='progress-tile';const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=n;small.textContent=label;d.append(strong,small);return d;}));
- const cal=$('proCalendar');cal.replaceChildren();
- const rows=proPlans().sort((a,b)=>a.date.localeCompare(b.date));
- if(!rows.length)cal.textContent='No hay publicaciones planificadas.';
- for(const r of rows){const line=document.createElement('div');line.className='actions';const label=document.createElement('span');label.textContent=r.date+' · '+r.channel+' · '+r.title+(r.done?' · Completado':'');const open=document.createElement('button');open.textContent='Abrir';open.onclick=()=>{if(!state.busy)selectProduct(r.product);};const done=document.createElement('button');done.textContent=r.done?'Pendiente':'Completar';done.onclick=()=>{if(proSavePlans(proPlans().map(x=>x.id===r.id?{...x,done:!x.done}:x)))proDashboard();};const remove=document.createElement('button');remove.textContent='Quitar';remove.onclick=()=>{if(proSavePlans(proPlans().filter(x=>x.id!==r.id)))proDashboard();};line.append(label,open,done,remove);cal.append(line);}
  const bank=$('proBank');bank.replaceChildren();const entries=state.campaigns.filter(c=>c.image_path).slice(0,80);
  if(!entries.length)bank.textContent='Todavía no hay archivos guardados.';
  for(const c of entries){const line=document.createElement('div');line.className='actions';const label=document.createElement('span');label.textContent=c.title+' · '+(isVideoPath(c.image_path)?'Video':'Flyer')+' · '+new Date(c.created_at).toLocaleDateString('es-EC');const download=document.createElement('button');download.textContent='Descargar';download.onclick=()=>downloadReference(imageUrl(c.image_path),'JIMPORT-'+c.id+(isVideoPath(c.image_path)?'.mp4':'.jpg'));const reuse=document.createElement('button');reuse.textContent='Reutilizar';reuse.onclick=async()=>{if(state.busy||!state.activeProduct||state.activeProduct.id!==c.product_id){setMessage('Selecciona primero el mismo producto del archivo.',true);return;}if(!confirm('¿Usar este archivo como portada de una nueva versión?'))return;try{const r=await fetch(imageUrl(c.image_path));if(!r.ok)throw Error('Archivo no disponible');const b=await r.blob();if(state.activeProduct?.id!==c.product_id||state.busy)return;setPreview(isVideoPath(c.image_path)?new Blob([b],{type:'video/mp4'}):b);$('aiCampaignNoPrice').checked=false;}catch(e){setMessage(e.message,true);}};line.append(label,download,reuse);bank.append(line);}
 }
-function proFilename(){return 'JIMPORT-'+String(state.activeProduct?.title||'publicidad').replace(/[^a-z0-9_-]+/gi,'-')+(isPrimaryVideo()?'.mp4':state.imageBlob?.type==='image/png'?'.png':state.imageBlob?.type==='image/webp'?'.webp':'.jpg');}
-function proText(){return withBusinessFooter($('aiCampaignCaption').value,1700)+'\n\nVer producto: '+state.activeProduct.link;}
-$('proPlan').onclick=()=>{if(!state.activeProduct||state.busy)return;const date=$('proDate').value;if(!date){setMessage('Selecciona una fecha.',true);return;}const p=state.activeProduct,rows=proPlans();if(proSavePlans([...rows,{id:crypto.randomUUID(),date,channel:$('proChannel').value,product:p.id,title:p.title,done:false}]))proDashboard();};
-$('proDownload').onclick=()=>{if(!state.imageBlob)return;const a=document.createElement('a');a.href=state.imageObjectUrl;a.download=proFilename();a.click();$('proShareStatus').textContent='Descarga solicitada; conserva la calidad del archivo cargado.';};
-$('proCopy').onclick=async()=>{try{await navigator.clipboard.writeText(proText());$('proShareStatus').textContent='Texto y enlace copiados.';}catch(e){$('proShareStatus').textContent='No se pudo copiar. Selecciona el texto del editor manualmente.';}};
-$('proShare').onclick=async()=>{try{const file=new File([state.imageBlob],proFilename(),{type:state.imageBlob.type});if(!navigator.canShare?.({files:[file]}))throw Error('El navegador no permite compartir archivos. Descarga la publicidad y adjúntala en WhatsApp.');await navigator.share({files:[file]});$('proShareStatus').textContent='Archivo enviado al menú de compartir; Studio no confirma su publicación.';}catch(e){$('proShareStatus').textContent=e.message;}};
 $('proRefresh').onclick=async()=>{if(state.busy)return;if(state.imageDirty||state.metaDirty){setMessage('Guarda los cambios antes de actualizar los estados.',true);return;}state.busy=true;updateButtons();try{await refreshCampaigns();setMessage('Estados actualizados. No se envió ninguna publicación.');}catch(e){setMessage(e.message,true);}finally{state.busy=false;updateButtons();}};
 $('proCheck').onclick=async()=>{if(!state.activeProduct||state.busy)return;state.busy=true;updateButtons();const status=$('proCheckStatus');try{const slides=getCarouselSlides().slice(0,10);if(!slides.length)throw Error('Selecciona al menos una fotografía o video.');for(let i=0;i<slides.length;i++){const x=slides[i];status.textContent='Verificando archivo '+(i+1)+' de '+slides.length;if(x.type==='video'){const duration=await getVideoDuration(state.imageBlob);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('Video fuera de 3–60 segundos.');}else{const blob=await imagePng(x.url);const bitmap=await createImageBitmap(blob);if(!bitmap.width||!bitmap.height)throw Error('Imagen inválida');bitmap.close();}}status.textContent='Archivos legibles. Consultando Meta…';await checkMetaStatus();status.textContent='Archivos comprobados ('+slides.length+'). '+$('aiCampaignMetaStatus').textContent+' · Verifica y aprueba antes de publicar.';}catch(e){status.textContent='Revisión: '+e.message;}finally{state.busy=false;updateButtons();}};
 $('proTrim').onclick=async()=>{if(!isPrimaryVideo()||state.busy)return;const status=$('proEditStatus'),v=document.createElement('video');const source=state.imageBlob,url=URL.createObjectURL(source);let stream,rec, timer;state.busy=true;updateButtons();try{const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));if(!mime||!v.captureStream)throw Error('Este navegador no admite recorte MP4 con audio. Prueba Chrome o Edge actualizado.');v.preload='auto';v.playsInline=true;v.src=url;await new Promise((resolve,reject)=>{v.onloadeddata=resolve;v.onerror=()=>reject(Error('Video ilegible'));setTimeout(()=>reject(Error('Tiempo de carga agotado')),15000);});const a=Number($('proStart').value),b=Number($('proEnd').value);if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b>v.duration||b-a<3||b-a>60)throw Error('Selecciona un intervalo válido de 3 a 60 segundos dentro del video.');v.currentTime=a;await new Promise((resolve,reject)=>{if(!v.seeking)return resolve();v.onseeked=resolve;setTimeout(()=>reject(Error('No se pudo posicionar el video')),10000);});stream=v.captureStream();if(!stream.getVideoTracks().length)throw Error('No se pudo capturar el video.');const parts=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:192000});const result=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onstop=()=>resolve(new Blob(parts,{type:'video/mp4'}));rec.onerror=()=>reject(Error('Error de exportación'));});rec.start();await v.play();timer=setInterval(()=>{status.textContent='Recortando: '+Math.min(99,Math.round((v.currentTime-a)/(b-a)*100))+'%';if(v.currentTime>=b||v.ended){clearInterval(timer);if(rec.state!=='inactive')rec.stop();v.pause();}},50);const blob=await Promise.race([result,new Promise((_,reject)=>setTimeout(()=>reject(Error('El recorte excedió el tiempo de espera.')),75000))]);if(!blob.size||blob.size>50*1024*1024)throw Error('El resultado vacío o superior a 50 MB no se aplicó.');const duration=await getVideoDuration(blob);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('El MP4 resultante no cumple la duración admitida.');setPreview(blob);$('aiCampaignNoPrice').checked=false;status.textContent='Recorte listo. Revisa el video y su audio antes de guardar.';}catch(e){status.textContent=e.message;}finally{clearInterval(timer);v.pause();if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(url);state.busy=false;updateButtons();}};
