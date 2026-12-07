@@ -17,7 +17,7 @@ const $=id=>document.getElementById(id),cfg=window.JIMPORT_CONFIG;
    .eq('campaign_id',id).order('position');
   if(itemError)throw itemError;
   const image=db.storage.from('jimport-ai-campaigns').getPublicUrl(campaign.image_path).data.publicUrl;
-  if(/\.mp4$/i.test(campaign.image_path)){$('heroImage').hidden=true;$('heroVideo').src=image;$('heroVideo').hidden=false;}else{$('heroImage').src=image;$('heroImage').alt=campaign.title;}
+  if(/\.mp4$/i.test(campaign.image_path)){$('heroImage').hidden=true;$('heroVideo').src=image;$('heroVideo').muted=true;$('heroVideo').loop=true;$('heroVideo').hidden=false;$('heroVideo').play().catch(()=>{});}else{$('heroImage').src=image;$('heroImage').alt=campaign.title;}
   $('campaignTitle').textContent=campaign.title;
   $('campaignCaption').textContent=campaign.caption||'Descubre los detalles y productos relacionados en nuestro catálogo.';
   const primaryLink=$('primaryProductLink');

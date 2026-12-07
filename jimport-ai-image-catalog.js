@@ -84,8 +84,31 @@ function setPreview(blob) {
   updateButtons();
   renderPublicationPreview();
 }
+let collectionMode='organic';
+function approvedCollection(){const c=state.activeCampaign;return c&&['approved','partially_published','published'].includes(c.status)&&!state.imageDirty&&!state.metaDirty?c:null;}
+function collectionData(){const c=approvedCollection();if(!c)return null;return {brand:'JIMPORT Ecuador',campaign_id:c.id,format:'collection',objective:'traffic',cta:'SHOP_NOW',destination:campaignUrl(c.id),caption:$('aiCampaignCaption').value.trim(),cover:{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)},products:state.items.map(x=>({id:x.product_id,title:x.title_snapshot,image:x.image_url,url:x.product_url})),budget:null,activation:'manual'};}
+function renderCollectionMode(){
+ const cover=$('aiCollectionCover');if(!cover)return;
+ const ads=collectionMode==='ads',c=approvedCollection(),data=collectionData();
+ $('aiModeOrganic').setAttribute('aria-pressed',String(!ads));$('aiModeAds').setAttribute('aria-pressed',String(ads));
+ $('aiOrganicPanel').hidden=ads;$('aiAdsPanel').hidden=!ads;
+ $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación orgánica gratuita y colección de productos en tu web.';
+ const url=state.imageObjectUrl||'',key=url+'|'+isPrimaryVideo();
+ if(cover.dataset.key!==key){cover.dataset.key=key;cover.replaceChildren();if(url){const media=document.createElement(isPrimaryVideo()?'video':'img');media.src=url;if(isPrimaryVideo()){media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='Publicidad principal';cover.append(media);}else cover.textContent='Importa una imagen o video principal';}
+ const strip=$('aiCollectionStrip');strip.replaceChildren();for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;const label=document.createElement('span');label.textContent=p.title;a.append(img,label);strip.append(a);}
+ $('aiCollectionCTA').href=c?campaignUrl(c.id):state.activeProduct?.link||'/';
+ $('aiCollectionCopy').textContent=$('aiCampaignCaption').value.trim().slice(0,300);
+ $('aiAdsCopy').disabled=!data||state.busy;$('aiAdsExport').disabled=!data||state.busy;
+ const assets=$('aiAdsAssets');assets.replaceChildren();if(data){const list=[{title:'Abrir archivo principal',url:data.cover.url},...data.products.map(p=>({title:'Foto · '+p.title,url:p.image}))];for(const item of list){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent=item.title+' ↗';assets.append(a);}const note=document.createElement('p');note.className='muted';note.textContent=data.products.length<4?'Para una colección de catálogo, selecciona al menos cuatro productos si Meta lo exige.':'Materiales preparados para configurar tu colección en Meta.';assets.append(note);}
+}
+$('aiModeOrganic').onclick=()=>{collectionMode='organic';renderCollectionMode();};
+$('aiModeAds').onclick=()=>{collectionMode='ads';renderCollectionMode();};
+$('aiAdsCopy').onclick=async()=>{const d=collectionData();if(!d)return;try{await navigator.clipboard.writeText(d.caption+'\\n\\nCompra aquí: '+d.destination);$('aiAdsStatus').textContent='Texto y enlace copiados.';}catch{$('aiAdsStatus').textContent='No se pudo copiar. Descarga la ficha de anuncio.';}};
+$('aiAdsExport').onclick=()=>{const d=collectionData();if(!d)return;const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JIMPORT-coleccion-'+d.campaign_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('aiAdsStatus').textContent='Ficha descargada. No se creó ni activó ningún anuncio.';};
+
 function updateButtons() {
   renderCaptionPreview();
+  renderCollectionMode();
   const hasProduct=!!state.activeProduct,hasImage=!!state.imageBlob,c=state.activeCampaign;
   const disable=(id,value)=>{const el=$(id);if(el)el.disabled=!!value;};
   disable('aiCampaignGenerate',!hasProduct||state.busy);
