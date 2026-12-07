@@ -141,14 +141,14 @@ a{color:var(--accent)}[hidden]{display:none!important}
     <div class="step">
      <div class="eyebrow">01 · PRODUCTO Y CARRUSEL</div>
      <label for="aiCampaignProduct">Producto principal</label>
-     <select id="aiCampaignProduct"></select>
-     <p class="muted">Selecciona productos relacionados. Cada tarjeta quedará resaltada y aparecerá en el orden exacto del carrusel. Puedes añadir tus propias fotos y videos (máximo 10 diapositivas).</p>
+     <select id="aiCampaignProduct"></select><label for="aiPrimaryPhoto">Foto de referencia del protagonista</label><select id="aiPrimaryPhoto"></select>
+     <p class="muted">Escoge por separado el producto protagonista (arriba) y de 1 a 8 productos para el carrusel inferior. El protagonista puede incluirse o quitarse de abajo; cada tarjeta abre su propia ficha.</p>
      <div class="ai-carousel-selection-bar"><strong id="aiCarouselSelectedCount">1 producto seleccionado</strong><span id="aiCarouselSlideCount">1 diapositiva prevista</span></div>
-     <label for="aiCarouselSearch">Buscar productos relacionados</label>
+     <label for="aiCarouselSearch">Elegir productos para el carrusel inferior</label>
      <input id="aiCarouselSearch" placeholder="Buscar por nombre o marca…">
      <div id="aiCarouselProducts" class="ai-carousel-select"></div>
-     <div class="ai-carousel-preview-wrap"><strong>Orden de productos seleccionados</strong><div id="aiCarouselPreview" class="ai-carousel-preview"></div></div>
-     <div class="ai-carousel-upload-panel">
+     <div class="ai-carousel-preview-wrap"><strong>Orden de las tarjetas inferiores</strong><div id="aiCarouselPreview" class="ai-carousel-preview"></div></div>
+     <h3>Vista previa · publicidad arriba y productos debajo</h3><div class="collection-preview"><div class="collection-brand"><img src="/assets/logo-jimport.png" alt="JIMPORT"><div><strong>JIMPORT Ecuador</strong><small class="muted" style="display:block">Vista previa de colección</small></div></div><div id="aiCollectionCover" class="collection-cover">Importa una imagen o video principal</div><div id="aiCollectionStrip" class="collection-strip"></div><a id="aiCollectionCTA" class="collection-cta" href="/" target="_blank" rel="noopener">Ver producto protagonista ↗</a><div id="aiCollectionCopy" class="collection-copy"></div></div><div class="ai-carousel-upload-panel">
       <div><strong>Contenido propio para el carrusel</strong><p class="muted">Añade fotografías JPG, PNG o WebP y videos MP4 de 3 a 60 segundos (máximo 50 MB por video).</p></div>
       <input id="aiCarouselMediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple hidden>
       <div class="actions"><button id="aiCarouselUpload" type="button" disabled>＋ Añadir fotos o videos</button><button class="primary" id="aiPrimaryVideoUpload" type="button" disabled>▶ Subir video principal</button></div><input id="aiPrimaryVideoFile" type="file" accept="video/mp4" hidden><p class="muted">El video reemplaza el flyer como primera diapositiva del producto principal. Puedes importar una imagen para volver al formato flyer.</p>
@@ -156,7 +156,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
       <p class="muted" id="aiCarouselPlatformNote">Instagram: video principal seguido de fotos del carrusel. Facebook: video principal con enlace al carrusel en tu web; los carruseles de solo fotos siguen disponibles.</p>
      </div>
      <div class="ai-carousel-preview-wrap ai-publication-preview-wrap">
-      <div class="ai-preview-heading"><strong>Vista previa de lo que se publicará</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
+      <div class="ai-preview-heading"><strong>Vista previa del carrusel orgánico (diapositivas)</strong><span id="aiCarouselPreviewCount">0 / 10</span></div>
       <p class="muted">La primera diapositiva será tu video o flyer principal. Después aparecerán los productos y el contenido propio en el orden mostrado.</p>
       <div id="aiCarouselPublicationPreview" class="ai-carousel-publication-preview"></div>
       <p id="aiCarouselPreviewNote" class="muted" role="status"></p>
@@ -203,7 +203,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
 <strong>Modalidad de publicación</strong>
 <div class="collection-tabs" role="group" aria-label="Modalidad"><button type="button" id="aiModeOrganic" aria-pressed="true">Publicación gratuita</button><button type="button" id="aiModeAds" aria-pressed="false">Anuncio de colección · Meta</button></div>
 <p id="aiModeHint" class="muted">Publicación orgánica gratuita y colección de productos en tu web.</p>
-<div class="collection-preview"><div class="collection-brand"><img src="/assets/logo-jimport.png" alt="JIMPORT"><div><strong>JIMPORT Ecuador</strong><small class="muted" style="display:block">Vista previa de colección</small></div></div><div id="aiCollectionCover" class="collection-cover">Importa una imagen o video principal</div><div id="aiCollectionStrip" class="collection-strip"></div><a id="aiCollectionCTA" class="collection-cta" href="/" target="_blank" rel="noopener">Comprar · Ver productos ↗</a><div id="aiCollectionCopy" class="collection-copy"></div></div>
+
 <div id="aiAdsPanel" hidden>
 <p class="warning">Preparación manual sin gastos. Studio no crea ni activa anuncios, no asigna presupuesto ni modifica la cuenta publicitaria. Meta define la apariencia final.</p>
 <p>Aprueba la campaña para habilitar su destino público. Después puedes preparar los materiales y configurar un anuncio de colección en el Administrador de anuncios de Meta.</p>
@@ -246,6 +246,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.3.6"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.3.7"></script>
 </body>
 </html>

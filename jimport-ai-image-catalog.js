@@ -95,8 +95,8 @@ function renderCollectionMode(){
  $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación orgánica gratuita y colección de productos en tu web.';
  const url=state.imageObjectUrl||'',key=url+'|'+isPrimaryVideo();
  if(cover.dataset.key!==key){cover.dataset.key=key;cover.replaceChildren();if(url){const media=document.createElement(isPrimaryVideo()?'video':'img');media.src=url;if(isPrimaryVideo()){media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='Publicidad principal';cover.append(media);}else cover.textContent='Importa una imagen o video principal';}
- const strip=$('aiCollectionStrip');strip.replaceChildren();for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;const label=document.createElement('span');label.textContent=p.title;a.append(img,label);strip.append(a);}
- $('aiCollectionCTA').href=c?campaignUrl(c.id):state.activeProduct?.link||'/';
+ const strip=$('aiCollectionStrip');strip.replaceChildren();if(!selectedProductItems().length)strip.textContent='Selecciona los productos que aparecerán debajo.';for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;const label=document.createElement('span');label.textContent=p.title;a.append(img,label);strip.append(a);}
+ $('aiCollectionCTA').href=state.activeProduct?.link||'/';
  $('aiCollectionCopy').textContent=$('aiCampaignCaption').value.trim().slice(0,300);
  $('aiAdsCopy').disabled=!data||state.busy;$('aiAdsExport').disabled=!data||state.busy;
  const assets=$('aiAdsAssets');assets.replaceChildren();if(data){const list=[{title:'Abrir archivo principal',url:data.cover.url},...data.products.map(p=>({title:'Foto · '+p.title,url:p.image}))];for(const item of list){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent=item.title+' ↗';assets.append(a);}const note=document.createElement('p');note.className='muted';note.textContent=data.products.length<4?'Para una colección de catálogo, selecciona al menos cuatro productos si Meta lo exige.':'Materiales preparados para configurar tu colección en Meta.';assets.append(note);}
@@ -119,8 +119,8 @@ function updateButtons() {
   disable('aiCampaignChoose',!hasProduct||state.busy);
   disable('aiCampaignClear',!hasImage||state.busy);
   disable('aiCampaignStartOver',!hasProduct||state.busy);
-  disable('aiCampaignSave',!hasProduct||!hasImage||state.busy||(!state.imageDirty&&!state.metaDirty));
-  disable('aiCampaignApprove',!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
+  disable('aiCampaignSave',!hasProduct||!hasImage||!selectedProductItems().length||state.busy||(!state.imageDirty&&!state.metaDirty));
+  disable('aiCampaignApprove',!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   const hasVideoSlides=state.uploadedSlides.some(x=>x.type==='video');
   disable('aiCampaignPublishFB',!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy||(!isPrimaryVideo()&&hasVideoSlides));
   const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= isPrimaryVideo()?'Facebook publicará el video con enlace al carrusel web.':hasVideoSlides?'Facebook: quita los videos para publicar este carrusel. Los videos están habilitados para Instagram.':'';
@@ -181,43 +181,43 @@ function fillProductSelectors() {
 }
 function photoOptions(p){return [...new Set([p.image_link,...String(p.additional_image_link||'').split(',').map(x=>x.trim())].filter(x=>/^https:\/\//i.test(x||'')))];}
 function chosenPhoto(p){return state.photoChoices.get(p.id)||p.image_link;}
+function renderPrimaryPhoto(){const picker=$('aiPrimaryPhoto');if(!picker)return;picker.replaceChildren();const p=state.activeProduct;picker.disabled=!p||state.busy;if(!p)return;const options=photoOptions(p);if(!options.includes(chosenPhoto(p)))options.push(chosenPhoto(p));options.forEach((url,i)=>picker.add(new Option(i===0?'Foto principal':'Foto '+(i+1),url)));picker.value=chosenPhoto(p);picker.onchange=()=>{state.photoChoices.set(p.id,picker.value);state.metaDirty=true;renderSelectedCarousel();syncPrompt();updateButtons();};}
 function selectedProductItems() {
-  const ids=[state.activeProduct?.id,...[...state.selectedItems].filter(id=>id!==state.activeProduct?.id)].filter(Boolean).slice(0,8);
+  const ids=[...state.selectedItems].slice(0,8);
   return ids.map(id=>productById(id)).filter(Boolean);
 }
 function renderCarouselOptions() {
   const box=$('aiCarouselProducts');if(!box)return;box.replaceChildren();
   const q=$('aiCarouselSearch').value.toLocaleLowerCase('es');
-  for(const p of state.products.filter(x=>x.id!==state.activeProduct?.id&&(!q||(x.title+' '+x.brand).toLocaleLowerCase('es').includes(q)))){
+  for(const p of state.products.filter(x=>!q||(x.title+' '+x.brand).toLocaleLowerCase('es').includes(q))){
     const label=document.createElement('label');label.className='ai-carousel-option'+(state.selectedItems.has(p.id)?' is-selected':'');
     const input=document.createElement('input');input.type='checkbox';input.checked=state.selectedItems.has(p.id);input.disabled=state.selectedItems.size>=8&&!input.checked;input.setAttribute('aria-label','Seleccionar '+p.title);
     input.addEventListener('change',()=>{if(input.checked){if(state.selectedItems.size>=8){input.checked=false;return;}state.selectedItems.add(p.id);}else state.selectedItems.delete(p.id);state.metaDirty=true;syncPrompt();renderCarouselOptions();updateButtons();});
     const image=document.createElement('img');image.src=p.image_link;image.alt=p.title;image.loading='lazy';
-    const text=document.createElement('span');text.textContent=p.title;const small=document.createElement('small');small.textContent=p.brand||'JIMPORT';text.append(small);
+    const text=document.createElement('span');text.textContent=p.title;const small=document.createElement('small');small.textContent=(p.brand||'JIMPORT')+(p.id===state.activeProduct?.id?' · Protagonista (opcional abajo)':'');text.append(small);
     label.append(input,image,text);box.append(label);
   }
   renderSelectedCarousel();
 }
 function renderSelectedCarousel() {
   const box=$('aiCarouselPreview');if(!box)return;box.replaceChildren();
-  const ids=[state.activeProduct?.id,...[...state.selectedItems].filter(id=>id!==state.activeProduct?.id)].filter(Boolean);
-  if(!ids.length){box.textContent='Selecciona productos para crear el carrusel.';return;}
+  const ids=selectedProductItems().map(p=>p.id);
+  renderPrimaryPhoto();
+  if(!ids.length)box.textContent='Selecciona al menos un producto para el carrusel inferior.';
   ids.forEach((id,index)=>{
     const p=productById(id);if(!p)return;
     const chip=document.createElement('div');chip.className='ai-carousel-chip';
     const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;img.loading='lazy';
     const title=document.createElement('span');title.textContent=p.title;
     const controls=document.createElement('div');controls.className='order-controls';
-    if(index>0){
-      const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===1;
+    {
+      const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===0;
       up.onclick=()=>moveCarouselItem(id,-1);
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Quitar del carrusel';
       remove.onclick=()=>{state.selectedItems.delete(id);state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();};
       controls.append(up,remove);
-    }else{
-      const main=document.createElement('small');main.textContent='Principal';controls.append(main);
     }
-    if(index>0){
+    {
       const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===ids.length-1;
       down.onclick=()=>moveCarouselItem(id,1);controls.append(down);
     }
@@ -371,11 +371,11 @@ async function saveUploadedSlides(campaignId) {
   state.uploadedSlides=saved;renderUploadedSlides();renderPublicationPreview();
 }
 function moveCarouselItem(id,delta) {
-  const ids=[...state.selectedItems].filter(x=>x!==state.activeProduct?.id);
+  const ids=[...state.selectedItems];
   const index=ids.indexOf(id),next=index+delta;
   if(index<0||next<0||next>=ids.length)return;
   [ids[index],ids[next]]=[ids[next],ids[index]];
-  state.selectedItems=new Set([state.activeProduct.id,...ids]);
+  state.selectedItems=new Set(ids);
   state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();
 }
 function buildPrompt() {
@@ -594,6 +594,7 @@ async function sha256(blob) {
 }
 async function saveCampaign() {
   if(!state.activeProduct||!state.imageBlob||state.busy)return;
+  if(!selectedProductItems().length){alert('Selecciona al menos un producto para el carrusel inferior.');return;}
   state.busy=true;updateButtons();$('aiCampaignSave').textContent='Guardando imagen…';
   let path=null,rowSaved=false;
   try{
@@ -773,7 +774,7 @@ async function publishChannel(channel) {
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
     const carouselMedia=channel==='Facebook'&&isVideoPath(c.image_path)?[{type:'video',url:imageUrl(c.image_path)}]:await prepareCarouselMedia(c);
-    const primaryItem=state.items[0];
+    const primaryItem=state.items.find(x=>x.product_id===c.product_id);
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
     const suffix=[productUrl?'Compra directa: '+productUrl:'','Ver carrusel y productos: '+landingUrl].filter(Boolean).join('\n');

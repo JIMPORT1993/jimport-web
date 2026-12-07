@@ -8,12 +8,12 @@ const $=id=>document.getElementById(id),cfg=window.JIMPORT_CONFIG;
   if(!/^[0-9a-f-]{36}$/i.test(id||''))throw Error('El enlace de esta campaña no es válido.');
   const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   const {data:campaign,error}=await db.from('jimport_ai_campaigns')
-   .select('id,title,caption,image_path,created_at,status')
+   .select('id,product_id,title,caption,image_path,created_at,status')
    .eq('id',id).in('status',['approved','partially_published','published']).maybeSingle();
   if(error)throw error;
   if(!campaign)throw Error('Esta campaña todavía no está publicada o ya no está disponible.');
   const {data:items,error:itemError}=await db.from('jimport_ai_campaign_items')
-   .select('id,title_snapshot,brand_snapshot,description_snapshot,image_url,product_url,position')
+   .select('id,product_id,title_snapshot,brand_snapshot,description_snapshot,image_url,product_url,position')
    .eq('campaign_id',id).order('position');
   if(itemError)throw itemError;
   const image=db.storage.from('jimport-ai-campaigns').getPublicUrl(campaign.image_path).data.publicUrl;
@@ -21,8 +21,9 @@ const $=id=>document.getElementById(id),cfg=window.JIMPORT_CONFIG;
   $('campaignTitle').textContent=campaign.title;
   $('campaignCaption').textContent=campaign.caption||'Descubre los detalles y productos relacionados en nuestro catálogo.';
   const primaryLink=$('primaryProductLink');
-  if(items?.[0]?.product_url){primaryLink.href=items[0].product_url;primaryLink.textContent='Comprar '+items[0].title_snapshot+' ↗';}
-  else{primaryLink.href='/';primaryLink.textContent='Explorar catálogo JIMPORT ↗';}
+  const primary=items?.find(item=>item.product_id===campaign.product_id);
+  primaryLink.href=primary?.product_url||'/?producto='+encodeURIComponent(campaign.product_id);
+  primaryLink.textContent='Comprar '+campaign.title+' ↗';
   const track=$('track');
   for(const item of items||[]){
    const card=document.createElement('article');card.className='card';
