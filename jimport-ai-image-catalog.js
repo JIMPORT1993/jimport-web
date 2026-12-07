@@ -197,7 +197,6 @@ function updateButtons() {
   disable('aiCampaignCopyPrompt',!hasProduct||state.busy);
   disable('aiCarouselUpload',!hasProduct||state.busy);
   disable('aiPrimaryVideoUpload',!hasProduct||state.busy);
-  disable('smartVideoImport',!hasProduct||state.busy);disable('smartVideoLocal',!hasProduct||state.busy);
   disable('aiCampaignChoose',!hasProduct||state.busy);
   disable('aiCampaignClear',!hasImage||state.busy);
   disable('aiCampaignStartOver',!hasProduct||state.busy);
@@ -547,7 +546,6 @@ async function selectProduct(id,force=false,campaignId=null) {
   state.activeProduct=p;state.activeCampaign=campaignId?state.campaigns.find(c=>c.id===campaignId)||null:state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
   state.selectedItems=new Set([id]);state.items=[];state.photoChoices=new Map();state.photoSelection=null;
   $('aiCampaignProduct').value=id;
-  $('smartVideoQuery').value=p.title;
   $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign?.caption||productCaption(p));
   $('aiCampaignNoPrice').checked=false;
   if(state.activeCampaign){
@@ -950,35 +948,6 @@ async function copyCampaignLink() {
   catch{ $('aiCampaignPublicLink').focus();$('aiCampaignPublicLink').select();setMessage('Selecciona y copia el enlace.');}
 }
 function setBusyFile(v){state.busy=v;updateButtons();}
-async function importSmartVideo(){
- const status=$('smartVideoStatus'),product=state.activeProduct?.id;
- if(!product||state.busy)return;
- let url;try{url=new URL($('smartVideoUrl').value.trim());if(url.protocol!=='https:'||url.username||url.password)throw Error();}catch{status.textContent='Introduce un enlace HTTPS válido al archivo MP4.';return;}
- state.busy=true;updateButtons();status.textContent='Descargando archivo autorizado…';
- const limit=50*1024*1024;
- try{
-  const response=await fetch(url.href,{mode:'cors',credentials:'omit',signal:AbortSignal.timeout(45000)});
-  if(!response.ok||!/^video\/mp4(?:;|$)/i.test(response.headers.get('content-type')||''))throw Error('El enlace debe entregar directamente un MP4; no una página de producto.');
-  if(Number(response.headers.get('content-length'))>limit)throw Error('El MP4 supera 50 MB.');
-  const reader=response.body?.getReader();if(!reader)throw Error('No se pudo leer el archivo.');
-  const chunks=[];let bytes=0;
-  try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>limit){await reader.cancel();throw Error('El MP4 supera 50 MB.');}chunks.push(value);status.textContent='Descargando '+(bytes/1048576).toFixed(1)+' MB…';}}finally{reader.releaseLock();}
-  if(state.activeProduct?.id!==product)throw Error('El producto cambió.');
-  const file=new File(chunks,'video-autorizado.mp4',{type:'video/mp4'});state.busy=false;
-  await importPrimaryVideo(file);
-  if(state.imageBlob===file)status.textContent='MP4 importado en su calidad original. Revisa la portada antes de guardar.';else status.textContent='No se pudo importar el video. Revisa los requisitos de duración.';
- }catch(e){status.textContent='No se pudo importar: '+e.message+' Usa el archivo descargado o solicita el original al proveedor.';}
- finally{state.busy=false;updateButtons();}
-}
-$('smartVideoSearch').addEventListener('click',e=>{
- const btn=e.target.closest('button[data-site]');if(!btn)return;
- const q=$('smartVideoQuery').value.trim();if(!q){$('smartVideoStatus').textContent='Selecciona un producto o escribe su modelo.';return;}
- const site=btn.dataset.site;
- const query=q+(site==='official'?' official product video':' video site:'+site);
- window.open('https://www.google.com/search?'+new URLSearchParams({q:query,tbm:'vid'}),'_blank','noopener,noreferrer');
-});
-$('smartVideoImport').addEventListener('click',importSmartVideo);
-$('smartVideoLocal').addEventListener('click',()=>$('aiPrimaryVideoFile').click());
 async function importPrimaryVideo(file){
   if(!file||!state.activeProduct||state.busy)return;
   if(file.type!=='video/mp4'||file.size>50*1024*1024){setMessage('Elige un MP4 de hasta 50 MB.',true);return;}
