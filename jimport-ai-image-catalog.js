@@ -90,7 +90,7 @@ function updateButtons() {
   disable('aiCampaignApprove',!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   disable('aiCampaignPublishFB',!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   disable('aiCampaignPublishIG',!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const link=c&&c.status!=='generated'?campaignUrl(c.id):'';
+  const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
   if(publicLink)publicLink.value=link;
   if(openLink){openLink.hidden=!link;if(link)openLink.href=link;else openLink.removeAttribute('href');}
@@ -205,9 +205,10 @@ function buildPrompt() {
     'DIRECCIÓN ARTÍSTICA: editorial tecnológico de alta gama, iluminación de estudio, producto protagonista, composición elegante y realista. No uses plantillas infantiles ni marcos blancos.',
     'REGLA ABSOLUTA: NO incluyas precios, símbolos monetarios, descuentos, cuotas ni porcentajes. No inventes especificaciones, compatibilidades, accesorios, disponibilidad o garantías.',
     'Incluye un titular breve, beneficios verificados y el logo original de JIMPORT una sola vez. Texto en español impecable, márgenes seguros y contraste alto.',
+    'Además del flyer, redacta un texto comercial independiente para acompañar la publicación de Instagram y Facebook, sin precios y con una llamada a consultar el producto en JIMPORT.',
     'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+clean(p.description)+'.',
     'Productos relacionados para el carrusel nativo de redes y la página de destino: '+related+'. No los agregues al flyer principal.',
-    'Entrega únicamente el flyer final, no una plantilla ni una hoja de referencia.'
+    'Entrega el flyer final y, debajo, el texto de publicación separado. No entregues una plantilla ni una hoja de referencia.'
   ].join('\n\n');
 }
 function syncPrompt() {
@@ -514,7 +515,7 @@ function renderHistory() {
     const img=document.createElement('img');img.src=imageUrl(c.image_path);img.alt='Flyer '+c.title;img.loading='lazy';
     const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p?.title||c.title;
     const date=document.createElement('small');date.textContent=new Date(c.created_at).toLocaleString('es-EC')+' · '+statusNames[c.status];
-    const link=document.createElement('small');link.textContent=c.status==='generated'?'En revisión':campaignUrl(c.id);
+    const link=document.createElement('small');link.textContent=c.status==='archived'?'Borrador retirado':c.status==='generated'?'En revisión':campaignUrl(c.id);
     info.append(title,date,link);
     const channels=document.createElement('div');channels.className='ai-history-channels';
     for(const [name,status] of [['Facebook',c.facebook_status],['Instagram',c.instagram_status]]){
