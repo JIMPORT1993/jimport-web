@@ -694,6 +694,10 @@ async function saveCampaign() {
     if(!isComposed()){const blob=animatedResult?.signature===animationSignature()?animatedResult.blob:await runAnimated(true,false);if(!blob)throw Error($('aiAnimatedStatus').textContent||'No se generó la animación');setPreview(blob,true);$('aiCampaignNoPrice').checked=false;}
     $('aiCampaignSave').textContent='Guardando video animado…';
     const video=true,blob=state.imageBlob,hash=await sha256(blob);
+    if(blob.size>50*1024*1024)throw Error('El video animado supera los 50 MB. Reduce su duración o tamaño.');
+    const storageResponse=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'prepare-video-storage'})});
+    const storageResult=await storageResponse.json().catch(()=>({}));
+    if(!storageResponse.ok||storageResult.ok!==true)throw Error(storageResult.error||'No se pudo preparar el almacenamiento MP4.');
     const id=state.activeCampaign?.status==='generated'?state.activeCampaign.id:crypto.randomUUID();
     path='campaigns/'+p.id+'/'+id+'-animated.mp4';
     const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:video?'video/mp4':'image/jpeg',upsert:true});

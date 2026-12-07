@@ -122,11 +122,11 @@ grant select on public.jimport_ai_campaigns, public.jimport_ai_campaign_items to
 grant insert, update, delete on public.jimport_ai_campaigns, public.jimport_ai_campaign_items to authenticated;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values ('jimport-ai-campaigns','jimport-ai-campaigns',true,8388608,array['image/jpeg'])
+values ('jimport-ai-campaigns','jimport-ai-campaigns',true,52428800,array['image/jpeg','video/mp4'])
 on conflict (id) do update set
   public = true,
-  file_size_limit = 8388608,
-  allowed_mime_types = array['image/jpeg'];
+  file_size_limit = 52428800,
+  allowed_mime_types = array['image/jpeg','video/mp4'];
 
 drop policy if exists "JIMPORT admins read AI campaign images" on storage.objects;
 create policy "JIMPORT admins read AI campaign images"

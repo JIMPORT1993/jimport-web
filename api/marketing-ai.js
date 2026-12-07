@@ -210,6 +210,21 @@ function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE
 const clean=(v,n=500)=>String(v??'').slice(0,n);
 module.exports=async function(req,res){res.setHeader('Cache-Control','no-store');if(req.method==='GET')return callback(req,res);if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});const auth=req.headers.authorization;if(!/^Bearer \S+$/.test(auth||''))return res.status(401).json({error:'Inicia sesión'});const sh={apikey:anon,Authorization:auth};try{const admin=await post(base+'/rest/v1/rpc/jimport_is_admin',{},sh);if(admin!==true)return res.status(403).json({error:'Sin autorización'});}catch{return res.status(403).json({error:'No se pudo verificar administrador'});}
 const b=req.body||{};try{
+if(b.action==='prepare-video-storage'){
+ const url=base+'/storage/v1/bucket/jimport-ai-campaigns',headers=db();
+ const bucket=await request(url,{headers});
+ const limit=50*1024*1024;
+ const types=bucket.allowed_mime_types;
+ const needsTypes=Array.isArray(types)&&(!types.includes('video/mp4')||!types.includes('image/jpeg'));
+ const needsLimit=bucket.file_size_limit!=null&&Number(bucket.file_size_limit)<limit;
+ if(needsTypes||needsLimit){
+  await request(url,{method:'PUT',headers,body:JSON.stringify({public:bucket.public,allowed_mime_types:Array.isArray(types)?[...new Set([...types,'video/mp4','image/jpeg'])]:null,file_size_limit:needsLimit?limit:bucket.file_size_limit})});
+ }
+ const verified=await request(url,{headers});
+ if((Array.isArray(verified.allowed_mime_types)&&!verified.allowed_mime_types.includes('video/mp4'))||(verified.file_size_limit!=null&&Number(verified.file_size_limit)<limit))return res.status(502).json({error:'No se pudo habilitar el almacenamiento MP4 de 50 MB.'});
+ return res.json({ok:true});
+}
+
 if(b.action==='connect-meta'){if(!metaReady()){const d=metaDiagnostics();return res.status(400).json({error:'Faltan variables de servidor: '+d.missing.join(', ')+'. URI OAuth esperada: '+d.redirectUri,diagnostics:d});}const n=crypto.randomBytes(32).toString('base64url'),callbackUri=redirect();res.setHeader('Set-Cookie','jimport_oauth='+seal({n,exp:Date.now()+600000,redirectUri:callbackUri})+'; Max-Age=600; Path=/api/marketing-ai; Secure; HttpOnly; SameSite=Lax');return res.json({url:'https://www.facebook.com/'+env.META_GRAPH_VERSION+'/dialog/oauth?'+new URLSearchParams({client_id:env.META_APP_ID,redirect_uri:callbackUri,state:n,scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_contents,business_management',auth_type:'rerequest',return_scopes:'true',response_type:'code'})});}
 if(b.action==='disconnect-meta'){if(!metaReady())throw Error('Meta no configurado');const r=await fetch(table+'?id=eq.meta',{method:'DELETE',headers:db()});if(!r.ok)throw Error('No se pudo desconectar');return res.json({ok:true});}
 const diagnostic=metaDiagnostics();
