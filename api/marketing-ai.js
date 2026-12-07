@@ -316,7 +316,7 @@ if(b.action==='publish'){
   const detail=clean(error.providerMessage||error.message||'Error desconocido',180);
   if(publishStarted)await update('uncertain',null).catch(()=>{});
   else await removeClaim();
-  return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.')});
+  return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.'),retryable:!publishStarted,uncertain:publishStarted});
  }
  const logged=await update('published',String(id)).catch(()=>false);
  return res.json({id:String(id),logged,mediaCount:images.length});
