@@ -350,59 +350,58 @@ function moveCarouselItem(id,delta) {
   state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();
 }
 function buildPrompt() {
-  const p=state.activeProduct;if(!p)return '';
-  const related=selectedProductItems().slice(1).map(x=>x.title).join(', ')||'No hay productos adicionales seleccionados';
-  const photoUrl=chosenPhoto(p),logoUrl=SITE+'/assets/logo-jimport.png';
-  return [
-    'Actúa como director de arte publicitario senior para JIMPORT Ecuador.',
-    'Genera UNA IMAGEN final de publicidad profesional, lista para Instagram y Facebook, formato vertical 4:5 (1080 × 1350).',
-    'REFERENCIAS VISUALES OBLIGATORIAS: usa la fotografía original del producto: '+photoUrl+' | usa el LOGO ORIGINAL de JIMPORT sin modificar: '+logoUrl+'. El logo adjunto/referenciado debe conservarse exactamente; no lo redibujes, no lo sustituyas, no deformes sus letras ni cambies sus colores.',
-    'DIRECCIÓN ARTÍSTICA: editorial tecnológico de alta gama, iluminación de estudio, producto protagonista, composición elegante y realista. No uses plantillas infantiles ni marcos blancos.',
-    'REGLA ABSOLUTA: NO incluyas precios, símbolos monetarios, descuentos, cuotas ni porcentajes. No inventes especificaciones, compatibilidades, accesorios, disponibilidad o garantías.',
-    'Incluye un titular comercial breve, 2 a 4 características o beneficios llamativos que estén confirmados en la información del catálogo y el logo original de JIMPORT una sola vez. Texto en español impecable, márgenes seguros y contraste alto. No añadas cifras ni datos que no estén confirmados.',
-    'Además del flyer, redacta un texto comercial independiente para acompañar la publicación de Instagram y Facebook, sin precios y con una llamada a consultar el producto en JIMPORT.',
-    'Producto: '+p.title+'. Marca: '+(p.brand||'JIMPORT')+'. Información confirmada: '+clean(p.description)+'.',
-    'Productos relacionados para el carrusel nativo de redes y la página de destino: '+related+'. No los agregues al flyer principal.',
-    'Entrega el flyer final y, debajo, el texto de publicación separado. No entregues una plantilla ni una hoja de referencia.'
-  ].join('\n\n');
+  return state.activeProduct?'Genera un flayer para instagram y facebook que sea profesional y que uses mi logo original y que sea llamativo para los clientes':'';
 }
 function syncPrompt() {
   state.prompt=buildPrompt();
   const field=$('aiCampaignPrompt');if(field)field.value=state.prompt;
   const button=$('aiCampaignGenerate');if(button)button.disabled=!state.activeProduct||state.busy;
 }
+const copyTimers=new Map();
+function copyFeedback(id,kind,message){
+  const button=$(id),status=$('aiCopyStatus');if(!button)return;
+  if(!button.dataset.originalLabel)button.dataset.originalLabel=button.textContent;
+  clearTimeout(copyTimers.get(id));
+  button.classList.toggle('ai-copy-success',kind==='success');
+  button.classList.toggle('ai-copy-error',kind==='error');
+  button.textContent=kind==='success'?'✓ '+message:kind==='error'?'✕ '+message:'Copiando…';
+  if(status){status.textContent=kind==='pending'?'Preparando imagen…':kind==='success'?message+' · listo para pegar con Ctrl + V.':message+' · no se copió al portapapeles.';status.dataset.kind=kind;}
+  if(kind!=='pending')copyTimers.set(id,setTimeout(()=>{button.textContent=button.dataset.originalLabel;button.classList.remove('ai-copy-success','ai-copy-error');},3500));
+}
 async function copyPromptOnly() {
   syncPrompt();if(!state.prompt)return;
-  try{await navigator.clipboard.writeText(state.prompt);setMessage('Instrucciones copiadas. Pégalas en ChatGPT junto con la imagen original del producto y el logo de JIMPORT.');}
-  catch{const field=$('aiCampaignPrompt');field.hidden=false;field.focus();field.select();setMessage('El navegador bloqueó el portapapeles. Selecciona el texto que quedó abierto y cópialo.',true);}
+  const id='aiCampaignCopyPrompt';
+  try{await navigator.clipboard.writeText(state.prompt);copyFeedback(id,'success','Instrucciones copiadas');}
+  catch{const field=$('aiCampaignPrompt');field.hidden=false;field.removeAttribute('aria-hidden');field.focus();field.select();copyFeedback(id,'error','No se pudo copiar');}
 }
-async function copyProductImage() {
-  const p=state.activeProduct;if(!p||state.busy)return;
-  try{
-    const response=await fetch(chosenPhoto(p),{mode:'cors',cache:'no-store'});
-    if(!response.ok)throw Error('No se pudo obtener la fotografía original.');
-    const bitmap=await createImageBitmap(await response.blob());
-    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close?.();
-    const png=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('No se pudo preparar la imagen.')),'image/png'));
-    if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Este navegador no permite copiar imágenes directamente.');
-    await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
-    setMessage('Imagen original copiada. Ahora puedes pegarla directamente en ChatGPT.');
-  }catch(e){
-    await downloadReference(chosenPhoto(p),(p.title||'producto').replace(/[^a-z0-9]+/gi,'-')+'.jpg');
-    setMessage('No se pudo copiar directamente: '+e.message+'. Se descargó la imagen original para que puedas adjuntarla en ChatGPT.',true);
-  }
+async function imagePng(url){
+  const response=await fetch(url,{mode:'cors',cache:'no-store'});
+  if(!response.ok)throw Error('No se pudo obtener la imagen original.');
+  const blob=await response.blob();
+  if(blob.type==='image/png')return blob;
+  const bitmap=await createImageBitmap(blob);
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close?.();
+  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo preparar la imagen.')),'image/png'));
 }
-async function copyPrompt() {
-  syncPrompt();if(!state.prompt)return;
-  const chatWindow=window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+async function copyImageOnly(id,url,success){
+  if(!url||state.busy)return;
+  copyFeedback(id,'pending','');
   try{
-    await navigator.clipboard.writeText(state.prompt);
-    setMessage('ChatGPT está abierto y el texto quedó preparado. Pégalo en el chat, genera el flyer y luego impórtalo aquí.');
-  }catch{
-    if(chatWindow)chatWindow.close();
-    setMessage('El navegador bloqueó el portapapeles. Vuelve a pulsar Generar flyer con ChatGPT y permite el acceso al portapapeles.',true);
-  }
+    if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Este navegador no permite copiar imágenes.');
+    await navigator.clipboard.write([new ClipboardItem({'image/png':imagePng(url)})]);
+    copyFeedback(id,'success',success);
+  }catch(e){copyFeedback(id,'error','No se pudo copiar');setMessage('No se pudo copiar la imagen: '+e.message+'. No se copió texto ni se descargó ningún archivo.',true);}
+}
+async function copyProductImage(){
+  if(!state.activeProduct)return;
+  return copyImageOnly('aiCampaignCopyProductImage',chosenPhoto(state.activeProduct),'Imagen copiada');
+}
+async function copyLogoImage(){
+  return copyImageOnly('aiCampaignCopyLogo',SITE+'/assets/logo-jimport.png','Logo copiado');
+}
+function copyPrompt(){
+  window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
 }
 function productCaption(p) {
   const raw=String(p.description||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/#{1,6}\s*/g,' ').replace(/\*\*/g,'');
@@ -869,6 +868,7 @@ $('aiCarouselSearch').addEventListener('input',renderCarouselOptions);
 $('aiCampaignGenerate').addEventListener('click',copyPrompt);
 $('aiCampaignCopyPrompt').addEventListener('click',copyPromptOnly);
 $('aiCampaignCopyProductImage').addEventListener('click',copyProductImage);
+$('aiCampaignCopyLogo').addEventListener('click',copyLogoImage);
 $('aiCarouselUpload').addEventListener('click',()=>$('aiCarouselMediaFile').click());
 $('aiCarouselMediaFile').addEventListener('change',e=>{handleCarouselMediaFiles(e.target.files);e.target.value='';});
 $('aiCampaignChoose').addEventListener('click',()=>$('aiCampaignFile').click());
