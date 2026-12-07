@@ -341,11 +341,11 @@ if(b.action==='instagram-continue'){
   if(!d.ok||!(await d.json()).length)return res.status(409).json({error:'No se pudo liberar el envío. Verifica Instagram.',uncertain:true});
   return res.status(422).json({error:'Meta rechazó un archivo: '+clean(statuses.find(x=>['ERROR','EXPIRED'].includes(x.status_code))?.status||'ERROR',180),retryable:true});
  }
- if(!statuses.every(x=>x.status_code==='FINISHED'))return res.json({processing:true,ticket:b.ticket,stage:ticket.parent?'carrusel':'archivos'});
+ if(!statuses.every(x=>x.status_code==='FINISHED'))return res.json({processing:true,ticket:b.ticket,stage:ticket.parent?'carrusel':'archivos',readyCount:ticket.parent?ticket.children.length:statuses.filter(x=>x.status_code==='FINISHED').length,totalCount:ticket.children.length});
  if(!ticket.parent){
   const parent=await postForm(graph()+encodeURIComponent(creds.IG_USER_ID)+'/media',{media_type:'CAROUSEL',children:ticket.children.join(','),caption:log.caption,access_token:creds.IG_ACCESS_TOKEN});
   if(!parent.id)throw Error('Instagram no devolvió el contenedor del carrusel');
-  return res.json({processing:true,ticket:signed({...ticket,parent:String(parent.id)}),stage:'carrusel'});
+  return res.json({processing:true,ticket:signed({...ticket,parent:String(parent.id)}),stage:'carrusel',readyCount:ticket.children.length,totalCount:ticket.children.length});
  }
  const lock=await fetch(logUrl+'&status=eq.pending&created_at=eq.'+encodeURIComponent(log.created_at),{method:'PATCH',headers:{...db(),Prefer:'return=representation'},body:JSON.stringify({status:'uncertain'})});
  if(!lock.ok||!(await lock.json()).length)return res.status(409).json({error:'Otro envío está en curso. Verifica Instagram.',uncertain:true});
@@ -449,7 +449,7 @@ if(b.action==='publish'){
    if(!log)throw Error('No se pudo recuperar el registro del carrusel');
    const encoded=Buffer.from(JSON.stringify({job:b.job,ig:String(creds.IG_USER_ID),children:childIds,created:log.created_at,expires:Date.now()+600000})).toString('base64url');
    const sig=crypto.createHmac('sha256',env.SUPABASE_SERVICE_ROLE_KEY).update(encoded).digest('hex');
-   return res.json({processing:true,ticket:encoded+'.'+sig,stage:'archivos'});
+   return res.json({processing:true,ticket:encoded+'.'+sig,stage:'archivos',readyCount:0,totalCount:childIds.length});
   }else{
    const form=new FormData();
    form.append('chat_id',env.TELEGRAM_CHAT_ID);form.append('caption',caption);

@@ -793,6 +793,26 @@ async function restartCampaignFromHistory(c) {
   await selectProduct(c.product_id,true,c.id);
   if(state.activeProduct?.id===c.product_id)await startOver();
 }
+let progressTimer=null,progressStarted=0,progressActivity=0,progressPercent=0,progressRunning=false;
+function startPublishProgress(channel){
+ clearInterval(progressTimer);progressStarted=progressActivity=Date.now();progressPercent=0;progressRunning=true;
+ $('aiPublishProgress').hidden=false;$('aiPublishProgressTitle').textContent='Publicando · '+channel;
+ updatePublishProgress(2,'Validando campaña y preparando archivos');
+ progressTimer=setInterval(renderPublishClock,1000);
+}
+function renderPublishClock(){
+ const elapsed=Math.floor((Date.now()-progressStarted)/1000),idle=Math.floor((Date.now()-progressActivity)/1000);
+ const time=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+ $('aiPublishClock').textContent='Tiempo transcurrido: '+time(elapsed)+(progressRunning?' · '+(idle>=60?'Sin respuesta reciente ('+time(idle)+'). No repitas el envío todavía.':'Última actividad hace '+idle+' s'):' · Proceso finalizado');
+}
+function updatePublishProgress(percent,stage){
+ progressActivity=Date.now();progressPercent=Math.max(progressPercent,Math.min(100,percent));
+ $('aiPublishBar').value=progressPercent;$('aiPublishPercent').textContent=progressPercent+'%';$('aiPublishStage').textContent=stage;renderPublishClock();
+}
+function finishPublishProgress(ok,stage){
+ progressRunning=false;clearInterval(progressTimer);progressTimer=null;
+ updatePublishProgress(ok?100:progressPercent,stage);
+}
 async function prepareCarouselMedia(campaign) {
   let items=state.items;
   if(!items.length){
@@ -807,6 +827,7 @@ async function prepareCarouselMedia(campaign) {
   const media=[];
   for(let i=0;i<unique.length;i++){
     const item=unique[i];
+    if(progressRunning)updatePublishProgress(5+Math.floor(20*i/unique.length),'Preparando archivo '+(i+1)+' de '+unique.length);
     if(item.type==='video'){
       if(!item.url||!item.url.toLowerCase().includes('.mp4'))throw Error('Los videos del carrusel deben estar guardados como MP4.');
       media.push({type:'video',url:item.url});continue;
@@ -819,12 +840,13 @@ async function prepareCarouselMedia(campaign) {
     if(error)throw Error('No se pudo guardar una diapositiva del carrusel: '+error.message);
     media.push({type:'image',url:db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl});
   }
+  if(progressRunning)updatePublishProgress(25,'Archivos preparados');
   return media;
 }
 async function publishFacebookPhotos(){
  const c=state.activeCampaign;if(!c||!isPrimaryVideo()||state.busy||state.imageDirty||state.metaDirty||!['approved','partially_published','published'].includes(c.status)||!['not_started','failed'].includes(fbPhotosStatus(c)))return;
  if(!confirm('¿Publicar las fotos seleccionadas en Facebook por separado del video? No tiene costo publicitario.'))return;
- state.busy=true;updateButtons();
+ state.busy=true;updateButtons();startPublishProgress('Facebook · fotos');
  let attempted=false;
  try{
   const media=(await prepareCarouselMedia(c)).filter(x=>x.type==='image');
@@ -832,14 +854,15 @@ async function publishFacebookPhotos(){
   const url=state.items.find(x=>x.product_id===c.product_id)?.product_url||state.activeProduct?.link||'';
   const suffix='Ver producto: '+url;
   const caption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'',2200-suffix.length-2)+'\n\n'+suffix;
-  const headers=await authHeaders();attempted=true;
+  const headers=await authHeaders();attempted=true;updatePublishProgress(35,'Enviando fotos a Facebook; esperando confirmación de Meta');
   const response=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'publish',platform:'Facebook',variant:'photos',job:c.id,caption,media})});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(payload.error||'Facebook no confirmó la publicación de fotos (HTTP '+response.status+').');
   state.fbPhotoLogs.set(c.id,{status:'published',external_id:payload.id});
+  finishPublishProgress(true,'Facebook confirmó la publicación de fotos.');
   if(!payload.logged)setMessage('Fotos publicadas, pero falta confirmar el registro. No repitas el envío.',true);
   else setMessage('Fotografías publicadas en Facebook. ID: '+payload.id);
- }catch(e){if(attempted)await loadFacebookPhotoLog(c);setMessage('Facebook · fotos: '+e.message,true);}
+ }catch(e){finishPublishProgress(false,'Envío detenido: '+e.message);if(attempted)await loadFacebookPhotoLog(c);setMessage('Facebook · fotos: '+e.message,true);}
  finally{state.busy=false;renderHistory();updateButtons();}
 }
 async function recoverInstagram(){
@@ -856,7 +879,7 @@ async function publishChannel(channel) {
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
   if(!confirm(channel==='Facebook'&&isPrimaryVideo()?'¿Publicar el video principal en Facebook? Esta conexión no permite combinar video y fotos en una misma publicación; se publicará solo el video, sin gastos.':'¿Publicar el carrusel del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
-  state.busy=true;updateButtons();
+  state.busy=true;updateButtons();startPublishProgress(channel);
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
@@ -870,7 +893,7 @@ async function publishChannel(channel) {
     const rawCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const caption=withBusinessFooter(rawCaption,2200-suffix.length-2)+'\n\n'+suffix;
     const headers=await authHeaders();
-    apiAttempted=true;
+    apiAttempted=true;updatePublishProgress(35,'Enviando archivos a Meta; esperando respuesta');
     let api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
       action:'publish',platform:channel,job:c.id,caption,media:carouselMedia
     })});
@@ -878,6 +901,8 @@ async function publishChannel(channel) {
     const deadline=Date.now()+8*60*1000;
     while(api.ok&&payload.processing){
       if(Date.now()>deadline)throw Error('Meta sigue procesando. Verifica Instagram antes de reintentar.');
+      const total=Number(payload.totalCount)||carouselMedia.length,ready=Number(payload.readyCount)||0;
+      updatePublishProgress(payload.stage==='carrusel'?85:40+Math.floor(35*ready/Math.max(1,total)),payload.stage==='carrusel'?'Archivos listos · Meta está preparando el carrusel final':('Meta confirmó '+ready+' de '+total+' archivos. Procesamiento en curso.'));
       setMessage('Instagram está procesando '+(payload.stage==='carrusel'?'el carrusel':'las imágenes y el video')+'. Mantén Studio abierto.');
       await new Promise(resolve=>setTimeout(resolve,5000));
       api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({action:'instagram-continue',job:c.id,ticket:payload.ticket})});
@@ -891,6 +916,8 @@ async function publishChannel(channel) {
       responseHandled=true;
       throw Error((payload.error||'Error de publicación')+(uncertain?' Revisa '+channel+' antes de volver a intentarlo.':''));
     }
+    if(!payload.id)throw Error('Meta no devolvió el ID de publicación. Verifica antes de reintentar.');
+    updatePublishProgress(95,'Meta confirmó la publicación; guardando el registro');
     const update={
       [key]:'published',[idKey]:String(payload.id||''),[dateKey]:new Date().toISOString(),
       updated_at:new Date().toISOString(),last_error:null
@@ -900,9 +927,11 @@ async function publishChannel(channel) {
     const {data,error}=await db.from('jimport_ai_campaigns').update(update).eq('id',c.id).select('*').single();
     if(error)throw error;
     state.activeCampaign=data;state.campaigns=[data,...state.campaigns.filter(x=>x.id!==data.id)];
+    finishPublishProgress(true,channel+' publicó correctamente.');
     setMessage(channel+' publicado y confirmado. ID: '+payload.id+'.');
     updateCounts();renderProductList();renderHistory();updateButtons();
   }catch(e){
+    finishPublishProgress(false,'Envío detenido: '+e.message);
     if(!apiAttempted){
       await db.from('jimport_ai_campaigns').update({[key]:'failed',last_error:e.message,updated_at:new Date().toISOString()}).eq('id',c.id).eq(key,'publishing');
     }else if(!responseHandled){
