@@ -204,7 +204,7 @@ function updateButtons() {
   disable('aiCampaignApprove',!savedComposition(c)||!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   
   disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= 'Facebook publicará las fotos del producto en una publicación múltiple.';
+  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title=isPrimaryVideo()?'Facebook publicará el video principal sin fotos.':'Facebook publicará las fotos del producto en una publicación múltiple.';
   disable('aiCampaignPublishIG',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
@@ -619,8 +619,9 @@ async function normalizeImage(blob) {
     const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1350);
     const scale=Math.min(1080/image.naturalWidth,1350/image.naturalHeight);
     const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     ctx.drawImage(image,(1080-w)/2,(1350-h)/2,w,h);
-    for(const quality of [.91,.86,.8,.74,.68]){
+    for(const quality of [.98,.95,.92,.88,.84,.8,.74,.68]){
       const out=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
       if(out&&out.size<=2_450_000)return out;
     }
@@ -815,15 +816,14 @@ async function publishChannel(channel) {
   const dateKey=channel==='Facebook'?'facebook_published_at':'instagram_published_at';
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
-  if(!confirm('¿Publicar las fotografías del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
+  if(!confirm(channel==='Facebook'&&isPrimaryVideo()?'¿Publicar el video principal en Facebook? Esta conexión no permite combinar video y fotos en una misma publicación; se publicará solo el video, sin gastos.':'¿Publicar el carrusel del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
-    let carouselMedia=await prepareCarouselMedia(c);
-    if(channel==='Facebook'&&carouselMedia.length>1)carouselMedia=carouselMedia.filter(x=>x.type==='image');
+    const carouselMedia=channel==='Facebook'&&isPrimaryVideo()?[{type:'video',url:imageUrl(c.image_path)}]:await prepareCarouselMedia(c);
     const primaryItem=state.items.find(x=>x.product_id===c.product_id);
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
@@ -951,10 +951,10 @@ function setBusyFile(v){state.busy=v;updateButtons();}
 async function importPrimaryVideo(file){
   if(!file||!state.activeProduct||state.busy)return;
   if(file.type!=='video/mp4'||file.size>50*1024*1024){setMessage('Elige un MP4 de hasta 50 MB.',true);return;}
-  const product=state.activeProduct.id;try{const duration=await getVideoDuration(file);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('El video debe durar entre 3 y 60 segundos.');if(state.activeProduct?.id!==product)return;setPreview(file);$('aiCampaignNoPrice').checked=false;setMessage('Video principal seleccionado para '+state.activeProduct.title+'. Se mostrará antes del carrusel.');}catch(e){setMessage(e.message,true);}
+  const product=state.activeProduct.id;try{const duration=await getVideoDuration(file);if(!Number.isFinite(duration)||duration<3||duration>60)throw Error('El video debe durar entre 3 y 60 segundos.');if(state.activeProduct?.id!==product)return;setPreview(file);$('aiCampaignNoPrice').checked=false;setMessage('Video principal seleccionado para '+state.activeProduct.title+'. Instagram: primera diapositiva. Facebook: video individual. Se conserva el archivo original.');}catch(e){setMessage(e.message,true);}
 }
 function importFile(file) {
-  if(!file)return;
+  if(!file||!state.activeProduct||state.busy)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024){setMessage('Elige JPG, PNG o WebP de hasta 20 MB.',true);return;}
   setPreview(file);$('aiCampaignNoPrice').checked=false;
   setMessage('Imagen importada. Revisa el resultado, el logo y que no aparezcan precios.');
