@@ -84,6 +84,80 @@ function setPreview(blob) {
   updateButtons();
   renderPublicationPreview();
 }
+
+let animationJob=null, animatedResult=null;
+function animationSignature(){return JSON.stringify([state.activeProduct?.id,state.imageObjectUrl,selectedProductItems().map(p=>[p.id,chosenPhoto(p)]),$('aiAnimatedSpeed').value,$('aiAnimatedDuration').value]);}
+function animatedButtons(){
+ const ready=!!state.imageBlob&&selectedProductItems().length>0&&!state.busy;
+ $('aiAnimatedPreview').disabled=!ready||!!animationJob;
+ $('aiAnimatedExport').disabled=!ready||!!animationJob;
+ $('aiAnimatedStop').disabled=!animationJob;
+ $('aiAnimatedUse').disabled=!ready||!!animationJob||!animatedResult||animatedResult.signature!==animationSignature();
+}
+async function animatedImage(url){
+ const entry=prepareImage(url);await entry.promise;if(!entry.blob)throw entry.error||Error('No se pudo cargar una fotografía.');
+ return createImageBitmap(entry.blob);
+}
+function fitAnimated(ctx,img,x,y,w,h){
+ const iw=img.videoWidth||img.width,ih=img.videoHeight||img.height;if(!iw||!ih)return;
+ const ratio=Math.min(w/iw,h/ih);ctx.drawImage(img,x+(w-iw*ratio)/2,y+(h-ih*ratio)/2,iw*ratio,ih*ratio);
+}
+async function runAnimated(exporting){
+ if(animationJob||!state.imageBlob||!selectedProductItems().length)return;
+ const signature=animationSignature(),job={cancel:false,frame:0,media:null,stream:null,recorder:null,images:[]};animationJob=job;animatedButtons();
+ const status=$('aiAnimatedStatus'),canvas=$('aiAnimatedCanvas'),ctx=canvas.getContext('2d');
+ const duration=Math.min(59,Number($('aiAnimatedDuration').value)),speed=Number($('aiAnimatedSpeed').value);
+ const source=state.imageBlob,products=selectedProductItems().map(p=>({title:p.title,url:chosenPhoto(p)}));
+ let objectUrl=null;
+ try{
+  status.textContent='Preparando portada, logo y fotografías…';
+  let mime='';
+  if(exporting){
+   if(!window.MediaRecorder||!canvas.captureStream)throw Error('Este navegador no admite exportación de video. Usa Chrome o Edge actualizado.');
+   mime=['video/mp4;codecs=avc1.420034','video/mp4;codecs=avc1','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+   if(!mime)throw Error('Este navegador no admite grabación MP4. Prueba Chrome o Edge actualizado; no se generará un archivo incompatible.');
+  }
+  const logo=await animatedImage(logoUrl);job.images.push(logo);
+  for(const p of products){if(job.cancel)return;const img=await animatedImage(p.url);job.images.push(img);p.image=img;}
+  let cover;
+  if(source.type==='video/mp4'){
+   objectUrl=URL.createObjectURL(source);cover=document.createElement('video');job.media=cover;cover.muted=true;cover.loop=true;cover.playsInline=true;cover.preload='auto';
+   await new Promise((resolve,reject)=>{cover.onloadeddata=resolve;cover.onerror=()=>reject(Error('No se pudo abrir el video principal.'));cover.src=objectUrl;});
+  }else{cover=await createImageBitmap(source);job.images.push(cover);}
+  if(job.cancel)return;
+  canvas.hidden=false;
+  function draw(t){
+   ctx.fillStyle='#101321';ctx.fillRect(0,0,1080,1350);
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,1080,90);fitAnimated(ctx,logo,30,10,220,70);
+   ctx.fillStyle='#831a80';ctx.font='bold 30px Arial';ctx.textAlign='right';ctx.fillText('TECNOLOGÍA PREMIUM',1040,58);
+   ctx.fillStyle='#090d16';ctx.fillRect(0,90,1080,900);fitAnimated(ctx,cover,0,90,1080,900);
+   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 30px Arial';ctx.fillText('DESCUBRE MÁS PRODUCTOS',32,1035);
+   const step=340,cycle=products.length*step,offset=(t*speed)%cycle;
+   ctx.save();ctx.beginPath();ctx.rect(0,1050,1080,220);ctx.clip();
+   for(let x=-offset,i=0;x<1080;x+=step,i++){const p=products[i%products.length];ctx.fillStyle='#fff';ctx.fillRect(x+7,1055,326,176);fitAnimated(ctx,p.image,x+14,1060,312,164);ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.textAlign='center';let title=p.title;while(title.length>1&&ctx.measureText(title).width>310)title=title.slice(0,-2)+'…';ctx.fillText(title,x+170,1259);}
+   ctx.restore();ctx.fillStyle='#831a80';ctx.fillRect(0,1280,1080,70);ctx.fillStyle='#fff';ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillText('Descubre más en JIMPORT Ecuador · enlace en publicación',540,1324);
+  }
+  draw(0);
+  if(job.media)await job.media.play();
+  let resultPromise;
+  if(exporting){
+   job.stream=canvas.captureStream(30);const recorder=new MediaRecorder(job.stream,{mimeType:mime,videoBitsPerSecond:4500000});job.recorder=recorder;
+   resultPromise=new Promise((resolve,reject)=>{const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onerror=()=>reject(Error('No se pudo grabar el MP4.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/mp4'}));});recorder.start(500);
+  }
+  const start=performance.now();
+  await new Promise(resolve=>{function tick(now){if(job.cancel||signature!==animationSignature()||document.hidden){job.cancel=true;resolve();return;}const elapsed=(now-start)/1000;draw(elapsed);status.textContent=(exporting?'Generando MP4 ':'Reproduciendo vista previa ')+Math.min(duration,Math.floor(elapsed))+' / '+duration+' s';if(elapsed>=duration){resolve();return;}job.frame=requestAnimationFrame(tick);}job.frame=requestAnimationFrame(tick);});
+  if(job.recorder&&job.recorder.state!=='inactive')job.recorder.stop();
+  if(resultPromise){const blob=await resultPromise;if(!job.cancel){if(!blob.size||blob.size>50*1024*1024)throw Error('El archivo está vacío o supera los 50 MB. Reduce la duración.');animatedResult={blob,signature};const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JIMPORT-coleccion-animada.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);status.textContent='MP4 generado. Puedes descargarlo o usarlo como publicidad principal y guardar la campaña.';}}
+  else if(!job.cancel)status.textContent='Vista previa terminada. Pulsa Descargar MP4 para generar el video.';
+ }catch(e){status.textContent='No se pudo completar: '+e.message;}
+ finally{cancelAnimationFrame(job.frame);if(job.recorder&&job.recorder.state!=='inactive')job.recorder.stop();job.stream?.getTracks().forEach(t=>t.stop());job.media?.pause();if(objectUrl)URL.revokeObjectURL(objectUrl);job.images.forEach(i=>i.close());if(job.cancel)status.textContent='Animación detenida. No se publicó nada.';animationJob=null;animatedButtons();}
+}
+$('aiAnimatedPreview').onclick=()=>runAnimated(false);
+$('aiAnimatedExport').onclick=()=>runAnimated(true);
+$('aiAnimatedStop').onclick=()=>{if(animationJob)animationJob.cancel=true;};
+$('aiAnimatedUse').onclick=async()=>{if(!animatedResult||animatedResult.signature!==animationSignature()||animationJob)return;const blob=animatedResult.blob;await importPrimaryVideo(new File([blob],'JIMPORT-coleccion-animada.mp4',{type:'video/mp4'}));animatedResult=null;animatedButtons();};
+for(const id of ['aiAnimatedSpeed','aiAnimatedDuration'])$(id).onchange=animatedButtons;
+
 let collectionMode='organic';
 function approvedCollection(){const c=state.activeCampaign;return c&&['approved','partially_published','published'].includes(c.status)&&!state.imageDirty&&!state.metaDirty?c:null;}
 function collectionData(){const c=approvedCollection();if(!c)return null;return {brand:'JIMPORT Ecuador',campaign_id:c.id,format:'collection',objective:'traffic',cta:'SHOP_NOW',destination:campaignUrl(c.id),caption:$('aiCampaignCaption').value.trim(),cover:{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)},products:state.items.map(x=>({id:x.product_id,title:x.title_snapshot,image:x.image_url,url:x.product_url})),budget:null,activation:'manual'};}
@@ -107,6 +181,7 @@ $('aiAdsCopy').onclick=async()=>{const d=collectionData();if(!d)return;try{await
 $('aiAdsExport').onclick=()=>{const d=collectionData();if(!d)return;const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JIMPORT-coleccion-'+d.campaign_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('aiAdsStatus').textContent='Ficha descargada. No se creó ni activó ningún anuncio.';};
 
 function updateButtons() {
+  animatedButtons();
   renderCaptionPreview();
   renderCollectionMode();
   const hasProduct=!!state.activeProduct,hasImage=!!state.imageBlob,c=state.activeCampaign;
