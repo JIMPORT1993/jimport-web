@@ -89,7 +89,7 @@ function setPreview(blob,composed=false) {
 let animationJob=null, animatedResult=null;
 function compositionKey(){return JSON.stringify([state.activeProduct?.id,selectedProductItems().map(p=>[p.id,chosenPhoto(p)])]);}
 function isComposed(){return !!state.composedKey&&state.composedKey===compositionKey();}
-function savedComposition(c){return /-animated\.mp4$/i.test(c?.image_path||'');}
+function savedComposition(c){return /\.(jpg|mp4)$/i.test(c?.image_path||'');}
 function animationSignature(){return JSON.stringify([state.activeProduct?.id,state.imageObjectUrl,selectedProductItems().map(p=>[p.id,chosenPhoto(p)]),$('aiAnimatedSpeed').value,$('aiAnimatedDuration').value]);}
 function animatedButtons(){
  const ready=!!state.imageBlob&&selectedProductItems().length>0&&!state.busy&&!state.composedKey;
@@ -171,7 +171,7 @@ function renderCollectionMode(){
  const ads=collectionMode==='ads',c=approvedCollection(),data=collectionData();
  $('aiModeOrganic').setAttribute('aria-pressed',String(!ads));$('aiModeAds').setAttribute('aria-pressed',String(ads));
  $('aiOrganicPanel').hidden=ads;$('aiAdsPanel').hidden=!ads;
- $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación gratuita como video animado y colección interactiva en tu web.';
+ $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación gratuita de la portada original y colección interactiva en tu web.';
  const url=state.imageObjectUrl||'',key=url+'|'+isPrimaryVideo();
  if(cover.dataset.key!==key){cover.dataset.key=key;cover.replaceChildren();if(url){const media=document.createElement(isPrimaryVideo()?'video':'img');media.src=url;if(isPrimaryVideo()){media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='Publicidad principal';cover.append(media);}else cover.textContent='Importa una imagen o video principal';}
  const strip=$('aiCollectionStrip');strip.replaceChildren();if(!selectedProductItems().length)strip.textContent='Selecciona los productos que aparecerán debajo.';for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;a.setAttribute('aria-label','Ver '+p.title);a.append(img);strip.append(a);}
@@ -202,8 +202,8 @@ function updateButtons() {
   disable('aiCampaignSave',!!animationJob||!hasProduct||!hasImage||!selectedProductItems().length||state.busy||(!state.imageDirty&&!state.metaDirty&&savedComposition(c)));
   disable('aiCampaignApprove',!savedComposition(c)||!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
   const hasVideoSlides=state.uploadedSlides.some(x=>x.type==='video');
-  disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy||(!isPrimaryVideo()&&hasVideoSlides));
-  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= isPrimaryVideo()?'Facebook publicará el video con enlace al carrusel web.':hasVideoSlides?'Facebook: quita los videos para publicar este carrusel. Los videos están habilitados para Instagram.':'';
+  disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
+  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= 'Facebook publicará la portada con enlace a la colección web.';
   disable('aiCampaignPublishIG',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
@@ -330,11 +330,11 @@ function getCarouselSlides({forPublish=false,campaign=null,items=null}={}) {
 }
 function renderPublicationPreview() {
   const box=$('aiCarouselPublicationPreview');if(!box)return;box.replaceChildren();
-  const slides=isComposed()?[{type:'video',url:state.imageObjectUrl,label:'Video final con carrusel inferior animado'}]:getCarouselSlides(),visible=slides.slice(0,10);
-  const count=$('aiCarouselPreviewCount');if(count)count.textContent=isComposed()?'1 video final':'Materiales: '+visible.length;
-  const slideCount=$('aiCarouselSlideCount');if(slideCount)slideCount.textContent='1 video final previsto';
+  const slides=getCarouselSlides(),visible=slides.slice(0,10);
+  const count=$('aiCarouselPreviewCount');if(count)count.textContent='Materiales: '+visible.length;
+  const slideCount=$('aiCarouselSlideCount');if(slideCount)slideCount.textContent='1 portada + productos web';
   const note=$('aiCarouselPreviewNote');
-  if(note)note.textContent=isComposed()?'Este es el único video que se enviará a Facebook e Instagram.':'Al guardar se generará un solo video con las imágenes inferiores animadas.';
+  if(note)note.textContent='Se publica la portada original. Las tarjetas con enlaces están en la colección web.';
   if(!visible.length){box.textContent='Selecciona un producto para preparar la vista previa.';return;}
   visible.forEach((slide,index)=>{
     const card=document.createElement('div');card.className='ai-publication-slide'+(slide.pending?' is-pending':'');
@@ -608,7 +608,7 @@ async function selectProduct(id,force=false,campaignId=null) {
       $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign.caption||productCaption(p));
       const url=imageUrl(state.activeCampaign.image_path);
       const response=await fetch(url);if(!response.ok)throw Error('No se pudo recuperar la imagen guardada.');
-      const savedBlob=await response.blob();setPreview(isVideoPath(state.activeCampaign.image_path)?new Blob([savedBlob],{type:'video/mp4'}):savedBlob,savedComposition(state.activeCampaign));state.imageDirty=false;state.metaDirty=false;
+      const savedBlob=await response.blob();setPreview(isVideoPath(state.activeCampaign.image_path)?new Blob([savedBlob],{type:'video/mp4'}):savedBlob,/-animated\.mp4$/i.test(state.activeCampaign.image_path));state.imageDirty=false;state.metaDirty=false;
       $('aiCampaignImageState').textContent='Imagen guardada · '+new Date(state.activeCampaign.created_at).toLocaleDateString('es-EC');
     }catch(e){setPreview(null);$('aiCampaignImageState').textContent='No se pudo cargar la campaña guardada: '+e.message;}
   } else {
@@ -686,20 +686,20 @@ async function saveCampaign() {
   if(!state.activeProduct||!state.imageBlob||state.busy)return;
   if(!selectedProductItems().length){alert('Selecciona al menos un producto para el carrusel inferior.');return;}
   if(animationJob)return;
-  if(state.composedKey&&!isComposed()){setMessage('Cambiaste los productos. Importa nuevamente el flyer o video original para regenerar la composición.',true);return;}
-  state.busy=true;updateButtons();$('aiCampaignSave').textContent='Generando colección animada…';
+  state.busy=true;updateButtons();$('aiCampaignSave').textContent='Guardando colección interactiva…';
   let path=null,rowSaved=false;
   try{
     const p=state.activeProduct;
-    if(!isComposed()){const blob=animatedResult?.signature===animationSignature()?animatedResult.blob:await runAnimated(true,false);if(!blob)throw Error($('aiAnimatedStatus').textContent||'No se generó la animación');setPreview(blob,true);$('aiCampaignNoPrice').checked=false;}
-    $('aiCampaignSave').textContent='Guardando video animado…';
-    const video=true,blob=state.imageBlob,hash=await sha256(blob);
-    if(blob.size>50*1024*1024)throw Error('El video animado supera los 50 MB. Reduce su duración o tamaño.');
+    $('aiCampaignSave').textContent='Guardando portada original…';
+    const video=isPrimaryVideo(),blob=video?state.imageBlob:await normalizeImage(state.imageBlob),hash=await sha256(blob);
+    if(blob.size>50*1024*1024)throw Error('El archivo principal supera los 50 MB. Reduce su duración o tamaño.');
+    if(video||state.uploadedSlides.some(x=>x.type==='video')){
     const storageResponse=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'prepare-video-storage'})});
     const storageResult=await storageResponse.json().catch(()=>({}));
     if(!storageResponse.ok||storageResult.ok!==true)throw Error(storageResult.error||'No se pudo preparar el almacenamiento MP4.');
+    }
     const id=state.activeCampaign?.status==='generated'?state.activeCampaign.id:crypto.randomUUID();
-    path='campaigns/'+p.id+'/'+id+'-animated.mp4';
+    path='campaigns/'+p.id+'/'+id+'-'+hash.slice(0,12)+(video?'.mp4':'.jpg');
     const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:video?'video/mp4':'image/jpeg',upsert:true});
     if(uploadError)throw uploadError;
     const row={
@@ -730,10 +730,10 @@ async function saveCampaign() {
     setMessage('Publicidad guardada. El producto salió de Pendientes.');
     updateCounts();renderProductList();renderHistory();updateButtons();
   }catch(e){
-    if(path&&!rowSaved)await db.storage.from(BUCKET).remove([path]);
+    if(path&&!rowSaved&&path!==state.activeCampaign?.image_path)await db.storage.from(BUCKET).remove([path]);
     if(rowSaved){updateCounts();renderProductList();renderHistory();updateButtons();}
     setMessage('No se pudo guardar la campaña: '+e.message+'. Si la imagen ya se guardó, puedes volver a pulsar Guardar para completar el carrusel.',true);
-  }finally{state.busy=false;$('aiCampaignSave').textContent='Generar y guardar colección animada';updateButtons();}
+  }finally{state.busy=false;$('aiCampaignSave').textContent='Guardar colección interactiva';updateButtons();}
 }
 async function approveCampaign() {
   const c=state.activeCampaign;if(!c||c.status!=='generated'||state.busy||!savedComposition(c))return;
@@ -858,25 +858,24 @@ async function prepareCarouselMedia(campaign) {
   return media;
 }
 async function publishChannel(channel) {
-  const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy||!savedComposition(c)||!isComposed()||state.imageDirty||state.metaDirty)return;
+  const c=state.activeCampaign;if(!c||!['approved','partially_published'].includes(c.status)||state.busy||!savedComposition(c)||state.imageDirty||state.metaDirty)return;
   const key=channel==='Facebook'?'facebook_status':'instagram_status';
   const idKey=channel==='Facebook'?'facebook_post_id':'instagram_post_id';
   const dateKey=channel==='Facebook'?'facebook_published_at':'instagram_published_at';
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
-  if(channel==='Facebook'&&!isPrimaryVideo()&&state.uploadedSlides.some(x=>x.type==='video')){setMessage('Este carrusel contiene videos. Instagram admite carruseles mixtos; en Facebook, esta conexión permite publicar carruseles de fotos. Quita los videos para habilitar Facebook.',true);return;}
-  if(!confirm('¿Publicar este video con carrusel animado en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
+  if(!confirm('¿Publicar la portada original y el enlace a la colección web en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
-    const carouselMedia=[{type:'video',url:imageUrl(c.image_path)}];
+    const carouselMedia=[{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)}];
     const primaryItem=state.items.find(x=>x.product_id===c.product_id);
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
-    const suffix=[productUrl?'Compra directa: '+productUrl:'','Ver carrusel y productos: '+landingUrl].filter(Boolean).join('\n');
+    const suffix=channel==='Instagram'?'Ver productos: enlace en el perfil o en la historia de JIMPORT.\n'+landingUrl:'Ver colección y comprar productos: '+landingUrl;
     const rawCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const caption=withBusinessFooter(rawCaption,2200-suffix.length-2)+'\n\n'+suffix;
     const headers=await authHeaders();

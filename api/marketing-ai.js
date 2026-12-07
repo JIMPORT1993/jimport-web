@@ -298,7 +298,7 @@ if(b.action==='publish'){
  if(p==='Facebook'||p==='Instagram'){
   const singleVideo=media.length===1&&media[0]?.type==='video';
   const fbVideo=p==='Facebook'&&singleVideo;
-  if((media.length<2&&!singleVideo)||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
+  if(media.length<1||media.length>10)return res.status(400).json({error:'La publicación debe tener entre 1 y 10 archivos'});
   if(p==='Facebook'&&!fbVideo&&media.some(item=>item?.type==='video'))return res.status(400).json({error:'Este flujo de Facebook admite carruseles de fotos. Publica los videos en Instagram o quítalos para Facebook.'});
   for(const item of media){
    if(!item||!['image','video'].includes(item.type)||typeof item.url!=='string')return res.status(400).json({error:'Hay una diapositiva con tipo o URL inválidos'});
@@ -355,6 +355,12 @@ if(b.action==='publish'){
    await waitForInstagramMedia(reel.id,creds.IG_ACCESS_TOKEN,true);
    publishStarted=true;
    const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{creation_id:reel.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;
+  }else if(p==='Instagram'&&media.length===1&&media[0].type==='image'){
+   const image=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{image_url:media[0].url,caption,access_token:creds.IG_ACCESS_TOKEN});
+   if(!image.id)throw Error('Instagram no devolvió el contenedor de la imagen');
+   await waitForInstagramMedia(image.id,creds.IG_ACCESS_TOKEN);
+   publishStarted=true;
+   const result=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media_publish',{creation_id:image.id,access_token:creds.IG_ACCESS_TOKEN});id=result.id;
   }else if(p==='Instagram'){
    const childIds=[];
    for(const item of media){
