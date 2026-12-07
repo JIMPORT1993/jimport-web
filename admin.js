@@ -2,6 +2,7 @@
   const cfg=window.JIMPORT_CONFIG||{};
   const configured=cfg.SUPABASE_URL&&!cfg.SUPABASE_URL.startsWith("PEGA_")&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.startsWith("PEGA_");
   const client=configured && window.supabase?.createClient ? window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+  if(client)window.JIMPORT_ADMIN_CLIENT=client;
   const $=id=>document.getElementById(id), loginPanel=$("loginPanel"), dashboard=$("dashboard"), form=$("productForm"), message=$("adminMessage");
   let rows=[]; let privateInventory={}; let authorized=false; let onlyLowStock=false; let adminPage=1; let saleDisplayPriceMode="retail";
   const baseCategories=[...document.querySelectorAll('#pCategory option')].map(o=>o.value);
