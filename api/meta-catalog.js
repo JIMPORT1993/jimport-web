@@ -231,6 +231,7 @@ const DISCARDED = new Set([
   "/assets/productos/fb60c8ae-9843-4905-b6b9-c0fce6a2977c/9372694817f9a87a.webp",
   "/assets/productos/fe8fd323-f3b9-47d1-8739-d55884e592c9/b94f901d677c9098.webp"
 ]);
+for (const path of [...DISCARDED]) { const marker='/assets/productos/'; const index=path.indexOf(marker); if(index>=0) DISCARDED.add('/storage/v1/object/public/jimport-product-images/'+path.slice(index+marker.length)); }
 
 const norm = value => String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const slug = value => norm(value).replace(/[^a-z0-9]+/g,' ').trim();
