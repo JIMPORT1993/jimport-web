@@ -179,6 +179,7 @@ a{color:var(--accent)}[hidden]{display:none!important}
       <button id="aiCampaignStartOver" type="button" disabled>Empezar de nuevo</button>
      </div>
      <p id="aiCopyStatus" class="ai-copy-status" role="status" aria-live="polite"></p>
+     <div id="aiCopyFallback" hidden><p class="muted">Alternativa: haz clic derecho en esta imagen y selecciona «Copiar imagen» (en móvil, mantenla pulsada). No copies la dirección de la imagen.</p><img id="aiCopyFallbackImage" alt="Imagen original para copiar" style="display:block;max-width:260px;max-height:220px;object-fit:contain;background:white;border-radius:8px"></div>
      <input id="aiCampaignFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
      <textarea id="aiCampaignPrompt" hidden aria-hidden="true"></textarea>
      <img id="aiCampaignPreview" class="ai-campaign-preview" alt="Vista previa del flyer" hidden>
@@ -233,6 +234,6 @@ a{color:var(--accent)}[hidden]{display:none!important}
   <p id="aiCampaignStatusFooter" class="status" role="status"></p>
  </section>
 </main>
-<script src="/jimport-ai-image-catalog.js?v=2.3.2"></script>
+<script src="/jimport-ai-image-catalog.js?v=2.3.3"></script>
 </body>
 </html>

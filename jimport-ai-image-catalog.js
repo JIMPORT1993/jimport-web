@@ -350,12 +350,13 @@ function moveCarouselItem(id,delta) {
   state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();
 }
 function buildPrompt() {
-  return state.activeProduct?'Genera un flayer para instagram y facebook que sea profesional y que uses mi logo original y que sea llamativo para los clientes':'';
+  return state.activeProduct?'Genera un flayer para instagram y facebook que sea profesional y que uses mi logo original y que sea llamativo para los clientes recuerda debe ser llamativo y atractivo usando un enganche para que revisen el producto.':'';
 }
 function syncPrompt() {
   state.prompt=buildPrompt();
   const field=$('aiCampaignPrompt');if(field)field.value=state.prompt;
   const button=$('aiCampaignGenerate');if(button)button.disabled=!state.activeProduct||state.busy;
+  prepareClipboardImages();
 }
 const copyTimers=new Map();
 function copyFeedback(id,kind,message){
@@ -374,32 +375,68 @@ async function copyPromptOnly() {
   try{await navigator.clipboard.writeText(state.prompt);copyFeedback(id,'success','Instrucciones copiadas');}
   catch{const field=$('aiCampaignPrompt');field.hidden=false;field.removeAttribute('aria-hidden');field.focus();field.select();copyFeedback(id,'error','No se pudo copiar');}
 }
+const logoUrl=new URL('/assets/logo-jimport.png',location.origin).href;
+const clipboardImages=new Map();
 async function imagePng(url){
-  const response=await fetch(url,{mode:'cors',cache:'no-store'});
-  if(!response.ok)throw Error('No se pudo obtener la imagen original.');
-  const blob=await response.blob();
-  if(blob.type==='image/png')return blob;
-  const bitmap=await createImageBitmap(blob);
-  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-  canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close?.();
-  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo preparar la imagen.')),'image/png'));
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo cargar la imagen original.'));img.src=url;});
+  const canvas=document.createElement('canvas');
+  canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+  canvas.getContext('2d').drawImage(img,0,0);
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob&&blob.type==='image/png'?resolve(blob):reject(Error('No se pudo preparar PNG.')),'image/png'));
+}
+function prepareImage(url){
+  if(!url)return null;
+  let entry=clipboardImages.get(url);
+  if(entry)return entry;
+  entry={blob:null,error:null};
+  clipboardImages.set(url,entry);
+  entry.promise=imagePng(url).then(blob=>{entry.blob=blob;},error=>{entry.error=error;});
+  if(clipboardImages.size>12){for(const key of clipboardImages.keys()){if(key!==logoUrl&&key!==url){clipboardImages.delete(key);break;}}}
+  return entry;
+}
+function prepareClipboardImages(){
+  prepareImage(logoUrl);
+  if(state.activeProduct)prepareImage(chosenPhoto(state.activeProduct));
+}
+function showImageFallback(url){
+  const box=$('aiCopyFallback'),img=$('aiCopyFallbackImage');
+  if(box&&img){img.src=url;box.hidden=false;}
 }
 async function copyImageOnly(id,url,success){
   if(!url||state.busy)return;
+  const box=$('aiCopyFallback');if(box)box.hidden=true;
+  const entry=prepareImage(url);
+  if(!entry.blob&&!entry.error){
+    copyFeedback(id,'pending','');
+    await entry.promise;
+    if(entry.blob){copyFeedback(id,'pending','');}else{copyFeedback(id,'error','No se pudo preparar');}
+    const status=$('aiCopyStatus');if(status){status.textContent=entry.blob?'Imagen preparada. Pulsa otra vez para copiarla; todavía no se ha copiado nada.':'No se pudo preparar la imagen. Usa la alternativa de abajo.';status.dataset.kind=entry.blob?'pending':'error';}
+    const button=$(id);if(button&&entry.blob){button.classList.remove('ai-copy-success');button.textContent=button.dataset.originalLabel;}
+    if(!entry.blob)showImageFallback(url);
+    return;
+  }
   copyFeedback(id,'pending','');
   try{
+    if(entry.error)throw entry.error;
     if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Este navegador no permite copiar imágenes.');
-    await navigator.clipboard.write([new ClipboardItem({'image/png':imagePng(url)})]);
+    await navigator.clipboard.write([new ClipboardItem({'image/png':entry.blob})]);
     copyFeedback(id,'success',success);
-  }catch(e){copyFeedback(id,'error','No se pudo copiar');setMessage('No se pudo copiar la imagen: '+e.message+'. No se copió texto ni se descargó ningún archivo.',true);}
+  }catch(e){
+    copyFeedback(id,'error','No se pudo copiar');
+    const status=$('aiCopyStatus');if(status)status.textContent='No se copió la imagen. El portapapeles conserva su contenido anterior. Usa la alternativa de abajo.';
+    showImageFallback(url);
+  }
 }
-async function copyProductImage(){
+function copyProductImage(){
   if(!state.activeProduct)return;
   return copyImageOnly('aiCampaignCopyProductImage',chosenPhoto(state.activeProduct),'Imagen copiada');
 }
-async function copyLogoImage(){
-  return copyImageOnly('aiCampaignCopyLogo',SITE+'/assets/logo-jimport.png','Logo copiado');
+function copyLogoImage(){
+  return copyImageOnly('aiCampaignCopyLogo',logoUrl,'Logo copiado');
 }
+prepareClipboardImages();
 function copyPrompt(){
   window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
 }
