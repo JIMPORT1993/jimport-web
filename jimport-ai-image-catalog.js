@@ -171,7 +171,7 @@ function renderCollectionMode(){
  const ads=collectionMode==='ads',c=approvedCollection(),data=collectionData();
  $('aiModeOrganic').setAttribute('aria-pressed',String(!ads));$('aiModeAds').setAttribute('aria-pressed',String(ads));
  $('aiOrganicPanel').hidden=ads;$('aiAdsPanel').hidden=!ads;
- $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación gratuita de la portada original y colección interactiva en tu web.';
+ $('aiModeHint').textContent=ads?'Prepara un anuncio de colección para Meta sin activarlo ni gastar.':'Publicación gratuita de las fotos del producto en un carrusel tradicional.';
  const url=state.imageObjectUrl||'',key=url+'|'+isPrimaryVideo();
  if(cover.dataset.key!==key){cover.dataset.key=key;cover.replaceChildren();if(url){const media=document.createElement(isPrimaryVideo()?'video':'img');media.src=url;if(isPrimaryVideo()){media.controls=true;media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='Publicidad principal';cover.append(media);}else cover.textContent='Importa una imagen o video principal';}
  const strip=$('aiCollectionStrip');strip.replaceChildren();if(!selectedProductItems().length)strip.textContent='Selecciona los productos que aparecerán debajo.';for(const p of selectedProductItems().slice(0,8)){const a=document.createElement('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=p.title;const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;a.setAttribute('aria-label','Ver '+p.title);a.append(img);strip.append(a);}
@@ -199,11 +199,11 @@ function updateButtons() {
   disable('aiCampaignChoose',!hasProduct||state.busy);
   disable('aiCampaignClear',!hasImage||state.busy);
   disable('aiCampaignStartOver',!hasProduct||state.busy);
-  disable('aiCampaignSave',!!animationJob||!hasProduct||!hasImage||!selectedProductItems().length||state.busy||(!state.imageDirty&&!state.metaDirty&&savedComposition(c)));
+  disable('aiCampaignSave',!!animationJob||!hasProduct||(!hasImage&&!catalogPhotos(state.activeProduct).length)||state.busy||(!state.imageDirty&&!state.metaDirty&&savedComposition(c)));
   disable('aiCampaignApprove',!savedComposition(c)||!selectedProductItems().length||!c||c.status!=='generated'||state.busy||!hasImage||state.imageDirty||state.metaDirty||!$('aiCampaignNoPrice').checked);
-  const hasVideoSlides=state.uploadedSlides.some(x=>x.type==='video');
+  
   disable('aiCampaignPublishFB',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.facebook_status==='published'||c.facebook_status==='publishing'||c.facebook_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
-  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= 'Facebook publicará la portada con enlace a la colección web.';
+  const fbButton=$('aiCampaignPublishFB');if(fbButton)fbButton.title= 'Facebook publicará las fotos del producto en una publicación múltiple.';
   disable('aiCampaignPublishIG',!savedComposition(c)||!c||!['approved','partially_published'].includes(c.status)||c.instagram_status==='published'||c.instagram_status==='publishing'||c.instagram_status==='uncertain'||!hasImage||state.imageDirty||state.metaDirty||state.busy);
   const link=c&&['approved','partially_published','published'].includes(c.status)?campaignUrl(c.id):'';
   const publicLink=$('aiCampaignPublicLink'),openLink=$('aiCampaignOpenLink');
@@ -262,79 +262,34 @@ function fillProductSelectors() {
 function photoOptions(p){return [...new Set([p.image_link,...String(p.additional_image_link||'').split(',').map(x=>x.trim())].filter(x=>/^https:\/\//i.test(x||'')))];}
 function chosenPhoto(p){return state.photoChoices.get(p.id)||p.image_link;}
 function renderPrimaryPhoto(){const picker=$('aiPrimaryPhoto');if(!picker)return;picker.replaceChildren();const p=state.activeProduct;picker.disabled=!p||state.busy;if(!p)return;const options=photoOptions(p);if(!options.includes(chosenPhoto(p)))options.push(chosenPhoto(p));options.forEach((url,i)=>picker.add(new Option(i===0?'Foto principal':'Foto '+(i+1),url)));picker.value=chosenPhoto(p);picker.onchange=()=>{state.photoChoices.set(p.id,picker.value);state.metaDirty=true;renderSelectedCarousel();syncPrompt();updateButtons();};}
-function selectedProductItems() {
-  const ids=[...state.selectedItems].slice(0,8);
-  return ids.map(id=>productById(id)).filter(Boolean);
+function selectedProductItems(){return state.activeProduct?[state.activeProduct]:[];}
+function catalogPhotos(p){return photoOptions(p);}
+function renderCarouselOptions(){renderSelectedCarousel();}
+function renderSelectedCarousel(){
+ const box=$('aiCarouselPreview');if(!box)return;box.replaceChildren();renderPrimaryPhoto();
+ const p=state.activeProduct,photos=p?catalogPhotos(p):[];
+ for(const [index,url] of photos.entries()){const img=document.createElement('img');img.src=url;img.alt='Foto '+(index+1)+' de '+p.title;img.loading='lazy';img.style.cssText='width:86px;height:86px;object-fit:contain;background:white;border-radius:8px;flex:none';box.append(img);}
+ $('aiCarouselSelectedCount').textContent=photos.length+' fotos del producto';
+ renderUploadedSlides();renderPublicationPreview();
 }
-function renderCarouselOptions() {
-  const box=$('aiCarouselProducts');if(!box)return;box.replaceChildren();
-  const q=$('aiCarouselSearch').value.toLocaleLowerCase('es');
-  for(const p of state.products.filter(x=>!q||(x.title+' '+x.brand).toLocaleLowerCase('es').includes(q))){
-    const label=document.createElement('label');label.className='ai-carousel-option'+(state.selectedItems.has(p.id)?' is-selected':'');
-    const input=document.createElement('input');input.type='checkbox';input.checked=state.selectedItems.has(p.id);input.disabled=state.selectedItems.size>=8&&!input.checked;input.setAttribute('aria-label','Seleccionar '+p.title);
-    input.addEventListener('change',()=>{if(input.checked){if(state.selectedItems.size>=8){input.checked=false;return;}state.selectedItems.add(p.id);}else state.selectedItems.delete(p.id);state.metaDirty=true;syncPrompt();renderCarouselOptions();updateButtons();});
-    const image=document.createElement('img');image.src=p.image_link;image.alt=p.title;image.loading='lazy';
-    const text=document.createElement('span');text.textContent=p.title;const small=document.createElement('small');small.textContent=(p.brand||'JIMPORT')+(p.id===state.activeProduct?.id?' · Protagonista (opcional abajo)':'');text.append(small);
-    label.append(input,image,text);box.append(label);
-  }
-  renderSelectedCarousel();
-}
-function renderSelectedCarousel() {
-  const box=$('aiCarouselPreview');if(!box)return;box.replaceChildren();
-  const ids=selectedProductItems().map(p=>p.id);
-  renderPrimaryPhoto();
-  if(!ids.length)box.textContent='Selecciona al menos un producto para el carrusel inferior.';
-  ids.forEach((id,index)=>{
-    const p=productById(id);if(!p)return;
-    const chip=document.createElement('div');chip.className='ai-carousel-chip';
-    const img=document.createElement('img');img.src=chosenPhoto(p);img.alt=p.title;img.loading='lazy';
-    const title=document.createElement('span');title.textContent=p.title;
-    const controls=document.createElement('div');controls.className='order-controls';
-    {
-      const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover antes';up.disabled=index===0;
-      up.onclick=()=>moveCarouselItem(id,-1);
-      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Quitar del carrusel';
-      remove.onclick=()=>{state.selectedItems.delete(id);state.metaDirty=true;renderCarouselOptions();syncPrompt();updateButtons();};
-      controls.append(up,remove);
-    }
-    {
-      const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover después';down.disabled=index===ids.length-1;
-      down.onclick=()=>moveCarouselItem(id,1);controls.append(down);
-    }
-    const picker=document.createElement('select');picker.setAttribute('aria-label','Foto de '+p.title);picker.title='Elige una sola foto';const options=photoOptions(p);if(!options.includes(chosenPhoto(p)))options.push(chosenPhoto(p));options.forEach((url,i)=>picker.add(new Option(i===0?'Foto principal':'Foto '+(i+1),url)));picker.value=chosenPhoto(p);picker.disabled=state.busy;picker.onchange=()=>{state.photoChoices.set(p.id,picker.value);state.metaDirty=true;renderSelectedCarousel();syncPrompt();updateButtons();};chip.append(img,title,picker,controls);box.append(chip);
-  });
-  const selected=$('aiCarouselSelectedCount');if(selected)selected.textContent=ids.length+' producto'+(ids.length===1?'':'s')+' seleccionado'+(ids.length===1?'':'s');
-  renderUploadedSlides();renderPublicationPreview();
-}
-function getCarouselSlides({forPublish=false,campaign=null,items=null}={}) {
-  const p=state.activeProduct;
-  if(!p)return [];
-  const flyer=forPublish&&campaign?imageUrl(campaign.image_path):(state.imageBlob?state.imageObjectUrl:'');
-  const video=forPublish&&campaign?isVideoPath(campaign.image_path):isPrimaryVideo();
-  const slides=[{type:video?'video':'image',url:flyer||'',label:(video?'Video principal · ':'Flyer principal · ')+p.title,primary:true,pending:!flyer}];
-  const products=items?items.map(item=>({id:item.product_id,title:item.title_snapshot||'Producto',image:item.image_url})):selectedProductItems().map(item=>({id:item.id,title:item.title,image:chosenPhoto(item)}));
-  for(const item of products)slides.push({type:'image',url:item.image||'',label:item.title||'Producto',source:'product',productId:item.id});
-  for(const slide of state.uploadedSlides){
-    const url=forPublish?(slide.url||''):(slide.previewUrl||slide.url||'');
-    if(url)slides.push({type:slide.type,url,label:slide.name||'Contenido propio',source:'upload',storageReady:!!slide.path,path:slide.path});
-  }
-  
-  const seen=new Set(),unique=[];
-  for(const slide of slides){
-    if(slide.pending){if(!unique.some(x=>x.primary))unique.push(slide);continue;}
-    if(!slide.url)continue;
-    let key=slide.url;try{const u=new URL(slide.url);key=u.origin+u.pathname;}catch{}
-    if(seen.has(key))continue;seen.add(key);unique.push(slide);
-  }
-  return unique;
+function getCarouselSlides({forPublish=false,campaign=null,items=null}={}){
+ const p=state.activeProduct;if(!p)return [];
+ const photos=catalogPhotos(p),c=campaign||state.activeCampaign;
+ const automatic=(!state.imageBlob&&!forPublish)||(!state.imageDirty&&/-catalog-/.test(c?.image_path||''));
+ const flyer=forPublish&&campaign?imageUrl(campaign.image_path):state.imageObjectUrl||photos[0];
+ const video=forPublish&&campaign?isVideoPath(campaign.image_path):isPrimaryVideo();
+ const slides=[];
+ if(flyer)slides.push({type:video?'video':'image',url:flyer,label:automatic?'Foto principal del catálogo':'Publicidad principal',primary:!!(forPublish&&campaign)||!!state.imageBlob});
+ for(const [index,url] of photos.entries()){if(automatic&&index===0)continue;slides.push({type:'image',url,label:'Foto '+(index+1)+' · '+p.title,source:'product'});}
+ return slides.filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i);
 }
 function renderPublicationPreview() {
   const box=$('aiCarouselPublicationPreview');if(!box)return;box.replaceChildren();
   const slides=getCarouselSlides(),visible=slides.slice(0,10);
-  const count=$('aiCarouselPreviewCount');if(count)count.textContent='Materiales: '+visible.length;
-  const slideCount=$('aiCarouselSlideCount');if(slideCount)slideCount.textContent='1 portada + productos web';
+  const count=$('aiCarouselPreviewCount');if(count)count.textContent=visible.length+' / 10';
+  const slideCount=$('aiCarouselSlideCount');if(slideCount)slideCount.textContent=visible.length+' diapositivas previstas';
   const note=$('aiCarouselPreviewNote');
-  if(note)note.textContent='Se publica la portada original. Las tarjetas con enlaces están en la colección web.';
+  if(note)note.textContent=slides.length>10?'Se publicarán las primeras 10 imágenes (límite de esta integración).':'Se publicarán las fotografías de este producto en un carrusel tradicional.';
   if(!visible.length){box.textContent='Selecciona un producto para preparar la vista previa.';return;}
   visible.forEach((slide,index)=>{
     const card=document.createElement('div');card.className='ai-publication-slide'+(slide.pending?' is-pending':'');
@@ -603,7 +558,7 @@ async function selectProduct(id,force=false,campaignId=null) {
     try{
       const {data,error}=await db.from('jimport_ai_campaign_items').select('*').eq('campaign_id',state.activeCampaign.id).order('position');
       if(error)throw error;state.items=data||[];
-      state.selectedItems=new Set(state.items.map(x=>x.product_id));state.photoChoices=new Map(state.items.map(x=>[x.product_id,x.image_url]));
+      state.selectedItems=new Set([id]);state.photoChoices=new Map();
       await loadUploadedSlides(state.activeCampaign.id);
       $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign.caption||productCaption(p));
       const url=imageUrl(state.activeCampaign.image_path);
@@ -683,15 +638,16 @@ async function sha256(blob) {
   return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 async function saveCampaign() {
-  if(!state.activeProduct||!state.imageBlob||state.busy)return;
-  if(!selectedProductItems().length){alert('Selecciona al menos un producto para el carrusel inferior.');return;}
+  if(!state.activeProduct||state.busy)return;
+  if(!selectedProductItems().length){alert('Selecciona un producto del catálogo.');return;}
   if(animationJob)return;
-  state.busy=true;updateButtons();$('aiCampaignSave').textContent='Guardando colección interactiva…';
+  state.busy=true;updateButtons();$('aiCampaignSave').textContent='Guardando carrusel…';
   let path=null,rowSaved=false;
   try{
     const p=state.activeProduct;
     $('aiCampaignSave').textContent='Guardando portada original…';
-    const video=isPrimaryVideo(),blob=video?state.imageBlob:await normalizeImage(state.imageBlob),hash=await sha256(blob);
+    const automatic=!state.imageBlob||(!state.imageDirty&&/-catalog-/.test(state.activeCampaign?.image_path||''));
+    const video=isPrimaryVideo(),blob=video?state.imageBlob:await normalizeImage(state.imageBlob||await imagePng(catalogPhotos(p)[0])),hash=await sha256(blob);
     if(blob.size>50*1024*1024)throw Error('El archivo principal supera los 50 MB. Reduce su duración o tamaño.');
     if(video||state.uploadedSlides.some(x=>x.type==='video')){
     const storageResponse=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'prepare-video-storage'})});
@@ -699,7 +655,7 @@ async function saveCampaign() {
     if(!storageResponse.ok||storageResult.ok!==true)throw Error(storageResult.error||'No se pudo preparar el almacenamiento MP4.');
     }
     const id=state.activeCampaign?.status==='generated'?state.activeCampaign.id:crypto.randomUUID();
-    path='campaigns/'+p.id+'/'+id+'-'+hash.slice(0,12)+(video?'.mp4':'.jpg');
+    path='campaigns/'+p.id+'/'+id+(automatic?'-catalog-':'-')+hash.slice(0,12)+(video?'.mp4':'.jpg');
     const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:video?'video/mp4':'image/jpeg',upsert:true});
     if(uploadError)throw uploadError;
     const row={
@@ -720,12 +676,12 @@ async function saveCampaign() {
     state.campaigns=[campaign,...state.campaigns.filter(x=>x.id!==campaign.id)];
     const itemRows=selectedProductItems().map((item,index)=>({
       product_id:item.id,position:index,title_snapshot:item.title,brand_snapshot:item.brand||'',
-      description_snapshot:clean(item.description),image_url:chosenPhoto(item),product_url:item.link
+      description_snapshot:clean(item.description),image_url:catalogPhotos(item)[0],product_url:item.link
     }));
     const {error:itemError}=await db.rpc('jimport_ai_campaign_replace_items',{p_campaign_id:campaign.id,p_items:itemRows});
     if(itemError)throw itemError;
-    await saveUploadedSlides(campaign.id);
-    state.items=itemRows;state.imageBlob=blob;state.imageDirty=false;state.metaDirty=false;state.activeCampaign=campaign;
+    if(automatic&&!state.imageBlob)setPreview(blob);
+    state.items=itemRows;state.imageBlob=blob;state.imageDirty=false;state.metaDirty=false;state.activeCampaign=campaign;renderPublicationPreview();
     $('aiCampaignImageState').textContent='Publicidad principal guardada en la nube.';
     setMessage('Publicidad guardada. El producto salió de Pendientes.');
     updateCounts();renderProductList();renderHistory();updateButtons();
@@ -733,7 +689,7 @@ async function saveCampaign() {
     if(path&&!rowSaved&&path!==state.activeCampaign?.image_path)await db.storage.from(BUCKET).remove([path]);
     if(rowSaved){updateCounts();renderProductList();renderHistory();updateButtons();}
     setMessage('No se pudo guardar la campaña: '+e.message+'. Si la imagen ya se guardó, puedes volver a pulsar Guardar para completar el carrusel.',true);
-  }finally{state.busy=false;$('aiCampaignSave').textContent='Guardar colección interactiva';updateButtons();}
+  }finally{state.busy=false;$('aiCampaignSave').textContent='Guardar carrusel del producto';updateButtons();}
 }
 async function approveCampaign() {
   const c=state.activeCampaign;if(!c||c.status!=='generated'||state.busy||!savedComposition(c))return;
@@ -838,7 +794,7 @@ async function prepareCarouselMedia(campaign) {
   }
   if(!items.length)throw Error('Esta campaña no tiene productos guardados para construir el carrusel.');
   const unique=getCarouselSlides({forPublish:true,campaign,items}).slice(0,10);
-  if(unique.length<2)throw Error('El carrusel necesita al menos dos diapositivas diferentes.');
+  if(!unique.length)throw Error('No hay fotografías disponibles.');
   if(unique.some(x=>x.pending))throw Error('Importa y guarda el flyer principal antes de publicar.');
   const media=[];
   for(let i=0;i<unique.length;i++){
@@ -864,18 +820,19 @@ async function publishChannel(channel) {
   const dateKey=channel==='Facebook'?'facebook_published_at':'instagram_published_at';
   if(c[key]==='published'){setMessage(channel+' ya está publicado.');return;}
   if(c[key]==='uncertain'){setMessage('El resultado de '+channel+' es incierto. Comprueba la red social antes de intentar otra publicación.',true);return;}
-  if(!confirm('¿Publicar la portada original y el enlace a la colección web en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
+  if(!confirm('¿Publicar las fotografías del producto en '+channel+'? Se enviará ahora a la cuenta conectada.'))return;
   state.busy=true;updateButtons();
   let apiAttempted=false,responseHandled=false;
   try{
     const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
-    const carouselMedia=[{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)}];
+    let carouselMedia=await prepareCarouselMedia(c);
+    if(channel==='Facebook'&&carouselMedia.length>1)carouselMedia=carouselMedia.filter(x=>x.type==='image');
     const primaryItem=state.items.find(x=>x.product_id===c.product_id);
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
-    const suffix=channel==='Instagram'?'Ver productos: enlace en el perfil o en la historia de JIMPORT.\n'+landingUrl:'Ver colección y comprar productos: '+landingUrl;
+    const suffix=channel==='Instagram'?'Más información en JIMPORT Ecuador: '+productUrl:'Ver producto: '+productUrl;
     const rawCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const caption=withBusinessFooter(rawCaption,2200-suffix.length-2)+'\n\n'+suffix;
     const headers=await authHeaders();
