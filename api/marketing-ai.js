@@ -196,14 +196,15 @@ async function request(url,opts={}){
 const post=(url,data,headers={})=>request(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
 const postForm=(url,data)=>request(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function waitForInstagramMedia(id,token){
- for(let attempt=0;attempt<12;attempt++){
-  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code',access_token:token}));
+async function waitForInstagramMedia(id,token,isVideo=false){
+ const attempts=isVideo?48:12;
+ for(let attempt=0;attempt<attempts;attempt++){
+  const status=await request(graph()+encodeURIComponent(id)+'?'+new URLSearchParams({fields:'status_code,status',access_token:token}));
   if(status.status_code==='FINISHED')return;
   if(status.status_code==='ERROR'||status.status_code==='EXPIRED')throw Error('Meta no pudo procesar una diapositiva: '+(status.status||status.status_code));
   await sleep(1000);
  }
- throw Error('Meta todavía está procesando las imágenes. No se publicó el carrusel.');
+ throw Error(isVideo?'Instagram sigue procesando el video. Espera un momento y revisa el estado antes de volver a publicar.':'Meta todavía está procesando una imagen. No se publicó el carrusel.');
 }
 function configured(p){return Boolean(p==='Facebook'?env.FB_PAGE_ID&&env.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION:p==='Instagram'?env.IG_USER_ID&&env.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION:p==='Telegram'?env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID:false)}
 const clean=(v,n=500)=>String(v??'').slice(0,n);
@@ -237,16 +238,19 @@ if(b.action==='publish'){
  if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
  const caption=clean(b.caption,p==='Telegram'?1024:2200).trim();
  if(!caption)return res.status(400).json({error:'La descripción está vacía'});
- const images=Array.isArray(b.images)?b.images:[];
+ const media=Array.isArray(b.media)?b.media:(Array.isArray(b.images)?b.images.map(url=>({type:'image',url})):[]);
  if(p==='Facebook'||p==='Instagram'){
-  if(images.length<2||images.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 imágenes'});
-  for(const raw of images){
+  if(media.length<2||media.length>10)return res.status(400).json({error:'El carrusel debe tener entre 2 y 10 diapositivas'});
+  if(p==='Facebook'&&media.some(item=>item?.type==='video'))return res.status(400).json({error:'Este flujo de Facebook admite carruseles de fotos. Publica los videos en Instagram o quítalos para Facebook.'});
+  for(const item of media){
+   if(!item||!['image','video'].includes(item.type)||typeof item.url!=='string')return res.status(400).json({error:'Hay una diapositiva con tipo o URL inválidos'});
    let u;
-   try{u=new URL(raw);}catch{return res.status(400).json({error:'Una imagen del carrusel tiene una URL inválida'});}
+   try{u=new URL(item.url);}catch{return res.status(400).json({error:'Una diapositiva del carrusel tiene una URL inválida'});}
+   const validImage=item.type==='image'&&/\.jpg$/i.test(u.pathname);
+   const validVideo=item.type==='video'&&/\.mp4$/i.test(u.pathname);
    if(u.protocol!=='https:'||u.hostname!=='jzthabpvevvustttlreb.supabase.co'||
-      !u.pathname.startsWith('/storage/v1/object/public/jimport-ai-campaigns/')||
-      !/\.jpg$/i.test(u.pathname)){
-    return res.status(400).json({error:'Las diapositivas deben ser JPG públicos guardados en la biblioteca de JIMPORT'});
+      !u.pathname.startsWith('/storage/v1/object/public/jimport-ai-campaigns/')||(!validImage&&!validVideo)){
+    return res.status(400).json({error:'Las diapositivas deben ser JPG o MP4 públicos guardados en la biblioteca de JIMPORT'});
    }
   }
  }else if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image||'')||b.image.length>3500000){
@@ -271,9 +275,9 @@ if(b.action==='publish'){
   const graphRoot=graph();
   if(p==='Facebook'){
    const photoIds=[];
-   for(const imageUrl of images){
+   for(const item of media){
     const uploaded=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/photos',{
-     url:imageUrl,published:'false',access_token:creds.FB_PAGE_TOKEN
+     url:item.url,published:'false',access_token:creds.FB_PAGE_TOKEN
     });
     if(!uploaded.id)throw Error('Facebook no devolvió el identificador de una diapositiva');
     photoIds.push(String(uploaded.id));
@@ -285,13 +289,14 @@ if(b.action==='publish'){
    id=postResult.id;
   }else if(p==='Instagram'){
    const childIds=[];
-   for(const imageUrl of images){
-    const child=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
-     image_url:imageUrl,is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN
-    });
+   for(const item of media){
+    const params=item.type==='video'
+     ?{video_url:item.url,media_type:'VIDEO',is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN}
+     :{image_url:item.url,is_carousel_item:'true',access_token:creds.IG_ACCESS_TOKEN};
+    const child=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',params);
     if(!child.id)throw Error('Instagram no devolvió el contenedor de una diapositiva');
     childIds.push(String(child.id));
-    await waitForInstagramMedia(child.id,creds.IG_ACCESS_TOKEN);
+    await waitForInstagramMedia(child.id,creds.IG_ACCESS_TOKEN,item.type==='video');
    }
    const parent=await postForm(graphRoot+encodeURIComponent(creds.IG_USER_ID)+'/media',{
     media_type:'CAROUSEL',children:childIds.join(','),caption,access_token:creds.IG_ACCESS_TOKEN
@@ -319,7 +324,7 @@ if(b.action==='publish'){
   return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.'),retryable:!publishStarted,uncertain:publishStarted});
  }
  const logged=await update('published',String(id)).catch(()=>false);
- return res.json({id:String(id),logged,mediaCount:images.length});
+ return res.json({id:String(id),logged,mediaCount:media.length});
 }
 if(b.action==='history'){const d=await request(base+'/rest/v1/jimport_marketing_posts?select=job,platform,status,external_id,created_at&order=created_at.desc&limit=50',{headers:sh});return res.json({history:d});}return res.status(400).json({error:'Acción desconocida'});
 }catch(e){return res.status(502).json({error:clean(e.message,200)});}};
