@@ -230,7 +230,7 @@ function productCaption(p) {
   const desc=clean(p.description).slice(0,240);
   return [p.title,desc,'Consulta características y disponibilidad en nuestro catálogo.', 'JIMPORT Ecuador · Tecnología premium'].filter(Boolean).join('\n\n').slice(0,1800);
 }
-async function selectProduct(id,force=false) {
+async function selectProduct(id,force=false,campaignId=null) {
   const p=productById(id);if(!p)return;
   if(!force&&state.activeProduct?.id===id)return;
   if(state.activeProduct&&(state.activeProduct.id!==id||force)&&(state.imageDirty||state.metaDirty)){
@@ -238,7 +238,7 @@ async function selectProduct(id,force=false) {
       $('aiCampaignProduct').value=state.activeProduct.id;return;
     }
   }
-  state.activeProduct=p;state.activeCampaign=state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
+  state.activeProduct=p;state.activeCampaign=campaignId?state.campaigns.find(c=>c.id===campaignId)||null:state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
   state.selectedItems=new Set([id]);state.items=[];
   $('aiCampaignProduct').value=id;
   $('aiCampaignCaption').value=state.activeCampaign?.caption||productCaption(p);
@@ -520,7 +520,7 @@ function renderHistory() {
     for(const [name,status] of [['Facebook',c.facebook_status],['Instagram',c.instagram_status]]){
       const line=document.createElement('span');line.textContent=name+': '+channelLabel(status);line.className=statusClass(status);channels.append(line);
     }
-    const open=document.createElement('button');open.type='button';open.textContent='Abrir campaña';open.onclick=()=>selectProduct(c.product_id);
+    const open=document.createElement('button');open.type='button';open.textContent='Abrir campaña';open.onclick=()=>selectProduct(c.product_id,true,c.id);
     info.append(open);row.append(img,info,channels);box.append(row);
   }
   for(const [productId,legacy] of state.legacyQueue){
