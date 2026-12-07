@@ -165,7 +165,7 @@ for(const id of ['aiAnimatedSpeed','aiAnimatedDuration'])$(id).onchange=animated
 
 let collectionMode='organic';
 function approvedCollection(){const c=state.activeCampaign;return c&&['approved','partially_published','published'].includes(c.status)&&!state.imageDirty&&!state.metaDirty?c:null;}
-function collectionData(){const c=approvedCollection();if(!c)return null;return {brand:'JIMPORT Ecuador',campaign_id:c.id,format:'collection',objective:'traffic',cta:'SHOP_NOW',destination:campaignUrl(c.id),caption:$('aiCampaignCaption').value.trim(),cover:{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)},products:state.items.map(x=>({id:x.product_id,title:x.title_snapshot,image:x.image_url,url:x.product_url})),budget:null,activation:'manual'};}
+function collectionData(){const c=approvedCollection();if(!c)return null;return {brand:'JIMPORT Ecuador',campaign_id:c.id,format:'collection',objective:'traffic',cta:'SHOP_NOW',destination:campaignUrl(c.id),caption:withBusinessFooter($('aiCampaignCaption').value.trim()),cover:{type:isVideoPath(c.image_path)?'video':'image',url:imageUrl(c.image_path)},products:state.items.map(x=>({id:x.product_id,title:x.title_snapshot,image:x.image_url,url:x.product_url})),budget:null,activation:'manual'};}
 function renderCollectionMode(){
  const cover=$('aiCollectionCover');if(!cover)return;
  const ads=collectionMode==='ads',c=approvedCollection(),data=collectionData();
@@ -560,11 +560,21 @@ prepareClipboardImages();
 function copyPrompt(){
   window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
 }
+const BUSINESS_FOOTER = "⚡ JIMPORT ECUADOR | TECNOLOGÍA PREMIUM\nDescubre tecnología innovadora, productos de calidad y las mejores marcas: UGREEN, ANKER, DJI y más.\n📍 Ubicación: Latacunga, calle 10 de Agosto y Paraguay.\n📲 WhatsApp: 099 264 9832\n🌐 Tienda online: https://jimport-web.vercel.app/\n🚚 Envíos a todo Ecuador.\n🎵 TikTok: @jimport._\n✨ ¡Eleva tu experiencia tecnológica con JIMPORT!";
+function withBusinessFooter(input, limit=2200) {
+  let body=String(input||'').split(BUSINESS_FOOTER).join('').replace(/^[ \t]*(?:🛒[ \t]*)?Consulta disponibilidad y ficha completa:[^\n\r]*$/gim,'').trim();
+  const tags=body.match(/(?:^|\n)(#[^\s#]+(?:[ \t]+#[^\s#]+)*[ \t]*)$/u);
+  const tail=tags?'\n\n'+tags[1].trim():'';
+  if(tags)body=body.slice(0,tags.index).trim();
+  const room=Math.max(0,limit-BUSINESS_FOOTER.length-tail.length-2);
+  body=body.slice(0,room).trimEnd().replace(/[\uD800-\uDBFF]$/,'');
+  return (body?body+'\n\n':'')+BUSINESS_FOOTER+tail;
+}
 function productCaption(p) {
   const raw=String(p.description||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/#{1,6}\s*/g,' ').replace(/\*\*/g,'');
   const sentences=raw.split(/(?<=[.!?])\s+|\n+/).filter(x=>!/precio|descuento|\$|USD/i.test(x)).map(x=>clean(x)).filter(x=>x.length>20&&x.length<340);
   const icons=/micr[oó]fono|audio|aud[ií]fono/i.test(p.title)?['🎙️','🔊','🎧']:/cargador|power bank|bater[ií]a|\b\d+\s*mAh\b/i.test(p.title)?['⚡','🔋','🔌']:/cable|adaptador/i.test(p.title)?['🔌','⚡','🔗']:['✨','⚙️','🔹'];
-  return ['✨ '+p.title,'Descubre tecnología premium con JIMPORT Ecuador.',...sentences.slice(0,3).map((s,i)=>icons[i]+' '+s),'🛒 Consulta disponibilidad y ficha completa: '+p.link,'#JIMPORT #TecnologíaPremium #Ecuador'].join('\n\n').slice(0,1800);
+  return withBusinessFooter(['✨ '+p.title,'Descubre tecnología premium con JIMPORT Ecuador.',...sentences.slice(0,3).map((s,i)=>icons[i]+' '+s),'#JIMPORT #TecnologíaPremium #Ecuador'].join('\n\n'),1800);
 }
 function renderCaptionPreview(){
  const box=$('aiCaptionPreview');if(!box)return;box.replaceChildren();
@@ -587,7 +597,7 @@ async function selectProduct(id,force=false,campaignId=null) {
   state.activeProduct=p;state.activeCampaign=campaignId?state.campaigns.find(c=>c.id===campaignId)||null:state.campaigns.find(c=>c.product_id===id&&c.status!=='archived')||null;
   state.selectedItems=new Set([id]);state.items=[];state.photoChoices=new Map();
   $('aiCampaignProduct').value=id;
-  $('aiCampaignCaption').value=state.activeCampaign?.caption||productCaption(p);
+  $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign?.caption||productCaption(p));
   $('aiCampaignNoPrice').checked=false;
   if(state.activeCampaign){
     try{
@@ -595,7 +605,7 @@ async function selectProduct(id,force=false,campaignId=null) {
       if(error)throw error;state.items=data||[];
       state.selectedItems=new Set(state.items.map(x=>x.product_id));state.photoChoices=new Map(state.items.map(x=>[x.product_id,x.image_url]));
       await loadUploadedSlides(state.activeCampaign.id);
-      $('aiCampaignCaption').value=state.activeCampaign.caption||productCaption(p);
+      $('aiCampaignCaption').value=withBusinessFooter(state.activeCampaign.caption||productCaption(p));
       const url=imageUrl(state.activeCampaign.image_path);
       const response=await fetch(url);if(!response.ok)throw Error('No se pudo recuperar la imagen guardada.');
       const savedBlob=await response.blob();setPreview(isVideoPath(state.activeCampaign.image_path)?new Blob([savedBlob],{type:'video/mp4'}):savedBlob,savedComposition(state.activeCampaign));state.imageDirty=false;state.metaDirty=false;
@@ -689,7 +699,7 @@ async function saveCampaign() {
     const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:video?'video/mp4':'image/jpeg',upsert:true});
     if(uploadError)throw uploadError;
     const row={
-      product_id:p.id,title:p.title,caption:$('aiCampaignCaption').value.trim()||productCaption(p),
+      product_id:p.id,title:p.title,caption:withBusinessFooter($('aiCampaignCaption').value.trim()||productCaption(p)),
       image_path:path,image_sha256:hash,status:'generated',
       facebook_status:'not_started',instagram_status:'not_started',
       facebook_post_id:null,instagram_post_id:null,approved_at:null,
@@ -728,7 +738,7 @@ async function approveCampaign() {
   state.busy=true;updateButtons();
   try{
     const {data,error}=await db.from('jimport_ai_campaigns').update({
-      status:'approved',caption:$('aiCampaignCaption').value.trim()||c.caption,facebook_status:'ready',instagram_status:'ready',
+      status:'approved',caption:withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption),facebook_status:'ready',instagram_status:'ready',
       approved_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_error:null
     }).eq('id',c.id).eq('status','generated').select('*').single();
     if(error)throw error;state.activeCampaign=data;state.metaDirty=false;state.campaigns=[data,...state.campaigns.filter(x=>x.id!==data.id)];
@@ -855,7 +865,7 @@ async function publishChannel(channel) {
   state.busy=true;updateButtons();
   let apiAttempted=false,responseHandled=false;
   try{
-    const editedCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
+    const editedCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
     const {data:marked,error:markError}=await db.from('jimport_ai_campaigns').update({[key]:'publishing',caption:editedCaption,status:c.facebook_status==='published'||c.instagram_status==='published'?'partially_published':'approved',updated_at:new Date().toISOString()}).eq('id',c.id).in('status',['approved','partially_published']).in(key,['ready','failed','not_started']).select('id');
     if(markError||!marked?.length)throw markError||Error('El estado cambió. Actualiza el historial.');
     const carouselMedia=[{type:'video',url:imageUrl(c.image_path)}];
@@ -863,8 +873,8 @@ async function publishChannel(channel) {
     const productUrl=primaryItem?.product_url||state.activeProduct?.link||'';
     const landingUrl=campaignUrl(c.id);
     const suffix=[productUrl?'Compra directa: '+productUrl:'','Ver carrusel y productos: '+landingUrl].filter(Boolean).join('\n');
-    const rawCaption=$('aiCampaignCaption').value.trim()||c.caption||'';
-    const caption=(rawCaption.slice(0,Math.max(0,2150-suffix.length))+'\n\n'+suffix).slice(0,2200);
+    const rawCaption=withBusinessFooter($('aiCampaignCaption').value.trim()||c.caption||'');
+    const caption=withBusinessFooter(rawCaption,2200-suffix.length-2)+'\n\n'+suffix;
     const headers=await authHeaders();
     apiAttempted=true;
     const api=await fetch('/api/marketing-ai',{method:'POST',headers,body:JSON.stringify({
