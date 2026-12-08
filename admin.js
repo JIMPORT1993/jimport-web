@@ -709,11 +709,12 @@
   resendPanel.style.cssText='margin:16px 0;padding:16px;background:#f8fafc;color:#17263a;border:2px solid #94a3b8;border-radius:12px';
   $('saleResult').after(resendPanel);
   const makeSaleButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='button';b.textContent=label;b.onclick=fn;return b;};
-  function saleShareActions(target,thanks,code){
+  function saleShareActions(target,thanks,code,initial=false){
     const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0';
     function link(label,msg,base){const a=document.createElement('a');a.className='button';a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;a.href=base+encodeURIComponent(msg);return a;}
     const status=document.createElement('p');status.style.color='#334155';
     const copy=async msg=>{try{await navigator.clipboard.writeText(msg);status.textContent='Copiado. Pégalo directamente en el chat de WhatsApp.';}catch{const t=document.createElement('textarea');t.value=msg;t.readOnly=true;status.replaceChildren(t);t.focus();t.select();}};
+    if(initial){actions.append(link('1. Enviar agradecimiento y enlace',thanks,'https://wa.me/?text='),link('2. Enviar código de compra',code,'https://wa.me/?text='));target.append(actions);return;}
     actions.append(link('Reenviar agradecimiento y enlace',thanks,'https://wa.me/?text='),link('Reenviar código de compra',code,'https://wa.me/?text='),makeSaleButton('Copiar agradecimiento y enlace',()=>copy(thanks)),makeSaleButton('Copiar código',()=>copy(code)),link('Abrir código en WhatsApp Web',code,'https://web.whatsapp.com/send?text='));
     target.append(actions,status);
   }
@@ -785,9 +786,9 @@
       productNames.push(...combos.map(x=>(saleCombos.find(c=>String(c.id)===x.combo_id)?.name||'Súper Combo')+' × '+x.quantity));
       const greeting=customer?'Hola '+customer+', ':'Hola, ';
       const thanksMsg=greeting+'gracias por tu compra en JIMPORT.\n\nTu compra: '+productNames.join(', ')+'.\n\n¿Nos ayudarías calificando tu experiencia? Tu opinión nos ayuda a seguir mejorando.\n\nCalifícanos aquí: '+url.href+'\n\nPuedes usar el código que te enviaremos en un segundo mensaje en nuestra página para registrar tu calificación.\n\n¡Gracias por confiar en nosotros!';
-      saleShareActions(out,thanksMsg,code);
+      saleShareActions(out,thanksMsg,code,true);
       const saved=await saveSaleHistory({reference,code,thanks:thanksMsg,at:Date.now()}).catch(()=>false);
-      const reminder=document.createElement('p');reminder.textContent=saved?'Código guardado en el historial de reenvío. No confirmes la venta otra vez.':'No se pudo guardar el código en este navegador. Cópialo antes de cerrar.';
+      const reminder=document.createElement('p');reminder.textContent=saved?'Código guardado en el historial de reenvío. No confirmes la venta otra vez.':'No se pudo guardar el código en este navegador. Conserva el código mostrado antes de cerrar.';
       out.append(reminder);renderSaleResends().catch(()=>{});
 
     }
