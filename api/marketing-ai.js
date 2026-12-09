@@ -142,6 +142,8 @@ async function callback(req,res){
    return finish('error',reason,{detail:'Meta devolvió '+accessiblePages.length+' páginas accesibles en total (perfil y portafolio), pero ninguna coincide con el ID configurado ni con el nombre exacto JIMPORT Tecnología Premium.'});
   }
   if(!page.access_token)return finish('error','page_access_token_missing');
+  const missingInstagram=['pages_show_list','pages_read_engagement','instagram_basic','instagram_content_publish'].filter(name=>permissionStatus[name]!=='granted');
+  if(page.instagram_business_account?.id&&missingInstagram.length)return finish('error','meta_permissions_not_granted',{detail:'Autoriza estos permisos para Instagram: '+missingInstagram.join(', ')});
 
   const instagramId=page.instagram_business_account?.id||null;
   stage='supabase_connection_save';
@@ -234,7 +236,7 @@ if(diagnostic.ready){
  try{connection=await stored();connectionStoreReady=true;}
  catch{connectionStoreReady=false;connectionStoreError='No se pudo leer la conexión guardada en Supabase. Comprueba que exista la tabla jimport_social_connection.';if(b.action!=='status')throw Error(connectionStoreError);}
 }
-const creds=connection?{FB_PAGE_ID:connection.page,FB_PAGE_TOKEN:connection.token,IG_USER_ID:connection.ig,IG_ACCESS_TOKEN:connection.token}:diagnostic.ready?{}:env;
+const creds=connection?{FB_PAGE_ID:connection.page,FB_PAGE_TOKEN:connection.token,IG_USER_ID:connection.ig,IG_ACCESS_TOKEN:connection.userToken}:diagnostic.ready?{}:env;
 const available=p=>p==='Facebook'?Boolean(creds.FB_PAGE_ID&&creds.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION):p==='Instagram'?Boolean(creds.IG_USER_ID&&creds.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION):configured(p);
 if(b.action==='status'){
  let appCredentialCheck={status:'not_checked',message:'No se pudo comprobar la aplicación.'};
@@ -476,10 +478,11 @@ if(b.action==='publish'){
   if(!id)throw Error('La plataforma no devolvió un identificador de publicación');
  }catch(error){
   const detail=clean(error.providerMessage||error.message||'Error desconocido',180);
+  const permissionFailure=error.service==='meta'&&([10,200,190].includes(Number(error.providerCode))||/permission/i.test(detail));
   console.warn('Publication failed',p,b.job,detail,error.httpStatus||'',error.providerCode||'',publishStarted?'publishing':'preparing');
   if(publishStarted)await update('uncertain',null).catch(()=>{});
   else await removeClaim();
-  return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':' Puedes corregirlo y volver a publicar.'),retryable:!publishStarted,uncertain:publishStarted});
+  return res.status(502).json({error:'No se pudo completar el carrusel: '+detail+(publishStarted?' Comprueba la red social antes de volver a intentarlo.':(permissionFailure?' Pulsa Conectar Meta, autoriza los permisos y vuelve a publicar.':' Puedes corregirlo y volver a publicar.')),retryable:!publishStarted,uncertain:publishStarted});
  }
  const logged=await update('published',String(id)).catch(()=>false);
  return res.json({id:String(id),logged,mediaCount:media.length});
