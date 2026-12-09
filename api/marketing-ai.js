@@ -237,6 +237,10 @@ if(diagnostic.ready){
  catch{connectionStoreReady=false;connectionStoreError='No se pudo leer la conexión guardada en Supabase. Comprueba que exista la tabla jimport_social_connection.';if(b.action!=='status')throw Error(connectionStoreError);}
 }
 const creds=connection?{FB_PAGE_ID:connection.page,FB_PAGE_TOKEN:connection.token,IG_USER_ID:connection.ig,IG_ACCESS_TOKEN:connection.userToken}:diagnostic.ready?{}:env;
+// Recover Instagram from a complete, independently configured server credential pair.
+if(!(creds.IG_USER_ID&&creds.IG_ACCESS_TOKEN)&&env.IG_USER_ID&&env.IG_ACCESS_TOKEN){
+  Object.assign(creds,{IG_USER_ID:env.IG_USER_ID,IG_ACCESS_TOKEN:env.IG_ACCESS_TOKEN});
+}
 const available=p=>p==='Facebook'?Boolean(creds.FB_PAGE_ID&&creds.FB_PAGE_TOKEN&&env.META_GRAPH_VERSION):p==='Instagram'?Boolean(creds.IG_USER_ID&&creds.IG_ACCESS_TOKEN&&env.META_GRAPH_VERSION):configured(p);
 if(b.action==='status'){
  let appCredentialCheck={status:'not_checked',message:'No se pudo comprobar la aplicación.'};
@@ -361,7 +365,7 @@ if(b.action==='instagram-continue'){
 if(b.action==='publish'){
  const p=b.platform;
   if(p==='Facebook')return res.status(409).json({error:'Facebook está pausado temporalmente. Puedes publicar en Instagram.'});
- if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});
+ if(!platforms.includes(p)||!available(p))return res.status(400).json({error:p==='Instagram'?'Instagram no tiene una autorización de publicación disponible. Falta el identificador, token o versión de API en el servidor. Conserva la conexión existente.':'Plataforma no configurada'});
  if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
  const caption=clean(b.caption,p==='Telegram'?1024:2200).trim();
  if(!caption)return res.status(400).json({error:'La descripción está vacía'});
