@@ -1131,6 +1131,32 @@ $('aiCampaignRefresh').addEventListener('click',()=>refreshCampaigns().catch(e=>
 $('aiCampaignProductList').addEventListener('click',()=>{});
 $('aiCampaignFilter').addEventListener('change',renderProductList);
 
+
+function installManualAlternative(){
+ const panel=document.createElement('details');panel.className='step';panel.style.marginTop='16px';
+ panel.innerHTML='<summary><strong>ALTERNATIVA JIMPORT STUDIO · Publicación manual</strong></summary><p class="muted">Copia el texto y las imágenes o descarga los archivos originales para subirlos a Facebook e Instagram. No requiere autorización de la API.</p><div class="actions"><button type="button" data-manual="caption">Copiar descripción</button><button type="button" data-manual="link">Copiar enlace</button><button type="button" data-manual="refresh">Ver archivos seleccionados</button><a href="https://business.facebook.com/" target="_blank" rel="noopener">Abrir Facebook / Meta Business Suite ↗</a><a href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram ↗</a></div><p role="status" aria-live="polite" data-manual-status></p><div class="ai-carousel-publication-preview" data-manual-assets></div><p class="muted">Para carruseles y videos, descarga los archivos y selecciónalos al crear la publicación. Pegar imágenes depende del navegador y de la red social.</p>';
+ const anchor=$('aiCampaignPublishIG').closest('.actions');anchor.after(panel);
+ const status=panel.querySelector('[data-manual-status]'), assets=panel.querySelector('[data-manual-assets]');
+ const say=t=>status.textContent=t;
+ async function getBlob(item){if(item.blob)return item.blob;try{const res=await fetch(item.url);if(!res.ok)throw Error('Archivo no disponible');return await res.blob();}catch(e){if(item.type==='video')throw e;return await imagePng(item.url);}}
+ function render(){
+ assets.replaceChildren();const items=[];
+ if(state.imageBlob&&state.imageObjectUrl)items.push({url:state.imageObjectUrl,blob:state.imageBlob,type:isPrimaryVideo()?'video':'image',name:'Portada'});
+ for(const url of selectedCatalogPhotos().slice(0,10-(items.length?1:0)))items.push({url,type:'image',name:'Foto '+(items.length+1)});
+ for(const slide of state.uploadedSlides||[]){const url=slide.previewUrl||slide.url;if(url)items.push({url,blob:slide.file,type:slide.type,name:slide.name||'Archivo propio'});}
+ if(!items.length){assets.textContent='Selecciona un producto o importa contenido.';return;}
+ for(const item of items){const card=document.createElement('div');card.className='ai-publication-slide';const media=document.createElement(item.type==='video'?'video':'img');media.src=item.url;if(item.type==='video'){media.controls=true;media.preload='metadata';}else media.alt=item.name;card.append(media);
+ const title=document.createElement('strong');title.textContent=item.name;card.append(title);
+ if(item.type!=='video'){const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar imagen';copy.onclick=async()=>{try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Portapapeles no compatible');await navigator.clipboard.write([new ClipboardItem({'image/png':imagePng(item.url)})]);say('Imagen copiada. Pega donde la plataforma lo permita.');}catch(e){say('No se pudo copiar. Usa Descargar imagen.');}};card.append(copy);}
+ const download=document.createElement('button');download.type='button';download.textContent=item.type==='video'?'Descargar video HD':'Descargar imagen';download.onclick=async()=>{try{const blob=await getBlob(item);const ext=({'video/mp4':'mp4','video/webm':'webm','image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[blob.type]||'bin';const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='JIMPORT-'+item.name.replace(/[^a-zA-Z0-9_-]/g,'-').replace(/-?(mp4|jpg|png|webp)$/i,'')+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);say('Descarga iniciada.');}catch(e){say('No se pudo descargar: '+e.message);}};card.append(download);assets.append(card);}
+ }
+ panel.addEventListener('toggle',()=>{if(panel.open)render();});
+ panel.querySelector('[data-manual="refresh"]').onclick=render;
+ for(const key of ['caption','link'])panel.querySelector('[data-manual="'+key+'"]').onclick=async()=>{const field=$(key==='caption'?'aiCampaignCaption':'aiCampaignPublicLink');const value=key==='caption'?withBusinessFooter(field.value.trim()):field.value.trim();if(!field.value.trim()){say('Todavía no hay contenido para copiar.');return;}try{await navigator.clipboard.writeText(value);say('Copiado.');}catch(e){field.focus();field.select();say('Usa Ctrl+C para copiar el campo seleccionado.');}};
+ const preview=$('aiCarouselPublicationPreview');if(preview)new MutationObserver(()=>{if(panel.open)render();}).observe(preview,{childList:true});
+}
+installManualAlternative();
+
 (async()=>{
   proButtons();
   try{
