@@ -990,7 +990,7 @@ let catalogPage=0, catalogFilterKey=null;
       categoryFilter.value=categories.find(c=>norm(c)===norm(currentCategory))||"";
     }
     const brand=brandFilter.value, category=categoryFilter?.value||"";
-    const list=window.JIMPORT_SMART_SEARCH.rank(uniqueProducts(products.filter(p=>p.active!==false&&!arrivalActive(p)&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category)))),q);
+    const list=window.JIMPORT_SMART_SEARCH.rank(uniqueProducts(products.filter(p=>p.active!==false&&(q||!arrivalActive(p))&&(!brand||norm(p.brand)===norm(brand))&&(!category||norm(p.category||"VARIOS")===norm(category)))),q);
     renderDiscovery(list,categories);
     const filterKey=JSON.stringify([q,brand,category]);if(filterKey!==catalogFilterKey){catalogPage=0;catalogFilterKey=filterKey;}
     catalogPage=Math.min(catalogPage,Math.max(0,Math.ceil(list.length/catalogPageSize)-1));
