@@ -248,7 +248,7 @@ if(b.action==='status'){
    appCredentialCheck={status:'failed',message:error.providerMessage||'Meta rechazó las credenciales de la aplicación.',code:error.providerCode||null,httpStatus:error.httpStatus||null,trace:error.fbtraceId||null};
   }
  }
- return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,appCredentialCheck,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,available(p)]))});
+ return res.json({free:true,metaReady:diagnostic.ready,diagnostics:diagnostic,appCredentialCheck,account:connection?.name||null,connectionStoreReady,connectionStoreError,networks:Object.fromEntries(platforms.map(p=>[p,p==='Facebook'?false:available(p)]))});
 }
 if(b.action==='reset-publication'){
  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
@@ -360,6 +360,7 @@ if(b.action==='instagram-continue'){
 }
 if(b.action==='publish'){
  const p=b.platform;
+  if(p==='Facebook')return res.status(409).json({error:'Facebook está pausado temporalmente. Puedes publicar en Instagram.'});
  if(!platforms.includes(p)||!available(p))return res.status(400).json({error:'Plataforma no configurada'});
  if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
  const caption=clean(b.caption,p==='Telegram'?1024:2200).trim();
