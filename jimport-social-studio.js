@@ -213,8 +213,8 @@ $('videoFile').addEventListener('change',()=>{
  if(file.type!=='video/mp4'&&!/\.mp4$/i.test(file.name)){
   $('videoFile').value='';videoNotice('Formato no compatible. Exporta tu video en MP4.');videoControls();return;
  }
- if(file.size>40*1024*1024){
-  $('videoFile').value='';videoNotice('El video supera 40 MB. Comprímelo o expórtalo en menor tamaño.');videoControls();return;
+ if(file.size>50*1024*1024){
+  $('videoFile').value='';videoNotice('El video supera 50 MB. Comprímelo o expórtalo en menor tamaño.');videoControls();return;
  }
  videoObjectUrl=URL.createObjectURL(file);$('videoPreview').src=videoObjectUrl;$('videoPreview').hidden=false;
  videoNotice('Video listo: '+(file.size/1024/1024).toFixed(1)+' MB. Revisa la vista previa antes de subirlo.');
@@ -269,7 +269,7 @@ $('refreshVideos').addEventListener('click',refreshStudioVideos);
 $('uploadVideo').addEventListener('click',async()=>{
  const file=$('videoFile').files?.[0],product=videoProductById($('videoProduct').value);
  if(!file||!product)return;
- if(file.size>40*1024*1024){videoNotice('El video supera el límite de 40 MB.');return;}
+ if(file.size>50*1024*1024){videoNotice('El video supera el límite de 50 MB.');return;}
  if(file.type!=='video/mp4'&&!/\.mp4$/i.test(file.name)){videoNotice('Solo se admite MP4.');return;}
  videoBusy=true;videoControls();$('uploadVideo').textContent='Subiendo video…';
  let path='';
