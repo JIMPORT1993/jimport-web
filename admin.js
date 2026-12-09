@@ -222,6 +222,15 @@
       button.disabled=false;button.textContent='Reintentar';
     }
   }
+  function optimizeName(v){return window.JIMPORT_SMART_SEARCH.formatName(v);}
+  const nameTools=document.createElement('details');
+  nameTools.style.cssText='padding:14px;margin:12px 0;background:#f5f8fc;color:#17243a;border:1px solid #94a3b8;border-radius:12px';
+  nameTools.innerHTML='<summary><b>Optimizar nombres del catálogo</b></summary><p>Corrige unidades y marcas sin cambiar precios ni inventario.</p><button type="button" class="button" data-preview>Analizar nombres</button> <button type="button" class="button" data-apply disabled>Guardar correcciones</button><p data-status role="status"></p><div data-list style="max-height:320px;overflow:auto"></div>';
+  $('adminProducts').before(nameTools);
+  let nameChanges=[];
+  const previewNames=()=>{if(!authorized)return;nameChanges=rows.map(p=>({id:p.id,old:p.name,next:optimizeName(p.name)})).filter(p=>p.old&&p.next!==p.old);const list=nameTools.querySelector('[data-list]');list.replaceChildren();for(const p of nameChanges){const line=document.createElement('p');line.textContent=p.old+' → '+p.next;list.append(line);}nameTools.querySelector('[data-status]').textContent=nameChanges.length+' nombres por corregir';nameTools.querySelector('[data-apply]').disabled=!nameChanges.length;};
+  nameTools.querySelector('[data-preview]').onclick=previewNames;
+  nameTools.querySelector('[data-apply]').onclick=async()=>{if(!authorized||!nameChanges.length||!confirm('¿Guardar los '+nameChanges.length+' cambios de nombre mostrados?'))return;const b=nameTools.querySelector('[data-apply]'),v=nameTools.querySelector('[data-preview]'),status=nameTools.querySelector('[data-status]');b.disabled=v.disabled=true;let ok=0,fail=0;try{for(const p of nameChanges){try{const {data,error}=await client.from('products').update({name:p.next}).eq('id',p.id).eq('name',p.old).select('id').maybeSingle();if(error||!data)fail++;else ok++;}catch{fail++;}status.textContent='Guardados: '+ok+' · No guardados: '+fail;}await refresh();previewNames();status.textContent='Guardados: '+ok+' · No guardados: '+fail+' · Revisa los pendientes.';}finally{v.disabled=false;b.disabled=!nameChanges.length;}};
   function draw(){
     const el=$('adminProducts');
     const query=$('adminSearch').value.trim().toLocaleLowerCase('es');
@@ -234,7 +243,7 @@
       const inv=privateInventory[p.id],qty=stockOf(p),minimum=Number(inv?.min_quantity??0),price=Number(p.price||0);
       const low=qty!==null&&qty<=minimum;
       return (!onlyLowStock||low)&&(!category||(p.category||'VARIOS')===category)&&(!brand||(p.brand||'SIN MARCA')===brand)&&
-        (!query||[p.name,p.model,p.brand,p.category,p.description].some(v=>String(v||'').toLocaleLowerCase('es').includes(query)))&&
+        (!query||window.JIMPORT_SMART_SEARCH.score(p,query)>0)&&
         (!stockFilter||(stockFilter==='untracked'?qty===null:stockFilter==='out'?qty===0:stockFilter==='low'?low:stockFilter==='available'?qty!==null&&qty>0:true))&&
         (!imageFilter||(imageFilter==='yes'?!!p.image_url:!p.image_url))&&
         (minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice);
@@ -342,7 +351,7 @@
     const publicPrice=Number($("pPrice").value);
     const wholesaleInput=$("pWholesalePrice").value.trim();
     const item={
-      name:$("pName").value.trim(),
+      name:optimizeName($("pName").value),
       brand:$("pBrand").value.trim(),
       model:$("pModel").value.trim()||null,
       price:publicPrice,
@@ -447,7 +456,7 @@
     return Number.isFinite(n)?n:defaultValue;
   }
   function mapImportRow(r,index){
-    const name=String(getVal(r,["Nombre del producto","Nombre","Producto","name"])).trim();
+    const name=optimizeName(getVal(r,["Nombre del producto","Nombre","Producto","name"]));
     const brand=String(getVal(r,["Marca","brand"])).trim();
     const price=asNumber(getVal(r,["Precio de venta","Precio","Precio (USD)","price"]),null);
     const category=String(getVal(r,["Categoría","Categoria","category"])||"VARIOS").trim().toUpperCase();
