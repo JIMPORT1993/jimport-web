@@ -17,6 +17,6 @@
     const {error}=await client.rpc('submit_verified_review',{purchase_code:code,reviewer_name:name,review_rating:rating,review_comment:commentWithCity});
     btn.disabled=false;
     if(error){msg.textContent='No se pudo verificar la compra o el código ya fue utilizado. Comprueba el código recibido por WhatsApp.';return;}
-    form.reset();msg.textContent='¡Gracias por calificar tu compra! Tu opinión fue recibida y se publicará después de su aprobación.';
+    form.reset();msg.textContent='¡Gracias por elegir JIMPORT! 💙 Agradecemos tu confianza y tu valioso comentario. Tu opinión nos motiva a seguir mejorando y ofrecerte siempre la mejor experiencia. ¡Gracias por preferirnos!';
   });
 })();
