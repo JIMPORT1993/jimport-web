@@ -23,9 +23,7 @@ function marketplaceDescription(p){
  let raw=String(p.description||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp);/gi,' ').replace(/\\r/g,' ');
  raw=raw.replace(/#{1,6}\\s*/g,'').replace(/(?:sobre este artículo|características adicionales|ver los detalles del producto|ver más|más información)/gi,' ');
  raw=raw.replace(/\\s*[›>»]+\\s*/g,' · ').replace(/\\s+/g,' ').trim();
- const labels=['Marca','Color','Voltaje de entrada','Amperaje','Potencia','Compatibilidad','Modelo','Conector','Tipo de conector','Dispositivos compatibles','Características especiales'];
- for(const label of labels){const re=new RegExp('(?:^|\\\\s)('+label.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\const photos=p=>[...new Set([p.image_link,...String(p.additional_image_link||'').split(',').map(x=>x.trim())].filter(x=>/^https:\/\//i.test(x||'')))];
-function listing(p){const old=records[p.id]||{};return {title:old.title??clean(p.title).slice(0,100),price:old.price??String(p.price||'').replace(/\s*USD/i,''),description:old.description??[clean(p.description),'📍 JIMPORT · Latacunga, 10 de Agosto y Paraguay.','📲 099 264 9832','🚚 Envíos a todo Ecuador.',p.link||''].filter(Boolean).join('\n\n'),category:old.category??(clean(p.product_type)||'Electrónica'),marketUrl:old.marketUrl||'',dirty:!!old.dirty,images:photos(p)}}')+')\\\\s*:?\\\\s*','gi');raw=raw.replace(re,'\\n'+label+': ');}
+ raw=raw.replace(/(Marca|Color|Voltaje de entrada|Amperaje|Potencia|Compatibilidad|Modelo|Conector|Tipo de conector|Dispositivos compatibles|Características especiales)\\s*:?\\s*/gi,'\\n$1: ');
  raw=raw.replace(/\\s*\\n\\s*/g,'\\n').replace(/(?: · ){2,}/g,' · ').replace(/^[: ·]+|[: ·]+$/g,'').trim();
  const parts=raw.split('\\n').map(x=>x.trim()).filter(Boolean);
  const intro=parts.shift()||clean(p.title);
