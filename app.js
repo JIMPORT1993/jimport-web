@@ -95,6 +95,7 @@
     if(!p || !target) return;
     const priced={...p,__weeklyOffer:dlg.dataset.weeklyOffer==='true'};
     target.innerHTML=productDialogPriceMarkup(priced);
+    setProductSEO(priced);
     const link=dlg.querySelector('a[href^="https://wa.me/"]');
     if(link)link.href=wa('Hola JIMPORT, deseo información sobre '+p.name+'\n'+whatsappProductPrice(priced)+productPhoto(p));
   }
@@ -836,6 +837,13 @@
     const data={'@context':'https://schema.org','@type':'Product','name':name,'brand':{'@type':'Brand','name':brand},'description':description,'url':url.toString()};
     if(p.image_url&&/^https?:\/\//i.test(p.image_url))data.image=[p.image_url];
     if(p.sku)data.sku=String(p.sku);
+    const price=Number(displayPrice(p));
+    const stock=String(p.stock||'').trim();
+    if(Number.isFinite(price)&&price>0){
+      data.offers={'@type':'Offer',url:url.toString(),price:price.toFixed(2),priceCurrency:String(cfg.CURRENCY||'USD').toUpperCase(),seller:{'@type':'Organization',name:'JIMPORT'}};
+      if(/agot|sin stock/i.test(stock))data.offers.availability='https://schema.org/OutOfStock';
+      else if(/^(en stock|disponible)$/i.test(stock))data.offers.availability='https://schema.org/InStock';
+    }
     schema.textContent=JSON.stringify(data);
   }
   function restoreHomeSEO(){
