@@ -397,11 +397,11 @@ if(b.action==='publish'){
   if(!rows[0]||!['approved','partially_published','published'].includes(rows[0].status)||!/\.mp4$/i.test(rows[0].image_path))return res.status(400).json({error:'Requiere una campaña de video aprobada'});
   logJob=facebookPhotoJob(b.job);
  }
- let carouselDestination=null,carouselTitle=null;
+ let carouselDestination=null;
  if(b.format==='link-carousel'){
   if(p!=='Facebook'||media.length>5||media.some(x=>x.type!=='image'))return res.status(400).json({error:'El carrusel de enlaces admite hasta cinco fotos de Facebook.'});
   const rows=await request(base+'/rest/v1/jimport_ai_campaign_items?campaign_id=eq.'+encodeURIComponent(b.job)+'&select=product_url,title_snapshot&order=position.asc&limit=1',{headers:sh});
-  try{const u=new URL(rows[0]?.product_url);if(u.protocol!=='https:'||u.hostname!=='jimport-web.vercel.app')throw Error();carouselDestination=u.href;carouselTitle=String(rows[0]?.title_snapshot||'JIMPORT').slice(0,35);}catch{return res.status(400).json({error:'No se encontró un enlace válido al producto de JIMPORT.'});}
+  try{const u=new URL(rows[0]?.product_url);if(u.protocol!=='https:'||u.hostname!=='jimport-web.vercel.app')throw Error();carouselDestination=u.href;}catch{return res.status(400).json({error:'No se encontró un enlace válido al producto de JIMPORT.'});}
  }
  const logTable=base+'/rest/v1/jimport_marketing_posts';
  const claim=await fetch(logTable,{method:'POST',headers:{...sh,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({job:logJob,platform:p,status:'pending',caption})});
@@ -422,15 +422,6 @@ if(b.action==='publish'){
    publishStarted=true;
    const result=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/videos',{file_url:media[0].url,description:caption,published:'true',access_token:creds.FB_PAGE_TOKEN});
    id=result.id;
-  }else if(p==='Facebook'&&carouselDestination&&media.length===1){
-   publishStarted=true;
-   const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',{message:caption,link:carouselDestination,picture:media[0].url,access_token:creds.FB_PAGE_TOKEN});id=postResult.id;
-  }else if(p==='Facebook'&&carouselDestination&&media.length>=2){
-   const cardTitles=[carouselTitle,'Descubre todos los detalles','Explora el producto','Conoce más en JIMPORT','Ver ficha del producto'];
-   const children=media.map((item,index)=>({link:carouselDestination,picture:item.url,name:cardTitles[index]}));
-   publishStarted=true;
-   const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',{message:caption,link:carouselDestination,child_attachments:JSON.stringify(children),multi_share_end_card:'false',multi_share_optimized:'false',access_token:creds.FB_PAGE_TOKEN});
-   id=postResult.id;
   }else if(p==='Facebook'){
    const photoIds=[];
    for(const item of media){
@@ -440,7 +431,7 @@ if(b.action==='publish'){
     if(!uploaded.id)throw Error('Facebook no devolvió el identificador de una diapositiva');
     photoIds.push(String(uploaded.id));
    }
-   const fields={message:caption,access_token:creds.FB_PAGE_TOKEN};
+   const fields={message:carouselDestination&&!caption.includes(carouselDestination)?caption+'\n\n'+carouselDestination:caption,access_token:creds.FB_PAGE_TOKEN};
    photoIds.forEach((photoId,index)=>{fields['attached_media['+index+']']=JSON.stringify({media_fbid:photoId});});
    publishStarted=true;
    const postResult=await postForm(graphRoot+encodeURIComponent(creds.FB_PAGE_ID)+'/feed',fields);
