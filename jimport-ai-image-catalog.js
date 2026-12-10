@@ -1048,6 +1048,15 @@ function proButtons(){
  for(const id of ['proCheck'])$(id).disabled=!ready;
  $('proTrim').disabled=!ready||!isPrimaryVideo();
  $('proRefresh').disabled=state.busy;
+ let recovery=$('proRecoverFacebookPhotos');
+ if(!recovery){recovery=document.createElement('button');recovery.id='proRecoverFacebookPhotos';recovery.type='button';recovery.textContent='Desbloquear carrusel de Facebook';$('proRefresh').after(recovery);recovery.onclick=async()=>{
+ const c=state.activeCampaign;if(!c||state.busy||!['uncertain','failed'].includes(fbPhotosStatus(c)))return;
+ if(!confirm('Revisa la página de Facebook. ¿Confirmas que estas fotos NO se publicaron y que pasaron al menos 15 minutos desde el intento? No se publicará nada ahora.'))return;
+ state.busy=true;updateButtons();
+ try{const response=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'recover-facebook-photos',job:c.id,confirmedAbsent:true})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw Error(payload.error||'Error HTTP '+response.status);await loadFacebookPhotoLog(c);renderHistory();setMessage('Carrusel de Facebook listo para reintentar.');}catch(e){setMessage(e.message,true);}finally{state.busy=false;updateButtons();}
+ };}
+ recovery.hidden=!['uncertain','failed'].includes(fbPhotosStatus(state.activeCampaign));recovery.disabled=state.busy;
+
 }
 function proDashboard(){
  const latest=state.products.map(p=>state.campaigns.find(c=>c.product_id===p.id&&c.status!=='archived')||state.legacyQueue.get(p.id)||{});
