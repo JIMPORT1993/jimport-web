@@ -364,7 +364,6 @@ if(b.action==='instagram-continue'){
 }
 if(b.action==='publish'){
  const p=b.platform;
-  if(p==='Facebook')return res.status(409).json({error:'Facebook está pausado temporalmente. Puedes publicar en Instagram.'});
  if(!platforms.includes(p)||!available(p))return res.status(400).json({error:p==='Instagram'?'Instagram no tiene una autorización de publicación disponible. Falta el identificador, token o versión de API en el servidor. Conserva la conexión existente.':'Plataforma no configurada'});
  if(!/^[a-f0-9-]{36}$/i.test(b.job||''))return res.status(400).json({error:'Identificador inválido'});
  const caption=clean(b.caption,p==='Telegram'?1024:2200).trim();
