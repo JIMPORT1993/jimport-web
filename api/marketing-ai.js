@@ -312,6 +312,20 @@ if(b.action==='reset-publication'){
  }
  return res.json({ok:true,results});
 }
+if(b.action==='recover-facebook-photos'){
+ if(!/^[a-f0-9-]{36}$/i.test(b.job||'')||b.confirmedAbsent!==true)return res.status(400).json({error:'Confirma que las fotos no aparecen en Facebook.'});
+ const row=(await request(base+'/rest/v1/jimport_ai_campaigns?id=eq.'+encodeURIComponent(b.job)+'&select=*',{headers:sh}))[0];
+ if(!row||!['approved','partially_published','published'].includes(row.status)||!/\.mp4$/i.test(row.image_path))return res.status(409).json({error:'Campaña no válida.'});
+ const url=base+'/rest/v1/jimport_marketing_posts?job=eq.'+facebookPhotoJob(b.job)+'&platform=eq.Facebook';
+ const log=(await request(url+'&select=*',{headers:sh}))[0];
+ if(!log)return res.json({ok:true});
+ if(log.external_id||!['uncertain','pending','failed'].includes(log.status))return res.status(409).json({error:'No se puede liberar un envío confirmado.'});
+ const age=Date.now()-new Date(log.created_at).getTime();
+ if(!Number.isFinite(age)||age<900000)return res.status(409).json({error:'Espera 15 minutos desde el intento anterior.'});
+ const removed=await fetch(url+'&status=eq.'+log.status+'&created_at=eq.'+encodeURIComponent(log.created_at)+'&external_id=is.null',{method:'DELETE',headers:{...db(),Prefer:'return=representation'}});
+ if(!removed.ok||!(await removed.json()).length)return res.status(409).json({error:'El registro cambió. Actualiza los estados.'});
+ return res.json({ok:true});
+}
 if(b.action==='recover-instagram'){
  if(!/^[a-f0-9-]{36}$/i.test(b.job||'')||b.confirmedAbsent!==true)return res.status(400).json({error:'Confirma primero que no existe la publicación en Instagram.'});
  const target=base+'/rest/v1/jimport_ai_campaigns?id=eq.'+encodeURIComponent(b.job);
