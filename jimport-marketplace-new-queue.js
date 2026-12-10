@@ -1,81 +1,26 @@
 (() => {
 'use strict';
-const PANEL_ID='jimportMarketplaceNewQueue';
-const STORE='jimport_marketplace_new_queue_v1';
-const KNOWN='jimport_marketplace_known_products_v1';
-const ENDPOINT='/api/meta-catalog.csv';
-const CREATE_URL='https://www.facebook.com/marketplace/create/item';
+const ID='jimportMarketplaceNewQueue', STORE='jimport_marketplace_manager_v2';
+const ENDPOINT='/api/meta-catalog';
+const CREATE='https://www.facebook.com/marketplace/create/item';
 const $=id=>document.getElementById(id);
-const market=$('marketPanel');
-if(!market||$(PANEL_ID))return;
-const panel=document.createElement('section');
-panel.id=PANEL_ID;
-panel.className='step';
+const host=$('marketPanel');
+if(!host||$(ID))return;
+const panel=document.createElement('section');panel.id=ID;panel.className='step';
 panel.style.cssText='margin-top:14px;border:1px solid #45617b;background:#111d2b;border-radius:13px;padding:14px';
-panel.innerHTML='<div class="eyebrow">NUEVOS PRODUCTOS · MARKETPLACE</div><h3 style="margin:7px 0">Cola inteligente de publicaciones</h3><p class="muted">Detecta productos agregados al catálogo desde este navegador, prepara título, precio, categoría, descripción y fotos, y deja cada anuncio listo para completar en Marketplace. La publicación final requiere confirmación manual desde tu perfil personal; Meta no ofrece una API pública general para publicar anuncios personales automáticamente.</p><div class="progress-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="progress-tile"><strong id="jmpqPending">0</strong><small>Pendientes</small></div><div class="progress-tile"><strong id="jmpqReady">0</strong><small>Preparados</small></div><div class="progress-tile"><strong id="jmpqDone">0</strong><small>Marcados publicados</small></div></div><div class="actions"><button type="button" id="jmpqRefresh">↻ Detectar productos nuevos</button><button type="button" id="jmpqReset" title="Vuelve a registrar el catálogo actual como punto de partida">Reiniciar detección</button></div><p id="jmpqStatus" class="muted" role="status" aria-live="polite">Cargando cola…</p><div id="jmpqList"></div><small class="muted">La cola se guarda en el almacenamiento local de este navegador. Mantén JIMPORT Studio abierto para la detección periódica; también puedes pulsar Detectar productos nuevos.</small>';
-const marketStatus=$('marketStatus');
-(marketStatus?.parentElement||market).append(panel);
-const parseCSV=text=>{
- const rows=[];let row=[],value='',quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){value+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(value);value='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(value);if(row.some(Boolean))rows.push(row);row=[];value='';}else value+=c;}
- if(value||row.length){row.push(value);rows.push(row);}
- const headers=rows.shift()||[];if(headers[0])headers[0]=headers[0].replace(/^\uFEFF/,'');
- return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));
-};
-const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
-const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
+panel.innerHTML='<div class="eyebrow">CATÁLOGO COMPLETO · MARKETPLACE</div><h3 style="margin:7px 0">Administrador de publicaciones JIMPORT</h3><p class="muted">Importa el catálogo público completo, permite preparar cambios por producto y vincular manualmente el anuncio existente de Marketplace. Los cambios guardados aquí no modifican Facebook hasta que los apliques allí.</p><div class="progress-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="progress-tile"><strong id="jmpmTotal">0</strong><small>Productos</small></div><div class="progress-tile"><strong id="jmpmLinked">0</strong><small>Vinculados</small></div><div class="progress-tile"><strong id="jmpmPending">0</strong><small>Cambios pendientes</small></div></div><div class="actions"><button type="button" id="jmpmLoad">↻ Importar / actualizar catálogo</button><button type="button" id="jmpmNew">Ver productos nuevos</button></div><label for="jmpmSearch">Buscar producto</label><input id="jmpmSearch" type="search" placeholder="Nombre, marca o modelo…"><label for="jmpmFilter">Mostrar</label><select id="jmpmFilter"><option value="all">Todos los productos</option><option value="linked">Con anuncio vinculado</option><option value="unlinked">Sin anuncio vinculado</option><option value="changes">Con cambios pendientes</option><option value="stock">Disponibles</option><option value="out">Agotados</option><option value="new">Agregados recientemente</option></select><p id="jmpmStatus" class="muted" role="status" aria-live="polite">Pulsa importar para cargar el catálogo.</p><div id="jmpmList"></div><small class="muted">Los datos del catálogo se consultan desde la fuente pública de JIMPORT. Las asociaciones y ediciones locales se guardan en este navegador; no se alteran precios ni inventario de la tienda.</small>';
+(host.querySelector('#marketStatus')?.parentElement||host).append(panel);
+const KEY='jimport_marketplace_manager_v2';
+let products=[],records=read();
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records));return true}catch{return false}}
+function status(s,bad=false){const e=$('jmpmStatus');if(e){e.textContent=s;e.style.color=bad?'#ffaaaa':'var(--muted)';}}
+function parseCSV(s){const rows=[];let row=[],v='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(Boolean))rows.push(row);row=[];v=''}else v+=c}if(v||row.length){row.push(v);rows.push(row)}const h=rows.shift()||[];if(h[0])h[0]=h[0].replace(/^\uFEFF/,'');return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||''])))}
 const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const photos=p=>[...new Set([p.image_link,...String(p.additional_image_link||'').split(',').map(x=>x.trim())].filter(x=>/^https:\/\//i.test(x||'')))];
-const makeListing=p=>{
- const title=clean(p.title).replace(/\s+/g,' ').slice(0,100);
- const price=Number(String(p.price||'').replace(/[^0-9.,]/g,'').replace(',','.'));
- const description=[title,clean(p.description), '📍 JIMPORT Ecuador · Latacunga, calle 10 de Agosto y Paraguay.','📲 WhatsApp: 099 264 9832','🚚 Envíos a todo Ecuador.',p.link?'🌐 Más detalles: '+p.link:''].filter(Boolean).join('\n\n');
- return {title,price:Number.isFinite(price)&&price>0?price.toFixed(2):'',category:clean(p.product_type)||'Electrónica',description,link:p.link||'',images:photos(p)};
-};
-let queue=read(STORE,[]);
-let known=read(KNOWN,null);
-const setStatus=(s,bad=false)=>{const el=$('jmpqStatus');if(el){el.textContent=s;el.style.color=bad?'#ffaaaa':'var(--muted)';}};
-const copy=async(text,label)=>{if(!text){setStatus('No hay '+label+' disponible.',true);return;}try{await navigator.clipboard.writeText(text);setStatus('✓ '+label+' copiado.');}catch{setStatus('No se pudo copiar automáticamente. Selecciona el campo o usa el botón de nuevo.',true);}};
-function render(){
- const list=$('jmpqList');if(!list)return;list.replaceChildren();
- const pending=queue.filter(x=>x.status==='pending'),ready=queue.filter(x=>x.status==='ready'),done=queue.filter(x=>x.status==='done');
- $('jmpqPending').textContent=pending.length;$('jmpqReady').textContent=ready.length;$('jmpqDone').textContent=done.length;
- if(!queue.length){const p=document.createElement('p');p.className='muted';p.textContent='Aún no hay productos nuevos. Los productos que ya existían al instalar esta función no se agregan automáticamente para evitar duplicados.';list.append(p);return;}
- for(const item of [...queue].sort((a,b)=>new Date(b.detected_at)-new Date(a.detected_at))){
-  const card=document.createElement('article');card.style.cssText='border:1px solid #354a63;border-radius:12px;padding:12px;margin-top:10px;background:#0c1522';
-  const top=document.createElement('div');top.style.cssText='display:flex;gap:10px;align-items:center';
-  const img=document.createElement('img');img.src=item.listing.images[0]||'';img.alt=item.listing.title;img.style.cssText='width:76px;height:76px;object-fit:contain;background:white;border-radius:8px';img.loading='lazy';
-  const meta=document.createElement('div');meta.style.flex='1';const title=document.createElement('strong');title.textContent=item.listing.title;const detail=document.createElement('small');detail.className='muted';detail.style.display='block';detail.textContent=(item.listing.price?'$'+item.listing.price+' · ':'')+item.listing.category+' · '+(item.status==='done'?'Marcado publicado':item.status==='ready'?'Preparado':'Pendiente');meta.append(title,detail);top.append(img,meta);card.append(top);
-  const fields=[['Título',item.listing.title],['Precio',item.listing.price],['Categoría',item.listing.category],['Descripción',item.listing.description],['Enlace',item.listing.link]];
-  const actions=document.createElement('div');actions.className='actions';
-  fields.forEach(([label,value])=>{const b=document.createElement('button');b.type='button';b.textContent='Copiar '+label.toLowerCase();b.onclick=()=>copy(value,label);actions.append(b);});
-  const open=document.createElement('a');open.href=CREATE_URL;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Abrir Marketplace ↗';open.style.cssText='display:inline-block;padding:10px 13px;border-radius:9px;background:#97f4d9;color:#10251f;font-weight:800;text-decoration:none';actions.append(open);
-  const downloads=document.createElement('div');downloads.className='ai-carousel-preview';downloads.style.flexWrap='wrap';
-  item.listing.images.forEach((url,i)=>{const wrap=document.createElement('div');wrap.style.cssText='width:110px;display:grid;gap:5px';const photo=document.createElement('img');photo.src=url;photo.alt='Foto '+(i+1);photo.style.cssText='width:100px;height:100px;object-fit:contain;background:#fff;border-radius:8px';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Ver / guardar foto '+(i+1);a.style.fontSize='12px';wrap.append(photo,a);downloads.append(wrap);});
-  const controls=document.createElement('div');controls.className='actions';
-  if(item.status!=='done'){const prep=document.createElement('button');prep.type='button';prep.textContent=item.status==='ready'?'Actualizar ficha':'Marcar como preparado';prep.onclick=()=>{item.status='ready';write(STORE,queue);render();setStatus('Ficha preparada. Revisa todos los datos antes de publicar.');};const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.textContent='Confirmar que ya publiqué';doneBtn.onclick=()=>{if(!confirm('¿Confirmas que este producto ya se publicó en Marketplace?'))return;item.status='done';item.published_at=new Date().toISOString();write(STORE,queue);render();};controls.append(prep,doneBtn);}else{const undo=document.createElement('button');undo.type='button';undo.textContent='Volver a pendientes';undo.onclick=()=>{item.status='pending';delete item.published_at;write(STORE,queue);render();};controls.append(undo);}
-  card.append(actions,downloads,controls);list.append(card);
- }
-}
-async function detect(){
- const btn=$('jmpqRefresh');if(btn)btn.disabled=true;setStatus('Consultando el catálogo de JIMPORT…');
- try{
-  const res=await fetch(ENDPOINT,{cache:'no-store'});if(!res.ok)throw Error('No se pudo consultar el catálogo (HTTP '+res.status+').');
-  const products=parseCSV(await res.text()).filter(p=>p.id&&p.availability==='in stock');
-  const ids=products.map(p=>String(p.id));
-  if(!Array.isArray(known)){
-   known=ids;write(KNOWN,known);render();setStatus('Primera sincronización completada: '+ids.length+' productos existentes registrados como punto de partida. Los próximos productos nuevos se detectarán automáticamente.');return;
-  }
-  const knownSet=new Set(known),existing=new Set(queue.map(x=>String(x.product_id)));
-  const fresh=products.filter(p=>!knownSet.has(String(p.id))&&!existing.has(String(p.id)));
-  const now=new Date().toISOString();
-  for(const p of fresh)queue.push({product_id:String(p.id),listing:makeListing(p),status:'pending',detected_at:now});
-  known=[...new Set([...known,...ids])];write(KNOWN,known);write(STORE,queue);render();
-  setStatus(fresh.length?'Se detectaron '+fresh.length+' producto(s) nuevo(s). Sus fichas están listas para revisar.':'Sin productos nuevos. Catálogo revisado: '+products.length+' productos disponibles.');
- }catch(e){setStatus('No se pudo detectar: '+e.message,true);}finally{if(btn)btn.disabled=false;}
-}
-$('jmpqRefresh').addEventListener('click',detect);
-$('jmpqReset').addEventListener('click',async()=>{if(!confirm('¿Registrar todo el catálogo actual como punto de partida? La cola existente se conservará, pero los productos actuales no se volverán a detectar.'))return;try{const r=await fetch(ENDPOINT,{cache:'no-store'});if(!r.ok)throw Error('No se pudo consultar el catálogo.');known=parseCSV(await r.text()).filter(p=>p.id).map(p=>String(p.id));write(KNOWN,known);setStatus('Punto de partida actualizado. No se borró la cola de publicaciones.');}catch(e){setStatus(e.message,true);}});
-detect();
-setInterval(detect,10*60*1000);
+function listing(p){const old=records[p.id]||{};return {title:old.title??clean(p.title).slice(0,100),price:old.price??String(p.price||'').replace(/\s*USD/i,''),description:old.description??[clean(p.description),'📍 JIMPORT · Latacunga, 10 de Agosto y Paraguay.','📲 099 264 9832','🚚 Envíos a todo Ecuador.',p.link||''].filter(Boolean).join('\n\n'),category:old.category??clean(p.product_type)||'Electrónica',marketUrl:old.marketUrl||'',dirty:!!old.dirty,images:photos(p)}}
+function render(){const term=$('jmpmSearch').value.toLowerCase().trim(),filter=$('jmpmFilter').value;const rows=products.filter(p=>{const r=records[p.id]||{},l=listing(p),txt=[p.title,p.brand,p.product_type].join(' ').toLowerCase();return (!term||txt.includes(term))&&(filter==='all'||filter==='linked'&&!!r.marketUrl||filter==='unlinked'&&!r.marketUrl||filter==='changes'&&r.dirty||filter==='stock'&&p.availability==='in stock'||filter==='out'&&p.availability!=='in stock'||filter==='new'&&p.is_new==='true')});$('jmpmTotal').textContent=products.length;$('jmpmLinked').textContent=products.filter(p=>records[p.id]?.marketUrl).length;$('jmpmPending').textContent=products.filter(p=>records[p.id]?.dirty).length;const root=$('jmpmList');root.replaceChildren();if(!rows.length){root.textContent='No hay productos que coincidan con el filtro.';return}for(const p of rows){const l=listing(p),card=document.createElement('article');card.style.cssText='border:1px solid #354a63;border-radius:12px;padding:12px;margin-top:10px;background:#0c1522';const img=document.createElement('img');img.src=l.images[0]||'';img.alt=l.title;img.style.cssText='width:84px;height:84px;object-fit:contain;background:#fff;border-radius:8px;float:left;margin:0 12px 8px 0';const head=document.createElement('div');head.innerHTML='<strong>'+esc(p.title)+'</strong><br><small>'+esc(p.brand||'')+' · '+esc(p.availability||'')+' · '+esc(p.price||'')+'</small>';card.append(img,head);const form=document.createElement('div');form.style.cssText='clear:both;display:grid;gap:7px;margin-top:12px';const fields=[['title','Título del anuncio'],['price','Precio'],['category','Categoría'],['description','Descripción']];for(const [key,label] of fields){const lab=document.createElement('label');lab.textContent=label;const input=key==='description'?document.createElement('textarea'):document.createElement('input');input.value=l[key]||'';input.rows=4;input.addEventListener('input',()=>{records[p.id]={...records[p.id], [key]:input.value,dirty:true};save();$('jmpmPending').textContent=products.filter(x=>records[x.id]?.dirty).length});lab.append(input);form.append(lab)}const urlLabel=document.createElement('label');urlLabel.textContent='Enlace del anuncio existente de Marketplace (pega aquí su URL)';const url=document.createElement('input');url.type='url';url.placeholder='https://www.facebook.com/marketplace/item/…';url.value=l.marketUrl;url.addEventListener('change',()=>{records[p.id]={...records[p.id],marketUrl:url.value.trim()};save();render()});urlLabel.append(url);form.append(urlLabel);const imgs=document.createElement('div');imgs.style.cssText='display:flex;gap:8px;overflow:auto;margin:8px 0';l.images.forEach((src,i)=>{const a=document.createElement('a');a.href=src;a.target='_blank';a.rel='noopener';a.innerHTML='<img src="'+esc(src)+'" alt="Foto '+(i+1)+'" style="width:76px;height:76px;object-fit:contain;background:#fff;border-radius:8px">';imgs.append(a)});const actions=document.createElement('div');actions.className='actions';const saveBtn=document.createElement('button');saveBtn.textContent='Guardar cambios';saveBtn.onclick=()=>{const vals=[...form.querySelectorAll('input:not([type=url]),textarea')];records[p.id]={...records[p.id],title:vals[0].value,price:vals[1].value,category:vals[2].value,description:vals[3].value,marketUrl:url.value.trim(),dirty:true};save();render();status('Cambios guardados para '+p.title+'. Aún debes aplicarlos en Facebook.')};const copyBtn=document.createElement('button');copyBtn.textContent='Copiar ficha';copyBtn.onclick=async()=>{const r=records[p.id]||l;try{await navigator.clipboard.writeText('Título: '+(r.title||l.title)+'\nPrecio: '+(r.price||'')+'\nCategoría: '+(r.category||'')+'\n\n'+(r.description||''));status('Ficha copiada.')}catch{status('No se pudo copiar; revisa permisos del navegador.',true)}};const open=document.createElement('a');open.href=l.marketUrl||CREATE;open.target='_blank';open.rel='noopener';open.textContent=l.marketUrl?'Abrir anuncio vinculado ↗':'Crear anuncio en Marketplace ↗';actions.append(saveBtn,copyBtn,open);card.append(form,imgs,actions);root.append(card)}}
+async function load(){const b=$('jmpmLoad');b.disabled=true;status('Importando catálogo completo…');try{const r=await fetch(ENDPOINT,{cache:'no-store'});if(!r.ok)throw Error('El catálogo respondió HTTP '+r.status);products=parseCSV(await r.text()).filter(p=>p.id);render();status('Catálogo importado: '+products.length+' productos. No se modificó ningún anuncio ni dato original.')}catch(e){status('No se pudo importar: '+e.message,true)}finally{b.disabled=false}}
+$('jmpmLoad').addEventListener('click',load);$('jmpmSearch').addEventListener('input',render);$('jmpmFilter').addEventListener('change',render);$('jmpmNew').addEventListener('click',()=>{$('jmpmFilter').value='new';render()});load();
 })();
