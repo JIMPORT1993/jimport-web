@@ -1053,7 +1053,7 @@ function proButtons(){
  const c=state.activeCampaign;if(!c||state.busy||!['uncertain','failed'].includes(fbPhotosStatus(c)))return;
  if(!confirm('Revisa la página de Facebook. ¿Confirmas que estas fotos NO se publicaron y que pasaron al menos 15 minutos desde el intento? No se publicará nada ahora.'))return;
  state.busy=true;updateButtons();
- try{const response=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'recover-facebook-photos',job:c.id,confirmedAbsent:true})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw Error(payload.error||'Error HTTP '+response.status);await loadFacebookPhotoLog(c);renderHistory();setMessage('Carrusel de Facebook listo para reintentar.');}catch(e){setMessage(e.message,true);}finally{state.busy=false;updateButtons();}
+ try{const response=await fetch('/api/marketing-ai',{method:'POST',headers:await authHeaders(),body:JSON.stringify({action:'recover-facebook-photos',job:c.id,confirmedAbsent:true})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw Error(payload.error||'Error HTTP '+response.status);state.fbPhotoLogs.set(c.id,null);renderHistory();$('proCheckStatus').textContent='Carrusel desbloqueado. Ya puedes publicar las fotos.';setMessage('Carrusel de Facebook listo para reintentar.');}catch(e){$('proCheckStatus').textContent='No se pudo desbloquear: '+e.message;setMessage(e.message,true);}finally{state.busy=false;updateButtons();}
  };}
  recovery.hidden=!['uncertain','failed'].includes(fbPhotosStatus(state.activeCampaign));recovery.disabled=state.busy;
 
