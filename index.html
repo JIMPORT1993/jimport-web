@@ -260,6 +260,8 @@ section{padding:23px 5%}.cards{grid-template-columns:1fr 1fr;gap:10px}.cards but
 #product .item img[data-file="microphone"]{scale:1.24}
 #product .item img[data-file="powerbank"]{scale:1.06}
 #product .item:nth-child(2){translate:0 -7%}
+#product:has(>.item:only-child),#product:has(>.item:nth-child(2):last-child){justify-content:center;gap:8%}
+#product .item:only-child{width:48%;height:76%}
 .paused #product .item{animation-play-state:paused!important}
 </style><svg style="position:absolute" width="0" height="0"><filter id="knockout" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 0 10.5" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter></svg><div id="page"><main><div class="copy"><div class="tag">UGREEN　/　ANKER</div><h1>Tecnología premium<br><span>para tu día a día</span></h1><p>Cargadores, hubs, power banks y audio. Encuentra el accesorio ideal para tu equipo.</p><div class="actions"><a href="#productos">Ver catálogo <span>→</span></a><a href="#nosotros">Conoce JIMPORT</a></div><div class="location">Latacunga, Ecuador <b>•</b> Realizamos envíos</div></div>
 <div><div class="stage" id="stage"><div class="orb"></div><div class="ring"><i></i></div><div class="ring second"><i></i></div><div class="base"></div><div id="product"></div></div>
@@ -269,25 +271,17 @@ const root=host.attachShadow({mode:'open'});
 root.append(document.getElementById('trioTemplate').content.cloneNode(true));
 const $=id=>root.getElementById(id);
 let groups=[],catalogStart=0;
-const gallery=[
- ['robot-grey','UGREEN Robot','robot'],['anker-orange','Anker Nano naranja','naranja'],['robot-lilac','UGREEN Robot lila','lila'],
- ['powerbank','Hub USB-C','hub'],['anker-white','Anker Nano blanco','blanco'],['hub','Batería portátil','batería'],
- ['microphone','Micrófono de escritorio','micrófono'],['cable','Adaptador de audio','audio']
-];
-gallery.push(...[["https://http2.mlstatic.com/D_NQ_NP_841536-MLA110079124241_042026-O.webp","Cable USB-C a USB-C UGREEN de 240W con carga rápida PD L532"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/31BN5UBXRJL.jpg","POWER BANK ANKER 25000MAH 165W"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51ktts-3wEL.jpg","UGREEN Nexode 20000mAh 45W PB536"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51uwCNBGHHL.jpg","UGREEN Power Bank Nexode PB551 20.000 mAh 145 W"],["https://acp-tecnopolis.com/wp-content/uploads/2026/10/UGREEN-FITBUDS-WS213.webp","UGREEN Audífonos FitBuds WS213 negros"],["https://cdn.shopify.com/s/files/1/0812/8135/1972/files/Ugreen-nexode-pro-45W-USB-C-pantalla-inteligente_9.jpg?v=1791935119","UGREEN Cargador Nexode Pro X740 45 W"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61tt6ScjG+L.jpg","UGREEN Cámara web CM381 4K 30 FPS"],["https://http2.mlstatic.com/D_NQ_NP_688775-MLA99419177326_112025-O.webp","MARVO Teclado mecánico Saber 61 KG933G SP"],["https://m.media-amazon.com/images/I/61oF5UzEvZL.jpg","UGREEN Audífonos Dots WS220 negros"],["https://ugreen.com.co/wp-content/uploads/2022/05/%E7%94%BB%E6%9D%BF-1.jpg","UGREEN Cargador vehicular 30 W"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51Cp8z831PL.jpg","UGREEN Soporte LP134 para tablet y celular 4–13 pulgadas"],["https://static.wixstatic.com/media/ebc592_040b0898c2334a33a067d6f3a824c586~mv2.jpg/v1/fit/w_500,h_500,q_90/file.jpg","UGREEN Carcasa SSD CM767"],["https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61KC0+zNXuL.jpg","UGREEN Estación de carga magnética UNO W709 2 en 1"],["https://cdn.shopify.com/s/files/1/0812/8135/1972/files/Ugreen-usb-bluetooth-5.3.jpg?v=1781021016","UGREEN Adaptador USB-A Bluetooth 5.3 CM591"],["https://cdn.shopify.com/s/files/1/0812/8135/1972/files/Cargador-Ugreen-Vehiculo-130W_7.jpg?v=1724039154","UGREEN Cargador vehicular CD293 130 W"],["https://cdn.shopify.com/s/files/1/0812/8135/1972/files/cargador-iphone-airPods-Ugreen.jpg?v=1748746824","UGREEN Cargador magnético W702 15 W"]]);
-const makeCard=([file,name],hero)=>{
+const makeCard=({url,name,mask})=>{
  const link=document.createElement('a'),im=new Image();
- link.className='item';link.href='#productos';link.rel='noopener';link.title=name;
- if(file.startsWith('https')){
- im.className='mask';im.referrerPolicy='no-referrer';
- im.onerror=()=>{im.onerror=null;im.className='';im.src='assets/premium-robot-grey.png';im.alt=link.title='UGREEN Robot'};
- im.src=file
- }else im.src='assets/premium-'+file+'.png';im.dataset.file=file;im.alt=name;link.append(im);
- if(!hero){const label=document.createElement('span');label.textContent=name;link.append(label)}
- return link
+ link.className='item';link.href='#productos';link.title=name;
+ im.alt=name;im.referrerPolicy='no-referrer';
+ if(mask)im.className='mask';
+ if(url.startsWith('/assets/premium-'))im.dataset.file=url.slice(16,-4);
+ im.onerror=()=>link.remove();
+ im.src=url;link.append(im);return link
 };
 let mode=innerWidth<761?'mobile':'pc',paused=matchMedia('(prefers-reduced-motion: reduce)').matches,idx=0,timer;
-function cycle(){clearInterval(timer);if(groups.length&&!paused&&!document.hidden)timer=setInterval(()=>show(idx+1),5500)}
+function cycle(){clearInterval(timer);if(groups.length>1&&!paused&&!document.hidden)timer=setInterval(()=>show(idx+1),5500)}
 function show(i){
  if(!groups.length)return;
  idx=(i+groups.length)%groups.length;
@@ -298,11 +292,27 @@ function show(i){
  $('dots').innerHTML='<i class="on" style="width:'+((idx+1)*100/groups.length)+'%"></i>';
  cycle()
 }
-groups=[[8,9,10],[11,0,12],[13,14,1],[16,15,4],[17,18,2],[3,20,19],[21,6,22],[7,23,5]].map(g=>g.map(i=>gallery[i]));
+function groupCover(items){
+ const rows=[];
+ for(let i=0;i<items.length;i+=3)rows.push(items.slice(i,i+3));
+ return rows
+}
+async function loadCover(){
+ const cfg=window.JIMPORT_CONFIG;
+ const response=await fetch(cfg.SUPABASE_URL+'/rest/v1/rpc/jimport_visible_cover',{method:'POST',headers:{apikey:cfg.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+ if(!response.ok)throw Error('Portada no disponible');
+ const data=await response.json();
+ groups=groupCover(data.filter(x=>x.visible&&/^(https:\/\/|\/assets\/premium-)/.test(x.url)));
+ const many=groups.length>1;
+ root.querySelector('.controls').style.display=many?'flex':'none';
+ if(!groups.length){$('stage').parentElement.style.display='none';root.querySelector('main').style.gridTemplateColumns='1fr';return}
+ show(0);motion()
+}
 function motion(){$('page').classList.toggle('paused',paused);$('pause').textContent=paused?'▶　Reproducir':'Ⅱ　Pausar';cycle()}
 $('prev').onclick=()=>show(idx-1);$('next').onclick=()=>show(idx+1);$('pause').onclick=()=>{paused=!paused;motion()};
 let x;$('stage').ontouchstart=e=>x=e.touches[0].clientX;$('stage').ontouchend=e=>{const d=x-e.changedTouches[0].clientX;if(Math.abs(d)>40)show(idx+Math.sign(d))};
-document.addEventListener('visibilitychange',cycle);show(0);motion();
+document.addEventListener('visibilitychange',cycle);
+loadCover().catch(()=>{$('stage').parentElement.style.display='none';root.querySelector('main').style.gridTemplateColumns='1fr'});
 const news=document.getElementById('jpNewArrivals');
 if(news){const sync=()=>root.querySelector('.jump a').hidden=news.hidden;new MutationObserver(sync).observe(news,{attributes:true,attributeFilter:['hidden']});sync()}
 })();</script></body></html>
