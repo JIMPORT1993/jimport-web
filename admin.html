@@ -236,5 +236,101 @@ html body.admin-body .admin-main :is(.sale-product-card,.jx-choice-selected,.jp-
  outline:3px solid #0369a1!important;outline-offset:2px;
 }
 </style>
-<style id="sale-resend-contrast">html body.admin-body .admin-main #saleResult{background:#f0fdf4!important;color:#17263a!important;border:1px solid #86b99b!important;overflow-wrap:anywhere}html body.admin-body .admin-main #saleResult :is(p,strong){color:#17263a!important;opacity:1!important}html body.admin-body .admin-main #saleResendPanel :is(p,h3,summary){color:#17263a!important}html body.admin-body .admin-main #saleResendPanel input{margin:6px 0}html body.admin-body .admin-main :is(#saleResult,#saleResendPanel) .button{background:#075985!important;color:white!important;white-space:normal!important}</style></body></html>
+<style id="sale-resend-contrast">html body.admin-body .admin-main #saleResult{background:#f0fdf4!important;color:#17263a!important;border:1px solid #86b99b!important;overflow-wrap:anywhere}html body.admin-body .admin-main #saleResult :is(p,strong){color:#17263a!important;opacity:1!important}html body.admin-body .admin-main #saleResendPanel :is(p,h3,summary){color:#17263a!important}html body.admin-body .admin-main #saleResendPanel input{margin:6px 0}html body.admin-body .admin-main :is(#saleResult,#saleResendPanel) .button{background:#075985!important;color:white!important;white-space:normal!important}</style><script>
+window.addEventListener('DOMContentLoaded',()=>{
+ const db=window.JIMPORT_ADMIN_CLIENT,dash=document.getElementById('dashboard');
+ if(!db||!dash)return;
+ const panel=document.createElement('details');
+ panel.className='compact-admin-section';panel.id='jpCoverAdmin';panel.dataset.section='portada';
+ panel.innerHTML='<summary><span class="compact-admin-title">Portada de página</span><span class="compact-admin-subtitle">Imágenes, orden y visibilidad</span></summary><div></div>';
+ (dash.querySelector('.compact-admin-sections')||dash).prepend(panel);
+ const root=panel.lastChild.attachShadow({mode:'open'});
+ root.innerHTML=`<style>
+ *{box-sizing:border-box}fieldset{border:none;padding:12px;margin:0;min-width:0;background:white;color:#142945;font:15px/1.45 system-ui}
+ button,input{font:inherit;border:1px solid #bacbd9;border-radius:9px;background:white;color:#163656;padding:9px;max-width:100%}button{cursor:pointer;font-weight:600}button:disabled{opacity:.45}button:hover{border-color:#009584}
+ #save,.on{background:#006953;color:white}#save{width:100%;padding:12px}#search{width:100%;margin-bottom:8px}
+ #list,#photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(154px,100%),1fr));gap:8px;max-height:52vh;overflow:auto}
+ #photos{grid-template-columns:repeat(auto-fill,minmax(106px,1fr));max-height:260px}
+ article,#photos button{padding:7px;background:#f0f5fb;border-radius:12px;overflow:hidden;font-size:13px}
+ img{display:block;width:100%;height:100px;object-fit:contain;background:#0a2344;border-radius:8px;margin-bottom:6px}
+ article b,#photos span{display:block;overflow-wrap:anywhere;max-height:3em;overflow:auto}
+ article button{padding:7px;margin:3px 2px 0 0}label{display:block;margin:6px 0}
+ #stage{display:flex;justify-content:center;gap:2%;padding:12px;background:radial-gradient(ellipse at bottom,#174382,#051027);border-radius:15px}
+ #stage img{width:30%;height:clamp(85px,19vw,180px);background:none;margin:0}
+ .mask{filter:url(#coverKey)}#pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px}
+ #status{font-weight:600;color:#13536a;margin:6px 0}h3{margin:12px 0 6px}footer{padding:8px;background:white;position:sticky;bottom:0;z-index:2}
+ </style><svg width="0" height="0" style="position:absolute"><filter id="coverKey" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 0 10.5" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter></svg>
+ <fieldset disabled><h3>Vista previa</h3><div id="stage"></div><div id="pager"><button id="prev">‹</button><span id="count"></span><button id="next">›</button></div>
+ <p>Se muestran hasta tres imágenes cada 5,5 segundos. Si ocultas todas, se pausa la galería. Las campañas especiales conservan su propia portada.</p>
+ <label>Subir PNG transparentes <input id="files" type="file" accept="image/png" multiple></label>
+ <details><summary>Elegir fotos del catálogo</summary><input id="search" placeholder="Buscar producto o marca"><div id="photos"></div></details>
+ <h3 id="total"></h3>Usa las flechas para ordenar. Activa «Quitar blanco» solo en fotos con fondo blanco. Quitar de la lista conserva el producto en el catálogo.
+ <div id="list"></div></fieldset><footer><div role="status" id="status"></div><button id="save" disabled>Guardar y publicar</button><button id="reload">Volver a cargar</button></footer>`;
+ const $=id=>root.getElementById(id),field=root.querySelector('fieldset'),msg=t=>$('status').textContent=t;
+ let items=[],products=[],revision=0,page=0,dirty=false;
+ function busy(b){field.disabled=b;$('save').disabled=b||!revision;$('reload').disabled=b}
+ function image(x){const i=new Image();i.alt=x.name;i.referrerPolicy='no-referrer';i.loading='lazy';i.src=x.url;if(x.mask)i.className='mask';return i}
+ function preview(){
+ const shown=items.filter(x=>x.visible),n=Math.ceil(shown.length/3);
+ page=n?(page+n)%n:0;
+ $('stage').replaceChildren(...shown.slice(page*3,page*3+3).map(image));
+ $('count').textContent=n?'Grupo '+(page+1)+' de '+n:'Galería oculta';
+ $('prev').disabled=$('next').disabled=n<2;
+ $('total').textContent=shown.length+' visibles de '+items.length;
+ }
+ $('prev').onclick=()=>{page--;preview()};$('next').onclick=()=>{page++;preview()};
+ function change(i){dirty=true;page=Math.floor(items.slice(0,i).filter(x=>x.visible).length/3);draw();msg('Cambios pendientes de publicar')}
+ function add(x){if(items.some(y=>y.url===x.url))return msg('Esta foto ya está en la lista.');items.push(x);change(items.length-1);$('list').scrollTop=$('list').scrollHeight}
+ function draw(){
+ preview();const list=$('list'),top=list.scrollTop;list.replaceChildren();
+ items.forEach((x,i)=>{
+ const card=document.createElement('article'),name=document.createElement('b');name.textContent=(i+1)+'. '+x.name;card.append(image(x),name);
+ function btn(t,fn,disabled=false){const b=document.createElement('button');b.textContent=t;b.disabled=disabled;b.onclick=fn;card.append(b);return b}
+ btn(x.visible?'Visible ✓':'Oculta',()=>{x.visible=!x.visible;change(i)}).className=x.visible?'on':'';
+ for(const d of [-1,1])btn(d<0?'↑':'↓',()=>{items.splice(i,1);items.splice(i+d,0,x);change(i+d)},!items[i+d]);
+ const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=x.mask;c.onchange=()=>{x.mask=c.checked;change(i)};l.append(c,' Quitar blanco');card.append(l);
+ btn('Quitar',()=>{items.splice(i,1);change(i)});list.append(card)
+ });list.scrollTop=top
+ }
+ function photos(){
+ $('photos').replaceChildren();
+ for(const p of products.filter(p=>(p.name+' '+p.brand).toLowerCase().includes($('search').value.trim().toLowerCase()))){
+ const urls=[p.image_url,...(Array.isArray(p.gallery_images)?p.gallery_images:[]).map(v=>typeof v==='string'?v:v?.url)];
+ for(const url of new Set(urls.filter(u=>/^https:\/\//i.test(u)))){
+ const x={name:p.name,url,visible:true,mask:false},b=document.createElement('button'),t=document.createElement('span');
+ t.textContent='+ '+p.name;b.append(image(x),t);b.onclick=()=>add({...x});$('photos').append(b)
+ }}
+ }
+ $('search').oninput=photos;
+ $('files').onchange=async()=>{
+ busy(true);try{for(const f of $('files').files){
+ msg('Subiendo '+f.name);
+ if(f.type!=='image/png'||f.size>5242880)throw Error('Usa PNG de hasta 5 MB por imagen.');
+ const bitmap=await createImageBitmap(f);bitmap.close();
+ const bucket=db.storage.from('jimport-home-banners'),path='cover/'+crypto.randomUUID()+'.png';
+ const {error}=await bucket.upload(path,f,{contentType:'image/png'});if(error)throw error;
+ add({name:f.name.replace(/\.png$/i,''),url:bucket.getPublicUrl(path).data.publicUrl,visible:true,mask:false})
+ }}catch(e){msg('No se pudo subir la imagen. '+e.message)}finally{$('files').value='';busy(false)}
+ };
+ async function load(){
+ if(dirty&&!confirm('¿Descartar cambios sin publicar?'))return;
+ busy(true);revision=0;msg('Cargando portada…');
+ try{
+ const r=await db.from('jimport_cover').select('items,revision').eq('id',1).single();if(r.error)throw r.error;
+ const p=await db.from('products').select('name,brand,active,image_url,gallery_images').order('name');
+ products=(p.data||[]).filter(x=>x.active!==false);items=r.data.items;revision=r.data.revision;dirty=false;page=0;draw();photos();msg(p.error?'No se pudo leer el catálogo. '+p.error.message:'')
+ }catch(e){msg('No se pudo abrir la portada. '+e.message)}finally{busy(false);field.disabled=!revision}
+ }
+ $('save').onclick=async()=>{
+ busy(true);msg('Publicando…');
+ try{const r=await db.from('jimport_cover').update({items,revision:revision+1}).eq('id',1).eq('revision',revision).select('revision').maybeSingle();
+ if(r.error)throw r.error;if(!r.data)throw Error('La portada cambió en otra ventana. Vuelve a cargarla.');
+ revision=r.data.revision;dirty=false;msg('Portada publicada. Recarga la tienda para verla.')
+ }catch(e){msg('No se guardó. '+e.message)}finally{busy(false)}
+ };
+ $('reload').onclick=load;panel.ontoggle=()=>{if(panel.open&&!revision&&!$('reload').disabled)load()};
+ window.addEventListener('jimport-admin-ready',()=>{revision=0;dirty=false;if(panel.open)load()})
+});
+
+</script></body></html>
 
