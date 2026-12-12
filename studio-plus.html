@@ -5,7 +5,7 @@
 </style>
 <script src="/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
 <body><header><nav><b>JIMPORT <span>Studio Plus</span></b><a href="/admin.html">← Administrador</a><a href="/social-studio.html">Studio original ↗</a></nav></header>
-<main><h1>Crea tu campaña</h1><p>Elige un producto para preparar tu flyer, el texto de narración y las publicaciones. Tus archivos se procesan en este dispositivo.</p>
+<main><h1>Crea tu campaña</h1><p>Elige un producto para preparar tu flyer, el texto de narración y las publicaciones. Los borradores se preparan en tu dispositivo.</p>
 <output id="status" role="status">Verificando acceso…</output>
 <fieldset hidden id="workspace"><section>
 <small>01　CATÁLOGO</small><label for="search">Buscar por producto o marca</label><input id="search" type="search" placeholder="Ej. UGREEN 45 W">
@@ -17,7 +17,7 @@
 <details><summary>Consultar descripción del catálogo</summary><p id="source"></p></details>
 <label><input type="checkbox" id="price"> <span id="priceLabel">Mostrar precio</span></label>
 <label for="picture">Foto del catálogo</label><select id="picture"></select>
-<label for="photo">Usar otra foto</label><input type="file" accept="image/jpeg,image/png,image/webp" id="photo">
+<a id="webphoto" target="_blank" rel="noopener noreferrer">Buscar fotos del modelo en la web ↗</a><label for="photo">Usar otra foto</label><input type="file" accept="image/jpeg,image/png,image/webp" id="photo">
 <button class="bright wide" id="generate">Actualizar guion y publicaciones</button><output id="notice" role="status"></output></section>
 <section><small>03　GUION</small><h2>Tu voz, tu estilo</h2>
 <label for="speech">Texto para grabar</label><textarea rows="6" id="speech"></textarea>
@@ -37,10 +37,25 @@
 </section></div>
 <aside><div class="row"><h2>Vista previa</h2><a href="#movie">Ir al video ↓</a></div>
 <select id="format" aria-label="Formato del flyer"><option value="1350">Publicación · 1080 × 1350</option><option value="1920">Historia · 1080 × 1920</option><option value="1080">Cuadrado · 1080 × 1080</option></select>
+<label for="design">Diseño de campaña</label><select id="design"><option value="0">01 · Grafito y coral</option><option value="1">02 · Editorial blanco</option><option value="2">03 · Azul petróleo</option></select>
+<label for="hook">Gancho del anuncio</label><input id="hook" maxlength="55"><div id="choices" style="display:flex;gap:6px"></div>
 <canvas id="poster" width="1080" height="1350"></canvas>
-<output id="warning"></output><button class="wide" id="jpg">Descargar flyer JPG</button><a href="#features">Editar características</a></aside></div></fieldset>
+<output id="warning"></output><button class="wide" id="jpg">Descargar flyer JPG</button><a href="#features">Editar características</a></aside></div><section id="publishBox"><small>05　PUBLICACIÓN</small><h2>Arma tu carrusel</h2>
+<p>Elige hasta 10 piezas. La primera será la portada. Los flyers se añaden tal como se ven al pulsar el botón.</p>
+<button id="addPoster">＋ Añadir flyer actual</button>
+<button id="addPhoto">＋ Añadir foto elegida</button>
+<label for="extras">Añadir flyers de ChatGPT, fotos o videos MP4</label><input type="file" id="extras" accept="image/*,video/mp4" multiple>
+<p id="hint" role="status"></p><div id="slides"></div>
+<label for="postText">Texto de la publicación</label><textarea id="postText" rows="7" maxlength="2200"></textarea>
+<div id="network">Verificando redes…</div><p id="plan"></p>
+<p>Al publicar, los archivos para Instagram o Facebook se guardan en enlaces públicos de JIMPORT. No incluyas material privado.</p>
+<button id="sendAll" class="bright wide" disabled>Publicar en las redes elegidas</button>
+<button id="share">Compartir en otras aplicaciones</button>
+<output id="outcome" style="display:block;white-space:pre-wrap" role="status"></output>
+</section>
+</fieldset>
 <div id="job" hidden><output id="progress" role="status"></output><button id="cancel">Cancelar exportación</button></div><div id="result"></div>
-<p>Los borradores se descartan al salir o cambiar de producto. Descarga tus archivos antes de continuar. No se publica nada automáticamente.</p></main>
+<p>Los borradores se descartan al salir o cambiar de producto. Descarga tus archivos antes de continuar. Solo se publica al pulsar el botón de publicación.</p></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -82,34 +97,75 @@ function generate(){
  const url='https://wa.me/593992649832?text='+encodeURIComponent('Hola JIMPORT, quisiera información de '+title);
  $('speech').value=[hook,'En JIMPORT tenemos '+title+'.',f.length?'Estos son los detalles: '+f.map(t=>t.replace(/[.]+$/,'')).join(', ')+'.':'',$('price').checked?'Su precio es '+product.price.replace('USD','dólares')+'.':'','Escríbenos por WhatsApp y te ayudamos a elegir.'].filter(Boolean).join(' ');
  $('captions').value=['INSTAGRAM',title+price,...f.map(t=>'✓ '+t),'Guarda esta ficha y escríbenos para confirmar compatibilidad. #JIMPORT #Ecuador','','FACEBOOK',hook+' Conoce '+title+price+'. '+f.join(' · '),product.link,'','TIKTOK / REELS',hook+' Mira '+title+' en detalle. ¿Qué quieres que probemos? #JIMPORT #Tecnología','','WHATSAPP',title+price,...f.map(t=>'• '+t),'Consulta disponibilidad: '+url].join('\n');
- estimate();$('notice').textContent='Guion y textos actualizados.'
+ estimate();delete $('postText').dataset.edited;$('postText').value=[$('hook').value,title+price,...f.map(s=>'✓ '+s),'Latacunga · Realizamos envíos','WhatsApp 099 264 9832','Visita '+product.link].join('\n');$('notice').textContent='Guion y textos actualizados.'
 }
 function fit(c,img,x,y,w,h){
  const iw=img.videoWidth||img.width,ih=img.videoHeight||img.height;
  if(!iw||!ih)return;
  const k=Math.min(w/iw,h/ih);c.drawImage(img,x+(w-iw*k)/2,y+(h-ih*k)/2,iw*k,ih*k)
 }
-function paint(canvas,media=null,t=0){
- const c=canvas.getContext('2d'),h=canvas.height,story=h===1920,short=h===1080;
- const g=c.createLinearGradient(0,0,1080,h);g.addColorStop(0,'#0a162a');g.addColorStop(1,'#17485b');c.fillStyle=g;c.fillRect(0,0,1080,h);
- function box(x,y,w,height,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,height,r);c.fill()}
- function text(str,x,y,size,w,color='#fff',weight=700){c.fillStyle=color;c.font=weight+' '+size+'px Arial';c.fillText(str,x,y,w)}
- const top=story?128:38,head=story?365:short?208:255,bottom=h-(story?540:short?300:360);
- box(55,top,235,short?62:80,20,'#fff');
- if(logo)fit(c,logo,72,top+5,200,short?52:70);else text('JIMPORT',78,top+45,36,180,'#132843');
- text(product?.brand||'',320,top+49,32,365,'#84f5d4');
- if($('price').checked&&product)text(product.price,710,top+50,43,315);
- let lines=[''];for(const word of tidy($('title').value).split(' ')){if(lines.length<2&&lines[0]&&lines[0].length+word.length>30)lines.push('');lines[lines.length-1]=(lines.at(-1)+' '+word).trim()}
- lines.forEach((line,i)=>text(line,55,head-24-(lines.length-1-i)*(short?45:58),short?46:57,965));
- box(55,head,970,bottom-head,36,media?'#07111f':'#fff');
- c.save();c.clip();
- if(media)fit(c,media,55,head,970,bottom-head);
- else if(image){let pad=24+12*Math.sin(t*1.6);fit(c,image,55+pad,head+pad,970-2*pad,bottom-head-2*pad)}
- c.restore();
- facts().slice(0,3).forEach((s,i)=>{const y=bottom+(short?52:68)+i*(short?51:62);box(60,y-23,18,18,9,'#74ebc5');text(s,102,y,38,900,'white',600)});
- const by=bottom+(short?187:232);box(55,by,970,84,22,'#84f5d4');text('Pídelo por WhatsApp   ·   '+phone,102,by+56,41,870,'#0b2435')
+function paint(canvas,media=null,t=0,style=+$('design').value){
+ const c=canvas.getContext('2d'),h=canvas.height,story=h===1920,wide=h===1080;
+ const [bg,fg,accent,ink]=[['#150b12','#fff','#ff694b','#160d09'],['#f6f6f1','#101b18','#007447','#fff'],['#031e2c','#fff','#68f4e8','#062233']][style];
+ const grad=c.createRadialGradient(800,h*.43,0,800,h*.43,900);
+ grad.addColorStop(0,['#952612','#ffffff','#156288'][style]);grad.addColorStop(1,bg);c.fillStyle=grad;c.fillRect(0,0,1080,h);
+ function line(str,x,y,size,width,color=fg,weight=700){c.font=weight+' '+size+'px Arial';c.fillStyle=color;c.fillText(str,x,y,width)}
+ function rect(x,y,w,height,color){c.fillStyle=color;c.fillRect(x,y,w,height)}
+ const top=story?130:42,foot=h-(story?285:155);
+ c.save();if(style!==1)c.filter='brightness(0) invert(1)';if(logo)fit(c,logo,54,top,208,76);else line('JIMPORT',54,top+55,38,210);c.restore();
+ c.textAlign='right';line(product?.brand||'',1024,top+55,42,600);c.textAlign='left';
+ const hook=tidy($('hook').value)||'Descúbrelo en JIMPORT';
+ const title=tidy($('title').value);
+ line(hook,52,top+(wide?169:186),wide?82:98,976,style===0?'#ff7559':fg,900);
+ const y=top+(wide?198:229),end=foot-(wide?88:111),height=end-y;
+ const stack=style===2||!!media;
+ const frame=(x,y,w,h)=>{
+ c.save();c.beginPath();c.roundRect(x,y,w,h,style===1?2:32);c.clip();
+ rect(x,y,w,h,media?'#05080f':'#fff');
+ const pad=media?0:12+8*Math.sin(1.6*t);
+ if(media||image)fit(c,media||image,x+pad,y+pad,w-2*pad,h-2*pad);c.restore()
+ };
+ const list=facts().slice(0,3);
+ if(stack){
+ frame(55,y,970,height-111);
+ const w=970/Math.max(1,list.length);
+ list.forEach((s,i)=>{const parts=s.split(' ');let k=1;while(k<parts.length&&parts.slice(0,k).join(' ').length<s.length/2)k++;
+ const lines=s.length>19?[parts.slice(0,k).join(' '),parts.slice(k).join(' ')]:[s];
+ lines.forEach((l,j)=>line(l,58+i*w,end-53+34*j,30,w-18));if(i)rect(47+i*w,end-84,2,65,accent)})
+ }else{
+ const left=style===1,x=left?55:631,tx=left?650:55;
+ frame(x,y,left?555:394,height);
+ const width=left?370:535,gap=height/Math.max(list.length,1);
+ list.forEach((s,i)=>{const yy=y+gap*i;rect(tx,yy+5,58,6,accent);
+ const words=s.split(' '),lines=[''];for(const w of words){if(lines.length<3&&lines.at(-1)&&lines.at(-1).length+w.length>(left?16:22))lines.push('');lines[lines.length-1]=(lines.at(-1)+' '+w).trim()}
+ const size=Math.min(48,(gap-26)/lines.length);
+ lines.forEach((l,j)=>line(l,tx,yy+20+size*(1+j),size,width,fg,800))})
+ }
+ line(title,55,foot-31,wide?38:47,$('price').checked?695:970);
+ if($('price').checked&&product)line(product.price,780,foot-31,43,244,accent);
+ rect(0,foot,1080,75,accent);
+ line('WhatsApp  '+phone,52,foot+50,38,438,ink);
+ c.textAlign='right';line('Latacunga  ·  Realizamos envíos',1028,foot+49,33,505,ink);
+ c.textAlign='center';line('Visita jimport-web.vercel.app',540,foot+127,37,965,fg);c.textAlign='left'
 }
-function refresh(){poster.height=+$('format').value;paint(poster);$('warning').textContent=problem();$('jpg').disabled=!!problem();$('record').disabled=!!problem()}
+function hooks(){
+ const n=(product?.title||'').toLowerCase();
+ return /cargador|batería|power ?bank/.test(n)?['¿Te falta batería?','Carga a tu ritmo','Potencia que va contigo']:/cable/.test(n)?['¿Tu cable frena tu carga?','La energía que necesitas','Potencia que va contigo']:
+ /audio|micrófono|audífono/.test(n)?['Que se escuche tu voz','Escucha cada detalle','Dale vida a tu sonido']:['¿Listo para dar el salto?','Un detalle que cambia tu día','Descubre lo nuevo en JIMPORT']
+}
+function syncHook(){if(!$('postText').dataset.edited)$('postText').value=[$('hook').value,...$('postText').value.split('\n').slice(1)].join('\n');refresh()}
+$('design').onchange=()=>{$('hook').value=hooks()[+$('design').value];syncHook()};
+$('hook').oninput=syncHook;
+function refresh(){
+ $('choices').replaceChildren(...hooks().map((hook,i)=>{
+ const thumb=document.createElement('canvas'),btn=document.createElement('button');
+ thumb.width=1080;thumb.height=+$('format').value;
+ const original=$('hook').value;if(i!==+$('design').value)$('hook').value=hook;
+ paint(thumb,null,0,i);$('hook').value=original;
+ btn.type='button';btn.style.cssText='padding:3px;flex:1;min-width:0;background:'+(i===+$('design').value?'#0c917b':'#d9e1ea');btn.title=hook;
+ thumb.style.cssText='width:100%;height:auto;margin:0;border-radius:8px';btn.append(thumb);btn.onclick=()=>{$('design').value=i;$('design').onchange()};return btn
+ }));
+ poster.height=+$('format').value;paint(poster);$('warning').textContent=problem();$('jpg').disabled=!!problem();$('record').disabled=!!problem()}
 function save(blob,name){if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='JIMPORT-'+product.id+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function loadPhoto(file){
  const key=++photoId;image?.close();image=null;refresh();
@@ -129,9 +185,9 @@ async function loadPhoto(file){
 }
 function resetResult(){if(downloadURL)URL.revokeObjectURL(downloadURL);$('result').replaceChildren()}
 async function selectProduct(){
- const v=++version;photoId++;clearMedia();resetResult();$('photo').value='';$('price').checked=false;
+ resetSlides();$('publishBox').hidden=!$('product').value;const v=++version;photoId++;clearMedia();resetResult();$('photo').value='';$('price').checked=false;
  product=items.find(p=>p.id===$('product').value);$('desk').hidden=!product;if(!product)return;
- $('title').value=product.title.slice(0,80);$('priceLabel').textContent='Incluir precio · '+product.price;
+ $('hook').value=hooks()[+$('design').value];$('webphoto').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(product.title+' '+product.brand+' official');$('title').value=product.title.slice(0,80);$('priceLabel').textContent='Incluir precio · '+product.price;
  $('source').textContent=tidy(product.description);
  const photos=[...new Set([product.image_link,...(product.additional_image_link||'').split(',')].map(s=>s.trim()).filter(s=>/^https:\/\//i.test(s)))];
  $('picture').replaceChildren(...photos.map((url,i)=>new Option('Foto '+(i+1),url)));
@@ -153,7 +209,7 @@ $('jpg').onclick=()=>poster.toBlob(b=>save(b,'flyer-'+poster.height+'.jpg'),'ima
 $('txt').onclick=()=>save(new Blob([$('speech').value+'\n\n'+$('captions').value],{type:'text/plain;charset=utf-8'}),'textos.txt');
 async function copy(s,btn){try{await navigator.clipboard.writeText(s);const label=btn.textContent;btn.textContent='Copiado';setTimeout(()=>btn.textContent=label,1800)}catch{window.prompt('Copia este texto',s)}}
 $('copy').onclick=e=>copy($('speech').value,e.target);
-$('prompt').onclick=e=>copy('Crea una campaña para JIMPORT Ecuador con guion de voz natural, flyer con características y textos para Facebook, Instagram, TikTok y WhatsApp. No inventes información. Usa estos datos:\n'+$('captions').value,e.target);
+$('prompt').onclick=e=>copy('Busca una referencia profesional del modelo exacto. Genera tres flyers premium con ganchos distintos, las características verificadas y el pie literal Latacunga · Realizamos envíos · Visita jimport-web.vercel.app · WhatsApp 099 264 9832. Crea una campaña para JIMPORT Ecuador con guion de voz natural, flyer con características y textos para Facebook, Instagram, TikTok y WhatsApp. No inventes información. Usa estos datos:\n'+$('captions').value,e.target);
 function dispose(m){m.pause();if(m.src)URL.revokeObjectURL(m.src);m.removeAttribute('src');m.load()}
 function clearMedia(){clips.forEach(dispose);clips=[];$('clips').replaceChildren();dispose(voice);voice.hidden=true;$('files').value='';$('voice').value=''}
 $('clear').onclick=clearMedia;
@@ -218,7 +274,7 @@ async function record(){
  downloadURL=URL.createObjectURL(blob);
  const out=document.createElement('video');out.playsInline=true;out.controls=true;out.src=downloadURL;
  const a=document.createElement('a');a.href=downloadURL;a.download='JIMPORT-'+product.id+'.'+ext;a.className='btn';a.textContent='Descargar video '+ext.toUpperCase();
- $('result').replaceChildren(out,a);status.textContent='Video listo.'+(natural>duration?' Se recortó a '+duration+' segundos.':'');$('result').scrollIntoView({block:'center'})
+ $('result').replaceChildren(out,a);const use=document.createElement('button');use.textContent='Añadir video al carrusel';use.onclick=()=>addSlide(blob,'Video montado');$('result').append(use);status.textContent='Video listo.'+(natural>duration?' Se recortó a '+duration+' segundos.':'');$('result').scrollIntoView({block:'center'})
  }catch(e){status.textContent=e.message||'No se pudo exportar.'}
  finally{
  cancelAnimationFrame(raf);clearInterval(watch);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());
@@ -227,6 +283,94 @@ async function record(){
  }
 }
 $('record').onclick=record;
+let slides=[],channels=[],jobId,attempted=new Set(),sending=false;
+function resetSlides(){slides.forEach(s=>URL.revokeObjectURL(s.src));slides=[];jobId=crypto.randomUUID();attempted.clear();$('extras').value='';$('outcome').textContent='';$('hint').textContent='';drawSlides()}
+function addSlide(blob,name){
+ if(sending||!blob||!product)return;
+ if(slides.length>=10||blob.size>50*1024*1024||!['image/jpeg','video/mp4'].includes(blob.type.split(';')[0])){$('hint').textContent='Máximo 10 archivos JPG o MP4 de hasta 50 MB. Para WebM usa Compartir desde el dispositivo.';return}
+ slides.push({blob,name,src:URL.createObjectURL(blob),video:blob.type.startsWith('video')});drawSlides()
+}
+const jpeg=c=>new Promise(ok=>c.toBlob(ok,'image/jpeg',.93));
+async function photoBlob(img){
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);fit(ctx,img,0,0,c.width,c.height);return jpeg(c)
+}
+$('addPoster').onclick=async()=>{const v=version;if(problem())return $('hint').textContent=problem();const blob=await jpeg(poster);if(v===version)addSlide(blob,'Flyer '+(1+(+$('design').value)))};
+$('addPhoto').onclick=async()=>{const v=version;if(image){const b=await photoBlob(image);if(v===version)addSlide(b,'Foto de producto')}};
+$('extras').onchange=async e=>{
+ const v=version,files=Array.from(e.target.files);e.target.value='';
+ for(const f of files){if(v!==version)return;
+ try{if(f.type.startsWith('image/')){const im=await createImageBitmap(f),b=await photoBlob(im);im.close();if(v===version)addSlide(b,f.name)}else addSlide(f,f.name)}
+ catch{$('hint').textContent='No se pudo abrir '+f.name}}
+};
+function drawSlides(){
+ $('slides').replaceChildren(...slides.map((s,i)=>{
+ const row=document.createElement('div');row.className='row';row.style.cssText='padding:8px 0;border-bottom:1px solid #ddd';
+ const el=document.createElement(s.video?'video':'img');el.src=s.src;el.controls=true;el.style.cssText='width:86px;height:94px;object-fit:contain;margin:0';
+ const name=document.createElement('b');name.style.cssText='flex:1;min-width:80px;overflow-wrap:anywhere';name.textContent=(i+1)+'. '+s.name;row.append(el,name);
+ for(const [label,d] of [['↑',-1],['↓',1],['Quitar',0]]){
+ const b=document.createElement('button');b.textContent=label;b.disabled=i+d<0||i+d>=slides.length;b.onclick=()=>{if(!d){URL.revokeObjectURL(s.src);slides.splice(i,1)}else [slides[i],slides[i+d]]=[slides[i+d],s];drawSlides()};row.append(b)}
+ return row
+ }));plan()
+}
+function mediaFor(p){
+ if(p==='Instagram'||slides.length===1&&p==='Facebook')return slides;
+ const photos=slides.filter(s=>!s.video);return p==='Facebook'?photos:photos.slice(0,1)
+}
+function selected(){return channels.filter(p=>$('net'+p).checked&&!attempted.has(p)&&mediaFor(p).length)}
+function plan(){
+ const active=selected();$('plan').textContent=slides.length+' de 10 · '+channels.map(p=>p+': '+(attempted.has(p)?'envío ya intentado':p==='Instagram'?'carrusel en orden':p==='Telegram'?'primera imagen':slides.length===1?'pieza única':'solo fotos en orden')).join(' · ');
+ $('sendAll').disabled=!active.length||!$('postText').value.trim()||sending;
+ $('sendAll').textContent=active.length?'Publicar en '+active.join(' y '):'Publicar en las redes elegidas'
+}
+$('postText').oninput=()=>{$('postText').dataset.edited='yes';plan()};
+async function market(body){
+ const {data}=await db.auth.getSession();if(!data.session)throw Error('Vuelve a iniciar sesión.');
+ const res=await fetch('/api/marketing-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body)});
+ const r=await res.json();if(!res.ok||r.error)throw Error(r.error||'Respuesta no confirmada');return r
+}
+async function networks(){
+ try{const r=await market({action:'status'});$('network').replaceChildren();
+ for(const p of ['Instagram','Facebook','Telegram']){
+ const label=document.createElement('label'),el=document.createElement('input');el.type='checkbox';el.id='net'+p;
+ el.checked=!!r.networks?.[p];el.disabled=!el.checked;if(el.checked)channels.push(p);
+ el.onchange=plan;label.append(el,' '+p+(el.disabled?' · no disponible':''));$('network').append(label)
+ }plan()}catch{$('network').textContent='No se pudieron verificar las redes. Puedes compartir desde tu dispositivo.'}
+}
+$('share').onclick=async()=>{
+ try{const files=slides.map((s,i)=>new File([s.blob],(i+1)+(s.video?'.mp4':'.jpg'),{type:s.video?'video/mp4':'image/jpeg'}));
+ if(!files.length||!navigator.canShare?.({files}))throw Error('Elige archivos compatibles para compartir desde el celular.');
+ await navigator.share({files,text:$('postText').value})}catch(e){if(e.name!=='AbortError')$('outcome').textContent=e.message}
+};
+$('sendAll').onclick=async()=>{
+ const targets=selected(),caption=$('postText').value.trim(),out=$('outcome');if(!targets.length||sending||!caption)return;
+ sending=true;$('workspace').disabled=true;out.textContent='Preparando archivos…';
+ try{
+ const needed=new Set(targets.filter(p=>p!=='Telegram').flatMap(mediaFor));
+ const bucket=db.storage.from('jimport-ai-campaigns');
+ if([...needed].some(s=>s.video))await market({action:'prepare-video-storage'});
+ for(const s of needed){
+ if(s.remote)continue;
+ const path='social-carousel/'+jobId+'/uploads/'+crypto.randomUUID()+(s.video?'.mp4':'.jpg');
+ const {error}=await bucket.upload(path,s.blob,{contentType:s.video?'video/mp4':'image/jpeg',upsert:false});
+ if(error)throw error;s.remote={type:s.video?'video':'image',url:bucket.getPublicUrl(path).data.publicUrl}
+ }
+ out.textContent='';
+ await Promise.all(targets.map(async platform=>{
+ try{
+ const list=mediaFor(platform),body={action:'publish',platform,caption,job:jobId};
+ if(platform==='Telegram'){if(caption.length>1024)throw Error('Acorta el texto a 1024 caracteres.');body.image=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(list[0].blob)})}
+ else body.media=list.map(s=>s.remote);
+ attempted.add(platform);out.textContent+=platform+' · enviando…\n';
+ let r=await market(body);
+ for(let i=0;r.processing&&i<35;i++){await new Promise(ok=>setTimeout(ok,3500));r=await market({action:'instagram-continue',ticket:r.ticket})}
+ out.textContent+=platform+' · '+(r.id?'publicación confirmada '+r.id:'Pendiente de confirmación. Comprueba la red.')+'\n'
+ }catch(e){out.textContent+=platform+' · '+e.message+'. Verifica la red antes de repetir.\n'}
+ }))
+ }catch(e){out.textContent='No se completó la preparación. '+e.message}
+ finally{sending=false;$('workspace').disabled=false;plan()}
+};
+
 async function init(){
  try{
  const cfg=window.JIMPORT_CONFIG;
@@ -238,7 +382,7 @@ async function init(){
  if(!items.length){$('status').textContent='No se encontraron productos disponibles con fotografía.';return}
  try{logo=await createImageBitmap(await (await fetch('/assets/logo-jimport.png')).blob())}catch{}
  $('status').textContent=items.length+(items.length===1?' producto disponible':' productos disponibles')+' · Acceso de administrador';
- $('workspace').hidden=false;filter();$('product').value=items[0].id;await selectProduct()
+ $('workspace').hidden=false;filter();$('product').value=items[0].id;await selectProduct();networks()
  }catch{$('status').textContent='No se pudo abrir el catálogo. Verifica la sesión y vuelve a cargar la página.'}
 }
 init();
