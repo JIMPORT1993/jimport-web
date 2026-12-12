@@ -520,9 +520,9 @@ prepareClipboardImages();
 function copyPrompt(){
   window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
 }
-const BUSINESS_FOOTER = "⚡ JIMPORT ECUADOR | TECNOLOGÍA PREMIUM\nDescubre tecnología innovadora, productos de calidad y las mejores marcas: UGREEN, ANKER, DJI y más.\n📍 Ubicación: Latacunga, calle 10 de Agosto y Paraguay.\n📲 WhatsApp: 099 264 9832\n🌐 Tienda online: https://jimport-web.vercel.app/\n🚚 Envíos a todo Ecuador.\n🎵 TikTok: https://www.tiktok.com/@jimport._\n✨ ¡Eleva tu experiencia tecnológica con JIMPORT!";
+const BUSINESS_FOOTER = "⚡ JIMPORT ECUADOR | TECNOLOGÍA PREMIUM\nDescubre tecnología innovadora, productos de calidad y las mejores marcas: UGREEN, ANKER, DJI y más.\n📍 Ubicación: Latacunga, calle 10 de Agosto y Paraguay.\n📲 WhatsApp: 099 264 9832\n🌐 Tienda online: https://jimport-web.vercel.app/\n🚚 Envíos a todo Ecuador.\n🎵 TikTok: https://www.tiktok.com/@ugreenlatacunga\n🔵 Facebook: https://www.facebook.com/ugreenlatacunga\n✨ ¡Eleva tu experiencia tecnológica con JIMPORT!";
 function withBusinessFooter(input, limit=2200) {
-  let body=String(input||'').replace(/^[ \t]*🎵 TikTok: (?:@?jimport\._|https:\/\/www\.tiktok\.com\/@jimport\._(?:\?[^\r\n]*)?)[ \t]*(?=\r?$)/gm,'🎵 TikTok: https://www.tiktok.com/@jimport._').split(BUSINESS_FOOTER).join('').replace(/^[ \t]*(?:🛒[ \t]*)?Consulta disponibilidad y ficha completa:[^\n\r]*$/gim,'').trim();
+  let body=String(input||'').replace(/^[ \t]*🎵 TikTok: (?:@?jimport\._|https:\/\/www\.tiktok\.com\/@jimport\._(?:\?[^\r\n]*)?)[ \t]*(?=\r?$)/gm,'🎵 TikTok: https://www.tiktok.com/@ugreenlatacunga\n🔵 Facebook: https://www.facebook.com/ugreenlatacunga').split(BUSINESS_FOOTER).join('').replace(/^[ \t]*(?:🛒[ \t]*)?Consulta disponibilidad y ficha completa:[^\n\r]*$/gim,'').trim();
   const tags=body.match(/(?:^|\n)(#[^\s#]+(?:[ \t]+#[^\s#]+)*[ \t]*)$/u);
   const tail=tags?'\n\n'+tags[1].trim():'';
   if(tags)body=body.slice(0,tags.index).trim();
