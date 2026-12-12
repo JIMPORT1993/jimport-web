@@ -261,8 +261,8 @@ window.addEventListener('DOMContentLoaded',()=>{
  #status{font-weight:600;color:#13536a;margin:6px 0}h3{margin:12px 0 6px}footer{padding:8px;background:white;position:sticky;bottom:0;z-index:2}
  </style><svg width="0" height="0" style="position:absolute"><filter id="coverKey" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 0 10.5" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter></svg>
  <fieldset disabled><h3>Vista previa</h3><div id="stage"></div><div id="pager"><button id="prev">‹</button><span id="count"></span><button id="next">›</button></div>
- <p>Se muestran hasta tres imágenes cada 5,5 segundos. Si ocultas todas, se pausa la galería. Las campañas especiales conservan su propia portada.</p>
- <label>Subir PNG transparentes <input id="files" type="file" accept="image/png" multiple></label>
+ <p>La tienda muestra las imágenes en un carrusel circular. Aquí se agrupan de tres en tres para revisar el orden. Si ocultas todas, se pausa la galería. Las campañas especiales conservan su propia portada.</p>
+ <label>Subir PNG transparentes · Centrado automático a 1200 × 1200 px <input id="files" type="file" accept="image/png" multiple></label>
  <details><summary>Elegir fotos del catálogo</summary><input id="search" placeholder="Buscar producto o marca"><div id="photos"></div></details>
  <h3 id="total"></h3>Usa las flechas para ordenar. Activa «Quitar blanco» solo en fotos con fondo blanco. Quitar de la lista conserva el producto en el catálogo.
  <div id="list"></div></fieldset><footer><div role="status" id="status"></div><button id="save" disabled>Guardar y publicar</button><button id="reload">Volver a cargar</button></footer>`;
@@ -302,13 +302,40 @@ window.addEventListener('DOMContentLoaded',()=>{
  }}
  }
  $('search').oninput=photos;
+function coverBounds(image,mask=false){
+ const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+ const k=Math.min(1,400/Math.max(w,h)),canvas=document.createElement('canvas');
+ const W=canvas.width=Math.max(1,Math.round(w*k)),H=canvas.height=Math.max(1,Math.round(h*k));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,W,H);
+ const data=ctx.getImageData(0,0,W,H).data;
+ let l=W,t=H,r=-1,b=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ const p=4*(y*W+x);if(data[p+3]<18||(mask&&data[p]+data[p+1]+data[p+2]>664))continue;
+ l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+ }
+ if(r<0)return null;
+ return {cx:(l+r+1)*w/(2*W),cy:(t+b+1)*h/(2*H),side:Math.max((r-l+1)*w/W,(b-t+1)*h/H),w,h}
+}
+ async function prepareCover(file){
+ const bitmap=await createImageBitmap(file);
+ try{
+ const box=coverBounds(bitmap);if(!box)throw Error('El PNG está vacío.');
+ const {cx,cy,side,w,h}=box,ratio=1080/side;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1200;
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';
+ ctx.drawImage(bitmap,600-cx*ratio,600-cy*ratio,w*ratio,h*ratio);
+ const out=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!out||out.size>5242880)throw Error('La imagen procesada supera 5 MB.');
+ return out
+ }finally{bitmap.close()}
+ }
  $('files').onchange=async()=>{
  busy(true);try{for(const f of $('files').files){
  msg('Subiendo '+f.name);
  if(f.type!=='image/png'||f.size>5242880)throw Error('Usa PNG de hasta 5 MB por imagen.');
- const bitmap=await createImageBitmap(f);bitmap.close();
+ const normalized=await prepareCover(f);
  const bucket=db.storage.from('jimport-home-banners'),path='cover/'+crypto.randomUUID()+'.png';
- const {error}=await bucket.upload(path,f,{contentType:'image/png'});if(error)throw error;
+ const {error}=await bucket.upload(path,normalized,{contentType:'image/png'});if(error)throw error;
  add({name:f.name.replace(/\.png$/i,''),url:bucket.getPublicUrl(path).data.publicUrl,visible:true,mask:false})
  }}catch(e){msg('No se pudo subir la imagen. '+e.message)}finally{$('files').value='';busy(false)}
  };
