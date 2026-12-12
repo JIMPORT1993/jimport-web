@@ -289,6 +289,14 @@ window.addEventListener('DOMContentLoaded',()=>{
  btn(x.visible?'Visible ✓':'Oculta',()=>{x.visible=!x.visible;change(i)}).className=x.visible?'on':'';
  for(const d of [-1,1])btn(d<0?'↑':'↓',()=>{items.splice(i,1);items.splice(i+d,0,x);change(i+d)},!items[i+d]);
  const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=x.mask;c.onchange=()=>{x.mask=c.checked;change(i)};l.append(c,' Quitar blanco');card.append(l);
+ const select=document.createElement('select');
+ select.style.cssText='width:100%;padding:8px 2px;font-size:13px;border:1px solid #bacbd9;border-radius:8px;background:white;color:#142945';
+ select.setAttribute('aria-label','Vincular producto '+(i+1));
+ select.add(new Option('Vincular producto…',''));
+ for(const p of products)select.add(new Option(p.name,p.id));
+ select.value=x.productId||'';
+ select.onchange=()=>{const p=products.find(p=>String(p.id)===select.value);if(p){x.originalName??=x.name;x.productId=p.id;x.name=p.name}else{delete x.productId;x.name=x.originalName||x.name}change(i)};
+ card.append(select);
  btn('Quitar',()=>{items.splice(i,1);change(i)});list.append(card)
  });list.scrollTop=top
  }
@@ -297,7 +305,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  for(const p of products.filter(p=>(p.name+' '+p.brand).toLowerCase().includes($('search').value.trim().toLowerCase()))){
  const urls=[p.image_url,...(Array.isArray(p.gallery_images)?p.gallery_images:[]).map(v=>typeof v==='string'?v:v?.url)];
  for(const url of new Set(urls.filter(u=>/^https:\/\//i.test(u)))){
- const x={name:p.name,url,visible:true,mask:false},b=document.createElement('button'),t=document.createElement('span');
+ const x={productId:p.id,name:p.name,url,visible:true,mask:false},b=document.createElement('button'),t=document.createElement('span');
  t.textContent='+ '+p.name;b.append(image(x),t);b.onclick=()=>add({...x});$('photos').append(b)
  }}
  }
@@ -344,7 +352,7 @@ function coverBounds(image,mask=false){
  busy(true);revision=0;msg('Cargando portada…');
  try{
  const r=await db.from('jimport_cover').select('items,revision').eq('id',1).single();if(r.error)throw r.error;
- const p=await db.from('products').select('name,brand,active,image_url,gallery_images').order('name');
+ const p=await db.from('products').select('id,name,brand,active,image_url,gallery_images').order('name');
  products=(p.data||[]).filter(x=>x.active!==false);items=r.data.items;revision=r.data.revision;dirty=false;page=0;draw();photos();msg(p.error?'No se pudo leer el catálogo. '+p.error.message:'')
  }catch(e){msg('No se pudo abrir la portada. '+e.message)}finally{busy(false);field.disabled=!revision}
  }
