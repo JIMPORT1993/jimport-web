@@ -1166,12 +1166,90 @@ function installManualAlternative(){
 }
 installManualAlternative();
 
+// Daily creative drafts. Independent of the manual editor and publishing queue.
+async function dailyStudio(){
+ const panel=document.createElement('section');
+ panel.className='step';
+ panel.innerHTML='<div class="eyebrow">JIMPORT · CAMPAÑA DEL DÍA</div><h3>Creación automática</h3><p role="status"></p><div style="display:flex;flex-wrap:wrap;gap:18px"><div style="flex:1 1 210px;max-width:300px"></div><div style="flex:2 1 270px;min-width:0"><div class="actions"></div><textarea readonly aria-label="Textos para redes" rows="11" style="width:100%;margin-top:12px"></textarea></div></div>';
+ root.prepend(panel);
+ const note=panel.querySelector('p'),links=panel.querySelector('.actions'),copy=panel.querySelector('textarea'),preview=panel.querySelector('h3+p+div>div');
+ const day=Math.floor((Date.now()-5*3600000)/86400000);
+ const recent=new Set(state.campaigns.filter(c=>Date.now()-Date.parse(c.created_at)<7*86400000).map(c=>String(c.product_id)));
+ const all=state.products.filter(p=>p.title&&p.link&&p.image_link&&p.availability==='in stock').sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+ const fresh=all.filter(p=>!recent.has(String(p.id)));
+ const pool=fresh.length?fresh:all;
+ if(!pool.length){note.textContent='No hay productos disponibles con foto.';return;}
+ note.textContent='Seleccionando fotos del catálogo…';
+ let p,photo,logo;
+ try{logo=await animatedImage(logoUrl)}catch{}
+ for(let n=0;n<Math.min(5,pool.length);n++){
+   p=pool[(day+n)%pool.length];
+   try{photo=await animatedImage(p.image_link);break}catch{}
+ }
+ if(!photo){note.textContent='No se pudieron cargar las fotos. El editor manual sigue disponible.';logo?.close();return}
+ const name=String(p.title).trim(),contact='https://wa.me/593992649832?text='+encodeURIComponent('Hola JIMPORT, quiero consultar por '+name);
+ const hook=/cargador|carga|power bank/i.test(name)?'¿Te falta batería?':/audio|micrófono|audífono/i.test(name)?'Que se escuche bien':/cable|hub|adaptador/i.test(name)?'Conecta tu equipo':['Mira este detalle','Tu próxima elección','Para tu día a día'][day%3];
+ const caption=['INSTAGRAM',productCaption(p),'','FACEBOOK',hook+' Conoce '+name+'. Consulta disponibilidad y compatibilidad con JIMPORT Ecuador. '+p.link,'','TIKTOK / REELS',hook+' 👀 '+name+' ¿Con qué equipo lo usarías? #JIMPORT #Ecuador #Tecnología','','WHATSAPP',name+' · Mira los detalles: '+p.link+'\nEscríbenos: '+contact].join('\n');
+ copy.value=caption;
+ panel.querySelector('h3').textContent=name;
+ function asset(blob,label,ext){
+   if(!blob||!blob.size)throw Error('Archivo vacío');
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='JIMPORT-'+day+'-'+label+'.'+ext;a.textContent='↓ '+label;a.style.cssText='display:inline-block;padding:10px 14px;background:#11382f;color:#baffdf;border-radius:10px;margin:3px';links.append(a);return a.href
+ }
+ asset(new Blob([caption],{type:'text/plain;charset=utf-8'}),'Textos','txt');
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.width=1080;
+ function line(t,y,size,color,width=940){
+   ctx.font='800 '+size+'px Arial, sans-serif';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(t,540,y,width)
+ }
+ function paint(t=-1){
+   const h=canvas.height,v=h===1920,top=v?355:225,bottom=h-(v?475:350);
+   const grad=ctx.createLinearGradient(0,0,1080,h);grad.addColorStop(0,'#16122f');grad.addColorStop(1,'#462061');ctx.fillStyle=grad;ctx.fillRect(0,0,1080,h);
+   const phase=t<0?0:Math.floor(t/4);
+   line([hook,p.brand||'JIMPORT','¿Quieres saber más?'][phase%3],top-65,78,'#b6ffe0');
+   ctx.fillStyle='white';ctx.beginPath();ctx.roundRect(60,top,960,bottom-top,54);ctx.fill();
+   const pad=t<0?38:36+24*Math.cos(t*Math.PI/2);
+   fitAnimated(ctx,photo,60+pad,top+pad,960-2*pad,bottom-top-2*pad);
+   const words=name.split(/\s+/),rows=[''];
+   for(const word of words){if(rows.at(-1).length+word.length>29&&rows.length<3&&rows.at(-1))rows.push('');rows[rows.length-1]=(rows.at(-1)+' '+word).trim()}
+   rows.forEach((r,i)=>line(r,bottom+70+i*57,53,'white'));
+   line('WhatsApp  ·  099 264 9832',bottom+255,52,'#b6ffe0');
+   if(logo)fitAnimated(ctx,logo,395,top-218,290,90);else line('JIMPORT',top-145,47,'white');
+   if(t>=0){ctx.fillStyle='#b6ffe0';ctx.fillRect(60,bottom+293,960*t/12,8)}
+ }
+ try{
+   for(const h of [1350,1920]){
+     canvas.height=h;paint();
+     const url=asset(await new Promise(r=>canvas.toBlob(r,'image/jpeg',.93)),h===1350?'Flyer':'Historia','jpg');
+     if(h===1350){const img=new Image();img.src=url;img.alt=name;img.style.cssText='width:100%;border-radius:14px';preview.append(img)}
+   }
+   note.textContent='Flyer, historia y textos listos. Creando video de 12 segundos…';
+   const mime=['video/mp4;codecs=avc1.420034','video/mp4','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+   if(!mime)throw Error('Formato incompatible');
+   const stream=canvas.captureStream(24);
+   try{
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000}),chunks=[];
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    await new Promise((resolve,reject)=>{
+      let timer;rec.onerror=()=>{clearInterval(timer);reject(Error('Grabación interrumpida'))};rec.onstop=resolve;
+      rec.start();const start=performance.now();
+      timer=setInterval(()=>{const t=(performance.now()-start)/1000;if(t>=12||rec.state==='inactive'){clearInterval(timer);if(rec.state!=='inactive')rec.stop();return}paint(t)},1000/24)
+    });
+    const url=asset(new Blob(chunks,{type:mime}),'Video',mime.includes('mp4')?'mp4':'webm');
+    const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=url;video.style.width='100%';preview.replaceChildren(video);
+    note.textContent='Borradores listos · Video vertical sin audio, flyer, historia y textos. No se publicó nada.';
+   }finally{stream.getTracks().forEach(track=>track.stop())}
+ }catch(e){note.textContent='Generación parcial. Descarga los archivos disponibles. Para el video prueba con Chrome actualizado.'}
+ finally{photo.close();logo?.close()}
+}
+
 (async()=>{
   proButtons();
   try{
     const {data,error}=await db.rpc('jimport_is_admin');
     if(error||!data){setMessage('Inicia sesión como administrador para usar el catálogo social.',true);return;}
     await refreshCampaigns();
+    dailyStudio().catch(e=>console.warn('Campaña automática',e.message));
     setMessage('Catálogo social listo. Los productos salen de Pendientes cuando guardas su imagen generada.');
   }catch(e){
     setMessage('No se pudo iniciar el módulo: '+e.message+'. Ejecuta JIMPORT_AI_IMAGE_CATALOG.sql en Supabase.',true);
