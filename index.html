@@ -253,12 +253,6 @@ section{padding:23px 5%}.cards{grid-template-columns:1fr 1fr;gap:10px}.cards but
 @container(max-width:760px){.stage{aspect-ratio:1/.75}.jump{margin-top:10px}.controls{margin-top:10px}.cards img{height:110px}.cards span{font-size:12px}}
 
 .jump a{color:#a7dcff;font-size:14px}
-#product .item img{scale:1.09}
-#product .item img[data-file^=anker]{scale:1.45}
-#product .item img[data-file="robot-grey"]{scale:1.03}
-#product .item img[data-file="robot-lilac"]{scale:1.47}
-#product .item img[data-file="microphone"]{scale:1.24}
-#product .item img[data-file="powerbank"]{scale:1.06}
 #product .item:nth-child(2){translate:0 -7%}
 #product:has(>.item:only-child),#product:has(>.item:nth-child(2):last-child){justify-content:center;gap:8%}
 #product .item:only-child{width:48%;height:76%}
@@ -297,6 +291,7 @@ section{padding:23px 5%}.cards{grid-template-columns:1fr 1fr;gap:10px}.cards but
 .jump button{padding:7px 10px}
 @container(max-width:480px){.jump a{display:none}}
 main.empty{height:auto;min-height:0;grid-template-columns:1fr}
+#product .item:nth-child(n) img{position:absolute;inset:auto;left:50%;top:50%;translate:-50% -50%;margin:0;width:var(--box);height:var(--box);max-width:none;max-height:none;scale:none;pointer-events:none}
 </style><svg style="position:absolute" width="0" height="0"><filter id="knockout" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 0 10.5" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter></svg><div id="page"><main><div class="copy"><div class="tag">UGREEN　/　ANKER</div><h1>Tecnología premium<br><span>para tu día a día</span></h1><p>Cargadores, hubs, power banks y audio. Encuentra el accesorio ideal para tu equipo.</p><div class="actions"><a href="#productos">Ver catálogo <span>→</span></a><a href="#nosotros">Conoce JIMPORT</a></div><div class="location">Latacunga, Ecuador <b>•</b> Realizamos envíos</div></div>
 <div><div class="stage" id="stage"><div class="orb"></div><div class="ring"><i></i></div><div class="ring second"><i></i></div><div class="base"></div><div id="product"></div></div>
 <div class="controls"><button id="prev" aria-label="Producto anterior">‹</button><div class="label"><div id="name"></div><div class="dots" id="dots"></div></div><button id="next" aria-label="Producto siguiente">›</button></div><div class="jump"><button id="equal">Tamaño fijo</button><button id="pause"></button><a href="#jpNewArrivals">Recién llegados ↗</a></div></div></main></div></template>
@@ -304,13 +299,35 @@ main.empty{height:auto;min-height:0;grid-template-columns:1fr}
 const root=host.attachShadow({mode:'open'});
 root.append(document.getElementById('orbitTemplate').content.cloneNode(true));
 const $=id=>root.getElementById(id);
+function coverBounds(image,mask=false){
+ const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+ const k=Math.min(1,400/Math.max(w,h)),canvas=document.createElement('canvas');
+ const W=canvas.width=Math.max(1,Math.round(w*k)),H=canvas.height=Math.max(1,Math.round(h*k));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,W,H);
+ const data=ctx.getImageData(0,0,W,H).data;
+ let l=W,t=H,r=-1,b=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ const p=4*(y*W+x);if(data[p+3]<18||(mask&&data[p]+data[p+1]+data[p+2]>664))continue;
+ l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+ }
+ if(r<0)return null;
+ return {cx:(l+r+1)*w/(2*W),cy:(t+b+1)*h/(2*H),side:Math.max((r-l+1)*w/W,(b-t+1)*h/H),w,h}
+}
 const makeCard=({url,name,mask})=>{
  const link=document.createElement('a'),im=new Image();
  link.className='item';link.href='#productos';link.title=name;
  im.alt=name;im.referrerPolicy='no-referrer';
  if(mask)im.className='mask';
  if(url.startsWith('/assets/premium-'))im.dataset.file=url.slice(16,-4);
- im.onerror=()=>link.remove();
+ im.crossOrigin='anonymous';
+ im.onload=()=>{
+ try{
+ const box=coverBounds(im,mask);if(!box)return;
+ const {w,h,cx,cy,side}=box;
+ im.style.transform='translate('+100*(w/2-cx)/side+'%,'+100*(h/2-cy)/side+'%) scale('+Math.max(w,h)/side+')';
+ }catch{}
+ };
+ im.onerror=()=>{im.onerror=()=>link.remove();im.onload=null;im.removeAttribute('crossorigin');im.src=url};
  im.src=url;link.append(im);return link
 };
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -323,6 +340,13 @@ async function loadCover(){
  const order=data.filter(x=>x.visible&&/^(https:\/\/|\/assets\/premium-)/.test(x.url));
  if(!order.length)return empty();
  if(order.length===1){root.querySelector('.controls').style.display='none';$('pause').hidden=$('equal').hidden=true;paused=true}
+const fit=()=>{
+ const stage=$('stage'),w=stage.clientWidth,h=stage.clientHeight;
+ const mobile=host.clientWidth<=760;
+ const size=Math.min(mobile?180:320,w*(mobile?.465:.49),h*.66);
+ $('product').style.setProperty('--box',size+'px');
+};
+fit();new ResizeObserver(fit).observe($('stage'));
 const nodes=order.map(makeCard);
 $('product').replaceChildren(...nodes);
 let phase=nodes.length>2?1:0,goal=null,last=0,fixed=false,current=-1;
@@ -336,7 +360,7 @@ function paint(){
  nodes.forEach((node,i)=>{
  const d=((i-phase+N*100.5)%N)-N/2,a=d*2*Math.PI/Math.min(6,N);
  if(N>=6&&Math.abs(d)>=2.46){node.style.display='none';return}
- const z=Math.cos(a),scale=fixed?.79:.74+.27*z;
+ const z=Math.cos(a),scale=fixed?.79:Math.max(.46,.5+.5*z);
  const t=N<6?.7+.3*z:Math.max(0,Math.min(1,(2.45-Math.abs(d))/.94));
  node.style.display='grid';node.style.opacity=t*t*(3-2*t);
  node.style.zIndex=Math.round(100+90*z);
