@@ -1,6 +1,8 @@
 {
   "functions": {
-    "api/marketing-ai.js": { "maxDuration": 60 }
+    "api/marketing-ai.js": {
+      "maxDuration": 60
+    }
   },
   "rewrites": [
     {
@@ -10,6 +12,10 @@
     {
       "source": "/api/meta-catalog.csv",
       "destination": "/api/meta-catalog"
+    },
+    {
+      "source": "/api/google-catalog.tsv",
+      "destination": "/api/google-catalog"
     }
   ],
   "headers": [
