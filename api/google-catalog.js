@@ -312,10 +312,14 @@ function photos(p) {
   return urls.sort((a,b)=>score(a)-score(b));
 }
 
+// Exclusiones temporales de Merchant Center; no afectan la tienda.
+const MERCHANT_EXCLUDED = new Set(["f02b5340-3231-42ed-a806-a5db416e2be0","89989750-eb11-46a3-a863-8ef910d20daa","3738a3b3-962a-466a-acfb-a0dadd98888a","8300928e-5c90-4d5c-9970-d841706faa07"]);
+
 function buildFeed(products,settings) {
   const lines=[HEADERS.join('\t')];
   const seen=new Set();
   for(const p of uniqueProducts(products,settings)) {
+    if(MERCHANT_EXCLUDED.has(String(p.id).trim()))continue;
     const id=String(p.id).trim(), price=publicPrice(p,settings), images=photos(p);
     if(!id||seen.has(id)||!Number.isFinite(price)||price<=0||Math.round(price*100)<=0||!images.length)continue;
     seen.add(id);
