@@ -1,0 +1,70 @@
+JIMPORT ERP DEMO PARA WINDOWS 10/11
+=================================
+Solo datos ficticios. No usar para ventas reales, declaraciones ni facturas SRI.
+
+INSTALAR
+1. Extrae TODO el contenido del ZIP en una carpeta de tu PC (no ejecutes desde dentro del ZIP).
+2. Haz doble clic en "Instalar JIMPORT ERP.cmd".
+3. El instalador usa el compilador C# integrado en .NET Framework 4.x de Windows
+   para generar JIMPORT ERP DEMO.exe y crear el acceso directo en el escritorio.
+   No requiere licencias, Internet para compilar ni administrador.
+   Si el compilador no está disponible, el instalador lo indicará y no continuará.
+4. Abre JIMPORT ERP DEMO. Utiliza Microsoft Edge en ventana propia, con perfil
+   dedicado. Si Edge no existe, se abre el navegador predeterminado.
+5. Mantén abierta la consola del servidor local; Ctrl+C la detiene. Volver a
+   abrir el acceso directo reinicia el servidor. El servidor solo escucha
+   127.0.0.1:17843, no expone la red local y no guarda contraseñas.
+6. El ejecutable se crea EN TU PC, no está precompilado ni firmado.
+   No desactives controles de Windows ni seguridad para ejecutar software.
+
+CONEXIÓN Y PRUEBAS
+- Web privada: https://jimport-erp-demo-20261215.vivaciousheath16.chatgpt.site
+- Abre Respaldos y conexión tanto en Windows como en la web.
+- Inicia sesión con LA MISMA cuenta administrativa Supabase (no contraseña del SRI).
+- Pulsa Activar sincronización en ambos. La primera copia comienza desde datos de
+  prueba. Si el otro equipo está vacío, se carga la copia existente.
+- Agrega un producto ficticio en Catálogo demo/Inventario. Comprueba que aparece
+  en Windows; luego registra una venta de prueba desde Windows y verifica que
+  se descuenta en web. Revisión periódica: aproximadamente 12 segundos.
+- Desconecta Internet y registra cambios de prueba; se guardan en tu perfil local.
+  Vuelve a conectar y, si la revisión remota no cambió, se sincronizan.
+- Ante conflicto, el sistema PAUSA y no pisa los cambios de otro equipo. Descarga
+  tu respaldo local, revisa y carga la nube solo si decides reemplazar tu copia.
+  No hay fusión automática de ventas ni garantía multiusuario de producción.
+- Para iniciar sincronización nuevamente tras cerrar el programa, vuelve a
+  ingresar al administrador. Tokens y contraseñas no se persisten.
+- No uses dos pestañas del mismo ERP a la vez. Si detecta cambios de otra pestaña,
+  recarga antes de editar.
+- El catálogo de la web de prueba es una simulación privada; la tienda pública
+  existente y el inventario real no se modifican. No hay sincronización real
+  del catálogo productivo todavía.
+
+LECTOR
+- Lector USB/Bluetooth en modo teclado con sufijo Enter. Ingresa a Inventario,
+  escanea un código y asígnalo al producto. En Ventas y Compras escanea para
+  agregar producto y cantidad; verifica los datos antes de registrar.
+- Cámara solo en navegadores compatibles con BarcodeDetector. Permite cámara
+  si quieres usarla; si no funciona usa lector o ingreso manual.
+
+SRI
+- Se conserva el borrador de demostración, sin validez tributaria.
+- El RUC figura como autorizado según la captura del usuario; aún falta una firma
+  electrónica vigente y certificar XML firmado con los servicios de pruebas.
+  No hay emisión fiscal integrada, ni comprobantes reales.
+- Los certificados y contraseñas SRI jamás deben incorporarse en este ZIP.
+
+DESINSTALAR
+Tras cerrar el programa y su consola, ejecuta "Desinstalar JIMPORT ERP.cmd"
+desde la carpeta extraída. Elimina solo el ejecutable y acceso directo; conserva
+el perfil local en %LOCALAPPDATA%\JIMPORT ERP DEMO\Perfil. Exporta respaldo antes.
+Si Edge no existe, el navegador alternativo también conserva los datos por origen.
+
+VALIDACIÓN
+- Pruebas automatizadas de dos clientes simulados: creados, venta, descuento,
+  conflicto, funcionamiento sin red y reconexión, código único y rechazo de
+  venta sin existencias. Prueba Node: node test-sync.cjs.
+- Tabla de Supabase de pruebas: RLS activo, sin lectura anónima, 3 políticas.
+- La instalación .NET Framework y lectores físicos requieren prueba en Windows;
+  aquí no se dispone de una máquina Windows ni del compilador de Windows.
+- El modo sin red es para demo; no es un sistema de inventario multiusuario
+  productivo. No almacenar datos personales reales en localStorage.
