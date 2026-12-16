@@ -1,0 +1,65 @@
+JIMPORT ERP WINDOWS — Contable DEMO (versión 3)
+SOLO PRUEBAS. NO introduzcas datos de clientes reales ni documentos fiscales.
+
+INSTALACIÓN
+1. Extrae el ZIP completo. Cierra JIMPORT ERP anterior, incluida su consola.
+2. Necesitas Python 3.10+ de https://www.python.org/downloads/windows/.
+   Es gratuito; marca Add Python to PATH. Evita descargas de terceros.
+3. Ejecuta "Instalar JIMPORT ERP SQLite.cmd". No requiere administrador.
+4. Abre el acceso directo "JIMPORT ERP Contable DEMO" o "Abrir JIMPORT ERP SQLite.cmd".
+   Mantén abierta la consola mientras utilizas el ERP. Ctrl+C para cerrar.
+   Se muestra en una ventana Edge tipo aplicación, o navegador predeterminado.
+   Si detecta datos ficticios de la versión anterior, ofrece importarlos.
+   No modifica el perfil anterior ni borra sus registros.
+
+DATOS LOCALES
+%LOCALAPPDATA%\JIMPORT ERP DEMO\DatosSQLite\JIMPORT-DEMO.sqlite3
+Respaldos: subcarpeta Respaldos. Conserva históricos de revisiones, archivos
+y registros. Las fotos JPG/PNG/WebP y documentos PDF/XML de prueba se adjuntan
+desde Archivo SQLite, máximo 8 MB cada uno. Los borradores de facturas
+se archivan automáticamente en PDF/XML interno sin validez tributaria.
+Archivos físicos, historial y respaldos NO se sincronizan con la nube.
+Los datos no están cifrados; usa solo pruebas ficticias.
+Respaldo tras el primer cambio y cada 15 minutos si hubo cambios y el
+servidor sigue abierto; también puedes crear uno manualmente desde el menú.
+No hay borrado automático de copias. Vigila el espacio del disco.
+Para recuperar una copia SQLite, cierra el programa por completo y conserva
+una copia de toda la carpeta DatosSQLite (incluyendo archivos -wal y -shm).
+Copia un respaldo íntegro a una carpeta de recuperación SEPARADA y renómbralo
+JIMPORT-DEMO.sqlite3. Prueba desde la línea de comandos:
+  py -3 server.py --data-dir "C:\Ruta\Recuperacion" --port 17844
+No actives sincronización en una recuperación hasta revisar sus datos.
+También puedes recuperar solo los registros desde un JSON de historial.
+
+SINCRONIZACIÓN
+Conecta la misma cuenta administrativa Supabase en ERP Windows y ERP web demo.
+Activa sincronización en ambos. Se consulta la tabla jimport_erp_demo_v1
+aprox. cada 12 segundos. Opera sin internet; al volver, sincroniza si no hay
+conflicto. Ante cambios incompatibles, se pausa sin fusionar automáticamente.
+No sincroniza catálogo público ni tablas reales. Límite: copia de registros
+de prueba de ~1.95 MB por revisión. Fotos/archivos permanecen en SQLite.
+No guardes tokens, contraseñas, firmas electrónicas ni claves fiscales.
+
+PRUEBAS: python test_sqlite.py y node test-sync.cjs, con datos ficticios.
+El código y las pruebas no requieren paquetes de pago. El instalador CMD
+requiere Python instalado; no es un ejecutable autónomo. No se ha ejecutado
+el instalador en Windows real ni se ha verificado una sesión real Supabase.
+
+
+NUEVO EN V3
+- Menú Cobros y pagos: abonos de crédito, asientos automáticos y saldo pendiente.
+- Informes contables por fechas, resultado, balance de comprobación, exportación CSV.
+  El stock inicial y los ajustes manuales deben conciliarse; no es una declaración.
+- Menú Firma y pruebas SRI: ejecuta primero "Preparar firma local.cmd" en la
+  carpeta extraída. El componente cryptography se descarga de PyPI; es gratuito.
+  Luego selecciona tu archivo .p12 y contraseña en el ERP Windows. El certificado
+  se abre en memoria del proceso local; no se escribe en SQLite ni se sube a nube.
+  La verificación solo muestra titular, emisor, algoritmo y vigencia por fechas;
+  no comprueba confianza de CA, revocación ni autorización tributaria.
+  Ensayo RSA con clave ficticia temporal y solicitud SOAP local con RUC ficticio.
+  No se implementó firma fiscal XAdES-BES ni validación XSD oficial; no hay
+  envío a SRI ni generación de comprobantes fiscales reales u otorgados por SRI.
+  Ficha 2.34 (julio 2026): https://www.sri.gob.ec/facturacion-electronica
+- Se conserva la misma base de DEMO SQLite; cerrar la otra versión al instalar.
+  No se modifica tienda real, ni se sube ningún certificado o contraseña.
+- Ejecuta python test_fiscal.py para validar el módulo con certificados generados.
