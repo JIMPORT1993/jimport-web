@@ -1,0 +1,70 @@
+JIMPORT ERP V4 — USUARIOS Y REPORTES (SOLO DEMO)
+No introduzcas datos de clientes reales ni información fiscal real.
+
+INSTALACIÓN
+1. Descomprime el ZIP completo. Instala Python 3.10+ gratuito si no lo tienes:
+   https://www.python.org/downloads/windows/ (marca Add Python to PATH).
+2. Ejecuta Instalar JIMPORT ERP SQLite.cmd.
+3. Abre JIMPORT ERP V4 DEMO en el escritorio. Deja la consola abierta.
+4. La primera vez la consola muestra tres usuarios y contraseñas ALEATORIAS:
+   admin, contador y vendedor. Anótalas para probar en el mismo PC.
+   No son cuentas del SRI/Supabase. No uses contraseñas reales.
+5. Ingresa como admin. "Usuarios e informes SRI" lleva al panel de roles.
+   Cierra sesión ahí para iniciar como contador o vendedor.
+   Para recuperar admin, cierra el programa y usa Restablecer admin DEMO.cmd.
+   Puedes crear, desactivar o cambiar contraseñas de perfiles en ese panel.
+   La última sesión se invalida al desactivar usuario o cambiar permisos.
+6. Los vendedores pueden escanear SKU/código de barras con lector USB tipo
+   teclado y Enter. El precio y el stock se validan en el servidor local.
+
+AISLAMIENTO
+Base nueva: %LOCALAPPDATA%\JIMPORT ERP DEMO\DatosRolesV4\JIMPORT-DEMO.sqlite3
+Puerto local 17844. No importa datos previos; no cambia V2, V3, GitHub principal
+ni tablas Supabase. La sincronización de nube está intencionalmente bloqueada
+en esta V4 de ensayo. No hay acceso remoto ni servidor de red. Los perfiles
+se prueban en la misma PC (se puede usar otra ventana privada del navegador).
+Para el contador de otra PC, comparte únicamente reportes ficticios de ensayo.
+No se exponen credenciales de firma. Usuarios con hash PBKDF2 y sal aleatoria,
+sesiones locales HttpOnly, comprobación de rol en servidor. No es seguridad
+contra un administrador de Windows que controla el disco. Base no cifrada.
+No expongas el puerto a Internet.
+
+REPORTES
+Selecciona el periodo en "Usuarios e informes SRI" como admin o contador.
+El ZIP contiene CSV de ventas/compras, IVA por porcentaje de ensayo, caja,
+diario, balance de comprobación, cuentas por cobrar/pagar, resultado interno
+y auxiliar de retenciones y notas de crédito. Se abren con LibreOffice/Excel.
+El administrador puede registrar auxiliares de prueba; no crean asientos ni
+ajustan impuestos automáticamente. El contador tiene acceso de solo lectura.
+Los borradores PDF/XML de ventas son internos y sin autorización fiscal.
+Los informes son apoyo de revisión y NO son declaraciones ni archivo ATS
+válido. Faltan datos oficiales de compras, autorizaciones, sustento tributario,
+códigos, establecimientos, retenciones verificadas y conciliación del régimen.
+El inventario inicial y ajustes manuales de V3 no se contabilizan automáticamente.
+Guías oficiales:
+https://www.sri.gob.ec/web/intersri/formularios-e-instructivos
+https://descargas.sri.gob.ec/download/anexos/ats/Instructivo_Generacion_ATS_desde_Excel.pdf
+https://www.sri.gob.ec/facturacion-electronica
+
+FIRMA
+Solo rol admin puede acceder al módulo de V3: ejecutar Preparar firma local.cmd
+si desea comprobar el certificado local. No se almacena la firma ni contraseña.
+No hay firma fiscal XAdES-BES, validación XSD ni envío de facturas al SRI.
+La prueba de firma es ficticia y el certificado real no se necesita para probar.
+
+RESPALDOS
+SQLite genera copias en DatosRolesV4\Respaldos tras primer cambio y cada 15
+minutos si hay cambios; también respaldo manual. Las copias incluyen hashes
+de usuarios y datos ficticios; no compartir fuera de tu equipo. El respaldo JSON
+solo contiene registros de ensayo, no usuarios ni auxiliares tributarios.
+Para recuperación SQLite, cierra programa y conserva toda la carpeta incluyendo
+archivos WAL/SHM. Copia respaldo a carpeta SEPARADA con nombre JIMPORT-DEMO.sqlite3,
+ejecuta py -3 server.py --data-dir "C:\RecuperacionDemo" --port 17845
+No reemplaces datos reales.
+
+PRUEBAS
+python test_roles.py: permisos HTTP, ventas, reportes, descarga, revocación.
+python test_sqlite.py: persistencia, CAS, historial, archivos, respaldo.
+python test_fiscal.py: requiere cryptography, prueba certificado ficticio.
+node test-sync.cjs: simulación del protocolo heredado y contabilidad; nube V4 bloqueada.
+No se probó el instalador Windows ni el acceso remoto real.
