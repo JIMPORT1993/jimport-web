@@ -1,0 +1,97 @@
+JIMPORT ERP V5.3.1 — VENTA Y FACTURACIÓN SRI (SOLO ENSAYO)
+Software local gratuito. Usuario admin, contraseña inicial 12345 SOLO DEMO. No usar datos reales ni esta contraseña para otros servicios. El restablecimiento local conserva los datos.  NO es un sistema fiscal listo para producción.
+No envía facturas reales. No toca JIMPORT web ni las tablas de Supabase.
+
+INSTALACIÓN Y PRIMERA PRUEBA (RECOMENDADA)
+1. Extrae todo el ZIP. Si no tienes Python 3.10+, descárgalo de
+   https://www.python.org/downloads/windows/ (marca Add Python to PATH).
+2. Ejecuta "Instalar JIMPORT ERP SQLite.cmd". Abre "Preparar firma local.cmd"
+   para instalar las librerías gratuitas cryptography y lxml desde PyPI.
+3. Cierra cualquier versión anterior antes de abrir JIMPORT ERP V5.3.1 DEMO desde el escritorio.
+   Conserva la base local DEMO y los otros usuarios de V5, con respaldo inicial.
+   Al actualizar por primera vez se ajusta admin a 12345. Vendedor y contador conservan sus contraseñas; en primera instalación se muestran en consola.
+   Si solo quieres recuperar admin en V5.3 ya instalada, cierra el ERP y ejecuta
+   "Restablecer admin DEMO.cmd" desde el ZIP extraído; no hace falta instalar.
+4. Como admin o vendedor, abre Nueva venta. Escanea o añade productos.
+   En Buscar cliente escribe nombre, cédula/RUC, correo o celular.
+   Elige un resultado del selector, Consumidor final o
+   + Registrar cliente nuevo. Dentro de la venta escoge tipo de identificación,
+   nombre, identificación ficticia con prefijo DEMO-, correo, celular y dirección.
+   Ejemplo cédula: DEMO-0000000000. RUC: DEMO-0000000000001.
+   Usa correos example.invalid. No registres datos reales.
+   Pulsa Registrar venta y facturar; se guarda el cliente y la venta juntos.
+5. Se guarda una sola venta y se abre su facturación automáticamente. En modo
+   normal se crea la firma y autorización simuladas sin volver a capturar datos.
+   Descarga el expediente de ensayo con XML y PDF (NO es RIDE oficial).
+6. Desde la lista de ventas usa Facturación / Abrir factura para recuperar esa
+   misma venta. Si hubo error, NO vuelvas a registrar la venta. Los ensayos de
+   crédito o IVA no soportado requieren revisión; el registro ya queda guardado.
+7. Para ventas nuevas con tipo de identificación, XML simulado incluye datos
+   ficticios del comprador y contacto. Ventas antiguas sin tipo fiscal y
+   consumidor final conservan consumidor final. No sale información a SRI.
+   Pulsa Imprimir comprobante de prueba en la pantalla de facturación:
+   se abre el diálogo de impresión del navegador/Windows con las impresoras
+   instaladas. Selecciona tu impresora o Guardar como PDF y confirma.
+   El documento impreso NO es RIDE oficial. No se ha probado impresora física.
+   FOTOS DE PRODUCTO: en Inventario, edita un producto existente, selecciona
+   JPG/PNG/WebP (hasta 8 MB), pulsa Guardar foto. También se usan las últimas
+   fotos guardadas mediante Respaldos y conexión. Elige productos por nombre,
+   SKU o código con miniaturas en Nueva venta; también se ven en líneas de
+   venta. Si no hay foto guardada, aparece Sin foto. Las imágenes no se
+   agregan al XML, PDF ni al comprobante impreso. Se guardan solo en SQLite.
+8. Cuentas por cobrar/pagar, usuarios, informes, fotos y respaldo local siguen
+   disponibles como en la V4. La facturación no descuenta el stock una segunda vez.
+
+CERTIFICACIÓN REAL (OPCIONAL, DIFERENTE DE PRODUCCIÓN)
+Solo realizar DESPUÉS de comprobar la simulación y verificar con tu contador
+los datos de emisor y habilitación para ambiente de certificación.
+1. Cierra V5.3.1 normal (incluida consola). Ejecuta "Abrir certificacion SRI.cmd"
+   desde el ZIP extraído o desde la carpeta instalada:
+   %LOCALAPPDATA%\JIMPORT ERP DEMO\SRIV531App.
+2. Entra como admin y abre Facturación SRI V5.3.1. Se habilita la opción "Preparar
+   certificado real para ambiente de pruebas". Usa una venta ficticia pequeña,
+   de una línea, con datos de emisor correctos y el secuencial de certificación
+   que verifiques. El comprador de este ensayo es consumidor final. La certificación externa bloquea ventas con clientes identificados de prueba.
+   No uses el secuencial ni documentos de tu operación real.
+3. Descarga el ZIP de esquemas desde la página oficial del SRI:
+   https://www.sri.gob.ec/facturacion-electronica
+   Selecciona el XSD autónomo de factura versión 1.1.0. Si tiene dependencias
+   externas, la versión las bloquea; no cambies el XSD para forzar validación.
+4. Selecciona tu archivo .p12/.pfx y contraseña ÚNICAMENTE dentro del ERP local.
+   No los compartas por chat, correo, GitHub o Supabase. La firma privada y
+   contraseña no se almacenan; el XML firmado sí contiene el certificado público.
+   El programa comprueba vigencia y RSA, rechaza certificado autoemitido,
+   valida el XSD que seleccionaste contra el XML sin firma, firma y comprueba
+   referencias, digest y firma criptográfica con el certificado.
+   No verifica por sí solo la cadena CA, revocación o correspondencia con el
+   RUC; confirma titularidad y vigencia con el emisor. El XSD lo aporta el usuario:
+   debe proceder del portal oficial; su hash se registra pero no se autentica.
+5. Confirma PREPARAR CERTIFICACION. El documento queda PREPARADO, NO enviado.
+6. Pulsa Recepción y escribe SOLO CERTIFICACION. El servidor local llama
+   exclusivamente al servicio HTTPS del SRI:
+   https://celcer.sri.gob.ec/comprobantes-electronicos-ws/RecepcionComprobantesOffline
+7. Pulsa Consultar autorización y confirma la misma frase. El servicio es:
+   https://celcer.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline
+   Se rechazan redirecciones, endpoints alternos y ambiente 2. Consulta estados:
+   RECIBIDA no equivale a autorización; pendiente o error: consultar otra vez,
+   no crear ni reenviar duplicados. La respuesta se archiva con fecha y estado.
+8. Si el estado es AUTORIZADO_CERTIFICACION sigue SIN VALIDEZ TRIBUTARIA.
+   No enviar al cliente ni usar como declaración. El RIDE oficial está pendiente.
+   Se utiliza algoritmo RSA-SHA1 según ficha 2.34 únicamente para este protocolo
+   heredado; la integridad se verifica localmente, no certifica interoperabilidad.
+   NO se ha probado la conexión real; la prueba automatizada usa transporte
+   simulado, certificados generados y un XSD sintético, no el oficial.
+9. Si devuelve error del SRI, descarga el expediente y revisa con el contador.
+   No hay reenvíos automáticos. No existe botón de producción.
+
+AISLAMIENTO
+Base: %LOCALAPPDATA%\JIMPORT ERP DEMO\DatosSRI_V5\JIMPORT-DEMO.sqlite3
+Puerto 17846, solo localhost. V4 no se modifica; se reutiliza únicamente la base y usuarios DEMO de V5.
+Supabase y acceso remoto siguen desactivados como en V4. Respaldos SQLite
+incluyen expedientes de prueba; no los compartas si contienen el RUC o certificado
+público real. La base no está cifrada. Los reportes no son declaraciones ATS.
+No registrar datos reales de clientes. Contabilidad real pendiente de revisión.
+Pruebas: python test_sri5.py, python test_roles.py, python test_sqlite.py,
+python test_fiscal.py, python test_checkout.py, python test_customer_checkout.py, python test_photos.py, node test-search.cjs, node test-sync.cjs. Instalador no ejecutado en Windows real.
+Fuente técnica oficial: ficha técnica 2.34 (julio 2026):
+https://www.sri.gob.ec/facturacion-electronica
