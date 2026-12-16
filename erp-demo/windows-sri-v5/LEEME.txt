@@ -1,0 +1,79 @@
+JIMPORT ERP V5 — CERTIFICACIÓN SRI (SOLO ENSAYO)
+Software local gratuito. NO es un sistema fiscal listo para producción.
+No envía facturas reales. No toca JIMPORT web ni las tablas de Supabase.
+
+INSTALACIÓN Y PRIMERA PRUEBA (RECOMENDADA)
+1. Extrae todo el ZIP. Si no tienes Python 3.10+, descárgalo de
+   https://www.python.org/downloads/windows/ (marca Add Python to PATH).
+2. Ejecuta "Instalar JIMPORT ERP SQLite.cmd". Abre "Preparar firma local.cmd"
+   para instalar las librerías gratuitas cryptography y lxml desde PyPI.
+3. Abre JIMPORT ERP V5 DEMO desde el escritorio. La consola muestra usuarios
+   admin, contador y vendedor con contraseñas nuevas, aleatorias. Consérvalas.
+   Mantén abierta la consola y usa Restablecer admin DEMO.cmd si es necesario,
+   con el servidor cerrado.
+4. Ingresa como admin, registra una venta ficticia de una sola línea, efectivo
+   o transferencia, IVA explícitamente de ensayo (0, 12 o 15).
+5. En la cabecera, abre "Facturación SRI V5". Selecciona la venta, pulsa
+   Preparar XML y firma ficticia -> Recepción -> Consultar autorización.
+6. Prueba escenarios de devuelta, pendiente, no autorizada. No se reenvía una
+   venta ya preparada. Si necesitas un nuevo ensayo, registra otra venta.
+7. Descarga el ZIP de comprobante: XML sin firma y firmado, solicitudes SOAP,
+   respuestas, historial y resumen PDF. El PDF NO es un RIDE oficial.
+   Estados SIMULADO_* son producidos localmente y NO provienen del SRI.
+   Ninguna de estas pruebas utiliza tu firma real ni se conecta a SRI.
+8. Cuentas por cobrar/pagar, usuarios, informes, fotos y respaldo local siguen
+   disponibles como en la V4. La facturación no descuenta el stock una segunda vez.
+
+CERTIFICACIÓN REAL (OPCIONAL, DIFERENTE DE PRODUCCIÓN)
+Solo realizar DESPUÉS de comprobar la simulación y verificar con tu contador
+los datos de emisor y habilitación para ambiente de certificación.
+1. Cierra V5 normal (incluida consola). Ejecuta "Abrir certificacion SRI.cmd"
+   desde el ZIP extraído o desde la carpeta instalada:
+   %LOCALAPPDATA%\JIMPORT ERP DEMO\SRIV5App.
+2. Entra como admin y abre Facturación SRI V5. Se habilita la opción "Preparar
+   certificado real para ambiente de pruebas". Usa una venta ficticia pequeña,
+   de una línea, con datos de emisor correctos y el secuencial de certificación
+   que verifiques. El comprador de este ensayo es consumidor final.
+   No uses el secuencial ni documentos de tu operación real.
+3. Descarga el ZIP de esquemas desde la página oficial del SRI:
+   https://www.sri.gob.ec/facturacion-electronica
+   Selecciona el XSD autónomo de factura versión 1.1.0. Si tiene dependencias
+   externas, la versión las bloquea; no cambies el XSD para forzar validación.
+4. Selecciona tu archivo .p12/.pfx y contraseña ÚNICAMENTE dentro del ERP local.
+   No los compartas por chat, correo, GitHub o Supabase. La firma privada y
+   contraseña no se almacenan; el XML firmado sí contiene el certificado público.
+   El programa comprueba vigencia y RSA, rechaza certificado autoemitido,
+   valida el XSD que seleccionaste contra el XML sin firma, firma y comprueba
+   referencias, digest y firma criptográfica con el certificado.
+   No verifica por sí solo la cadena CA, revocación o correspondencia con el
+   RUC; confirma titularidad y vigencia con el emisor. El XSD lo aporta el usuario:
+   debe proceder del portal oficial; su hash se registra pero no se autentica.
+5. Confirma PREPARAR CERTIFICACION. El documento queda PREPARADO, NO enviado.
+6. Pulsa Recepción y escribe SOLO CERTIFICACION. El servidor local llama
+   exclusivamente al servicio HTTPS del SRI:
+   https://celcer.sri.gob.ec/comprobantes-electronicos-ws/RecepcionComprobantesOffline
+7. Pulsa Consultar autorización y confirma la misma frase. El servicio es:
+   https://celcer.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline
+   Se rechazan redirecciones, endpoints alternos y ambiente 2. Consulta estados:
+   RECIBIDA no equivale a autorización; pendiente o error: consultar otra vez,
+   no crear ni reenviar duplicados. La respuesta se archiva con fecha y estado.
+8. Si el estado es AUTORIZADO_CERTIFICACION sigue SIN VALIDEZ TRIBUTARIA.
+   No enviar al cliente ni usar como declaración. El RIDE oficial está pendiente.
+   Se utiliza algoritmo RSA-SHA1 según ficha 2.34 únicamente para este protocolo
+   heredado; la integridad se verifica localmente, no certifica interoperabilidad.
+   NO se ha probado la conexión real; la prueba automatizada usa transporte
+   simulado, certificados generados y un XSD sintético, no el oficial.
+9. Si devuelve error del SRI, descarga el expediente y revisa con el contador.
+   No hay reenvíos automáticos. No existe botón de producción.
+
+AISLAMIENTO
+Base: %LOCALAPPDATA%\JIMPORT ERP DEMO\DatosSRI_V5\JIMPORT-DEMO.sqlite3
+Puerto 17846, solo localhost. V4 no se modifica; nueva base y usuarios de prueba.
+Supabase y acceso remoto siguen desactivados como en V4. Respaldos SQLite
+incluyen expedientes de prueba; no los compartas si contienen el RUC o certificado
+público real. La base no está cifrada. Los reportes no son declaraciones ATS.
+No registrar datos reales de clientes. Contabilidad real pendiente de revisión.
+Pruebas: python test_sri5.py, python test_roles.py, python test_sqlite.py,
+python test_fiscal.py, node test-sync.cjs. Instalador no ejecutado en Windows real.
+Fuente técnica oficial: ficha técnica 2.34 (julio 2026):
+https://www.sri.gob.ec/facturacion-electronica
