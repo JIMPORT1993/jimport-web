@@ -1,0 +1,1 @@
+Actualización de archivos sobre ../windows-sri-v53. Los archivos no incluidos se mantienen sin cambios. Usuario admin 12345 solo para el entorno DEMO de localhost. No usar en producción ni con información real.
