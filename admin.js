@@ -297,7 +297,7 @@
     finally{button.disabled=false;}
   });
   $('filterLowStock').addEventListener('click',()=>{onlyLowStock=!onlyLowStock;$('filterLowStock').textContent=onlyLowStock?'Mostrar todos los productos':'🔴 Ver solo stock bajo';$('filterLowStock').setAttribute('aria-pressed',String(onlyLowStock));draw();});
-  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";if($("pGalleryImages"))$("pGalleryImages").value=Array.isArray(p?.gallery_images)?p.gallery_images.join("\n"):"";$("pDescription").value=p?.description||"";window.JPVisualEditor?.load(p);updateCategoryChoices();form.hidden=false;const section=form.closest("details.compact-admin-section");if(section)section.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});}
+  function openForm(p=null){$("formTitle").textContent=p?"Editar producto":"Nuevo producto";$("productId").value=p?.id||"";$("pName").value=p?.name||"";$("pBrand").value=p?.brand||"";$("pModel").value=p?.model||"";$("pPrice").value=p?.price??"";$("pWholesalePrice").value=p?.wholesale_price??"";$("pStock").value=p?.stock||"En stock";$("pQuantity").value=privateInventory[p?.id]?.quantity??0;$("pMinimum").value=privateInventory[p?.id]?.min_quantity??1;$("pCost").value=privateInventory[p?.id]?.landed_cost??0;$("pCategory").value=p?.category||"VARIOS";$("pImage").value=p?.image_url||"";if($("pGalleryImages"))$("pGalleryImages").value=Array.isArray(p?.gallery_images)?p.gallery_images.join("\n"):"";$("pDescription").value=p?.description||"";window.JPVisualEditor?.load(p);updateCategoryChoices();form.hidden=false;window.JIMPORT_ERP_BARCODES?.openForm(p);const section=form.closest("details.compact-admin-section");if(section)section.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});}
   // Puente público para que SMART CATALOG MATCH abra el editor real del producto.
   window.JIMPORT_UPDATE_PHOTOS=(id,photos)=>{const p=rows.find(x=>String(x.id)===String(id));if(!p||!authorized)return;p.image_url=photos[0];p.gallery_images=photos.slice(1);if($("productId").value===String(id)){ $("pImage").value=p.image_url;if($("pGalleryImages"))$("pGalleryImages").value=p.gallery_images.join("\n");}draw();};
   window.JIMPORT_GET_PRODUCTS=()=>rows.map(p=>({...p,id:p.id??p.product_id??p.productId??p.uuid??p.ID??null}));
@@ -377,6 +377,7 @@
       ?client.from("products").update(payload).eq("id",id).select("id,name,price,wholesale_price,stock,category,active").maybeSingle()
       :client.from("products").insert(payload).select("id,name,price,wholesale_price,stock,category,active").single();
     try {
+      const barcodeRequest=await window.JIMPORT_ERP_BARCODES?.beforeSave(id);
       let result=await save(item);
       if(result.error && /gallery_images/i.test(result.error.message||'')) {
         const legacyGallery={...item}; delete legacyGallery.gallery_images;
@@ -402,6 +403,8 @@
         throw new Error(error.message);
       }
       const savedProductId=result.data.id;
+      // Preserve the new ID even if a later step fails, so retry cannot create a duplicate.
+      $("productId").value=savedProductId;
       const inventory={
         product_id:savedProductId,
         quantity:Number($('pQuantity').value),
@@ -418,6 +421,7 @@
         showSaveDiagnostic({stage:'inventario',operation:'UPSERT',id:savedProductId,error,payload:inventory,extra:'El producto sí se guardó; el inventario no devolvió una fila confirmada.'});
         throw new Error(error.message);
       }
+      try{await window.JIMPORT_ERP_BARCODES?.afterSave(savedProductId,barcodeRequest);}catch(e){throw Error("Producto e inventario guardados; falta guardar el código: "+e.message+". Corrige el código y vuelve a guardar esta ficha.");}
       if(!id)form.hidden=true;
       autoStatus.textContent='✓ Producto, precios e inventario guardados correctamente.';
       note('Producto, precios e inventario guardados correctamente.');

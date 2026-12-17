@@ -1,7 +1,7 @@
 /* JIMPORT · Exportación privada para ERP V11.0.
  * Los 116 identificadores de la plantilla anterior conservan los SKU ya entregados al ERP.
  * Los nuevos productos reciben un SKU derivado de su UUID, independiente de cambios de modelo.
- * No contiene costos ni cantidades, ni realiza escrituras en Supabase.
+ * Exportación privada con inventario y costos; no realiza escrituras en Supabase.
  */
 (function(root){
   "use strict";
@@ -162,7 +162,7 @@
       if(missing.length)incomplete++;
       if(p.active===false)hidden++;
       invRows.push([sku,clean(link?.barcode),name,qty,min,cost,price,clean(p.brand),clean(p.model),clean(p.category),text(p.image_url),text(p.description),text(p.id)]);
-      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):"Solo falta código de barras",text(p.id),text(item?.updated_at)]);
+      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):clean(link?.barcode)?"Listo para revisar en ERP":"Falta código de barras",text(p.id),text(item?.updated_at)]);
     }
     return {invRows,details,total:products.length,incomplete,missingCost,hidden};
   }
