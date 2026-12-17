@@ -483,6 +483,11 @@
       importNote("Leyendo archivo…");
       const data=await file.arrayBuffer();
       const book=window.XLSX.read(data,{type:"array"});
+      if(window.JIMPORT_ERP_SYNC?.isERP(book,window.XLSX)){
+        importButton.disabled=true;
+        if(await window.JIMPORT_ERP_SYNC.run(book,window.XLSX,client,importNote))await refresh();
+        return;
+      }
       const sheet=book.Sheets[book.SheetNames[0]];
       const raw=window.XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true});
       if(!raw.length){importNote("El archivo no contiene filas de productos.");return;}
@@ -839,3 +844,4 @@
   // No mostrar el panel hasta que checkAdmin confirme la autorización.
 
 })();
+
