@@ -55,7 +55,8 @@ begin
       values (v_name,v_brand,coalesce(v_model,v_sku),v_category,v_price,case when v_qty>0 then 'En stock' else 'Agotado' end,v_image,v_desc,false)
       returning id into v_id;
       insert into public.jimport_inventory_private(product_id,quantity,min_quantity,landed_cost)
-      values(v_id,v_qty,coalesce(v_min,1),coalesce(v_cost,0));
+      values(v_id,v_qty,coalesce(v_min,1),coalesce(v_cost,0))
+      on conflict(product_id) do update set quantity=excluded.quantity,min_quantity=excluded.min_quantity,landed_cost=excluded.landed_cost,updated_at=now();
       insert into public.jimport_erp_links(product_id,sku,barcode) values(v_id,v_sku,v_bar);
       v_added:=v_added+1;
     else
@@ -73,13 +74,16 @@ begin
       if found and lower(v_link_sku)<>lower(v_sku) then raise exception 'El artículo ya tiene otro SKU estable (%). No se cambia.',v_link_sku; end if;
       if v_existing_bar is not null and v_bar is not null and lower(v_existing_bar)<>lower(v_bar) and coalesce(r->>'expected_barcode','')<>v_existing_bar then raise exception 'Cambió el código de barras web: %',v_sku; end if;
       if v_prices and v_price is not null then update public.products set price=v_price where id=v_id; end if;
-      if v_stock and v_qty is not null then
-        update public.products set stock=case when v_qty>0 then 'En stock' when stock in ('Bajo pedido','Producto llegando') then stock else 'Agotado' end where id=v_id;
-      end if;
-      if v_stock or v_costs then
+      if (v_stock and (v_qty is not null and v_qty is distinct from v_inv.quantity or v_min is not null and v_min is distinct from v_inv.min_quantity)) or (v_costs and v_cost is not null and v_cost is distinct from v_inv.landed_cost) then
         update public.jimport_inventory_private set quantity=case when v_stock then coalesce(v_qty,quantity) else quantity end,
           min_quantity=case when v_stock then coalesce(v_min,min_quantity) else min_quantity end,
-          landed_cost=case when v_costs then coalesce(v_cost,landed_cost) else landed_cost end where product_id=v_id;
+          landed_cost=case when v_costs then coalesce(v_cost,landed_cost) else landed_cost end,updated_at=now() where product_id=v_id;
+        -- Existing inventory trigger derives availability from stock on every update.
+        -- Preserve the merchant's status unless quantities actually changed.
+        update public.products set stock=case
+          when v_stock and v_qty is not null and v_qty is distinct from v_inv.quantity then
+            case when v_qty>0 then 'En stock' when v_product.stock in ('Bajo pedido','Producto llegando') then v_product.stock else 'Agotado' end
+          else v_product.stock end where id=v_id;
       end if;
       insert into public.jimport_erp_links(product_id,sku,barcode) values(v_id,v_sku,v_bar)
       on conflict(product_id) do update set barcode=coalesce(excluded.barcode,public.jimport_erp_links.barcode),updated_at=now();
