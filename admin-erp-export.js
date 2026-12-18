@@ -1,4 +1,4 @@
-/* JIMPORT · Exportación privada para ERP V11.0.
+/* JIMPORT · Exportación privada para ERP V11.2.
  * Los 116 identificadores de la plantilla anterior conservan los SKU ya entregados al ERP.
  * Los nuevos productos reciben un SKU derivado de su UUID, independiente de cambios de modelo.
  * Exportación privada con inventario y costos; no realiza escrituras en Supabase.
@@ -123,8 +123,8 @@
   "46230ff1-f6db-4c89-8e0c-8a3960fb1ea5": "15609",
   "98243a60-e51a-4546-8fb6-f06b26293a9b": "GK-989"
 });
-  const HEAD = ["sku","barcode","name","stock","min","cost","price","brand","model","category","image_url","description","web_id"];
-  const DETAIL_HEAD = ["SKU ERP","Código de barras","Nombre","Marca","Modelo / SKU web","Categoría","Cantidad disponible","Stock mínimo","Costo de llegada registrado USD","Precio público USD","Precio mayorista USD","Precio anterior USD","Disponibilidad web","Visible en web","Estado de revisión","ID producto web","Fecha de actualización inventario"];
+  const HEAD = ["sku","barcode","name","stock","min","cost","price","brand","model","category","image_url","description","web_id","barcode2","barcode3"];
+  const DETAIL_HEAD = ["SKU ERP","Código de barras","Nombre","Marca","Modelo / SKU web","Categoría","Cantidad disponible","Stock mínimo","Costo de llegada registrado USD","Precio público USD","Precio mayorista USD","Precio anterior USD","Disponibilidad web","Visible en web","Estado de revisión","ID producto web","Fecha de actualización inventario","Código de barras 2","Código de barras 3"];
   const text = v => String(v ?? "");
   const clean = v => text(v).trim().replace(/[\x00-\x1f\x7f]/g," ");
   function numberOrBlank(value, integer) {
@@ -140,7 +140,7 @@
   }
   function prepare(products, inventory, links=[]){
     if(!Array.isArray(products)||!products.length) throw Error("No hay productos para exportar.");
-    if(products.length>5000) throw Error("El ERP V11.0 admite hasta 5000 productos por archivo.");
+    if(products.length>5000) throw Error("El ERP V11.2 admite hasta 5000 productos por archivo.");
     const index = new Map(inventory.map(i=>[text(i.product_id),i]));
     const mapped=new Map(links.map(i=>[text(i.product_id),i]));
     const seen=new Set(), invRows=[HEAD], details=[DETAIL_HEAD]; let incomplete=0, missingCost=0, hidden=0;
@@ -161,8 +161,8 @@
       if(price===null||price<=0)missing.push("precio");
       if(missing.length)incomplete++;
       if(p.active===false)hidden++;
-      invRows.push([sku,clean(link?.barcode),name,qty,min,cost,price,clean(p.brand),clean(p.model),clean(p.category),text(p.image_url),text(p.description),text(p.id)]);
-      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):clean(link?.barcode)?"Listo para revisar en ERP":"Falta código de barras",text(p.id),text(item?.updated_at)]);
+      invRows.push([sku,clean(link?.barcode),name,qty,min,cost,price,clean(p.brand),clean(p.model),clean(p.category),text(p.image_url),text(p.description),text(p.id),clean(link?.barcode2),clean(link?.barcode3)]);
+      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):clean(link?.barcode)?"Listo para revisar en ERP":"Falta código de barras",text(p.id),text(item?.updated_at),clean(link?.barcode2),clean(link?.barcode3)]);
     }
     return {invRows,details,total:products.length,incomplete,missingCost,hidden};
   }
@@ -184,16 +184,16 @@
       }
       XLSX.utils.book_append_sheet(w,sheet,name);
     }
-    add("Inventario",result.invRows,[42,22,78,14,14,16,16,22,24,26,45,70,42],[5,6],[0,1,2,7,8,9,10,11,12]);
-    add("Catálogo completo",result.details,[42,22,76,20,30,30,20,16,28,20,22,20,22,18,54,42,28],[8,9,10,11],[0,1,2,4,15]);
+    add("Inventario",result.invRows,[42,22,78,14,14,16,16,22,24,26,45,70,42,22,22],[5,6],[0,1,2,7,8,9,10,11,12,13,14]);
+    add("Catálogo completo",result.details,[42,22,76,20,30,30,20,16,28,20,22,20,22,18,54,42,28,22,22],[8,9,10,11],[0,1,2,4,15,17,18]);
     add("Instrucciones",[
-      ["JIMPORT · Exportación de catálogo para ERP V11.0"],
+      ["JIMPORT · Exportación de catálogo para ERP V11.2"],
       ["Generado (fecha local Ecuador)",new Intl.DateTimeFormat("es-EC",{dateStyle:"short",timeStyle:"short",timeZone:"America/Guayaquil"}).format(now)],
       ["Productos (incluye ocultos)",result.total],
       ["Ocultos en tienda",result.hidden],
       ["Faltan datos por verificar",result.incomplete],
       ["Costo sin confirmar",result.missingCost],
-      ["Importar","En ERP V11.0 > Importar / exportar: selecciona Desde mi web · combinar catálogo; revisa y confirma."],
+      ["Importar","En ERP V11.2 > Importar / exportar: selecciona Desde mi web · combinar catálogo; revisa y confirma."],
       ["Código de barras","Completa o escanea en el editor del ERP. El SKU permanece estable para no duplicar los productos."],
       ["Costos","Un costo cero o ausente deja cost en blanco; el valor original aparece en Catálogo completo. Verifica antes de confirmar."],
       ["Precios","price es el precio público de la tienda, en USD. Mayorista y anterior se conservan en Catálogo completo; promociones no se aplican al precio base."],
@@ -211,7 +211,7 @@
       if(error)throw Error("No se pudo leer "+(table==="products"?"el catálogo":"el inventario privado")+": "+error.message);
       if(!Array.isArray(data))throw Error("Respuesta inesperada de inventario.");
       all.push(...data);
-      if(all.length>5000)throw Error("El ERP V11.0 admite hasta 5000 productos por archivo.");
+      if(all.length>5000)throw Error("El ERP V11.2 admite hasta 5000 productos por archivo.");
       if(data.length<500)return all;
     }
     return all;
@@ -222,7 +222,7 @@
     const [products,inventory,links]=await Promise.all([
       paged(client,"products","id,name,brand,model,category,price,wholesale_price,old_price,stock,active,image_url,description","id"),
       paged(client,"jimport_inventory_private","product_id,quantity,min_quantity,landed_cost,updated_at","product_id"),
-      paged(client,"jimport_erp_links","product_id,sku,barcode","product_id")
+      paged(client,"jimport_erp_links","product_id,sku,barcode,barcode2,barcode3","product_id")
     ]);
     // La descarga de costos se limita a RLS existente y a una sesión administrativa vigente.
     const verified=await client.rpc("jimport_is_admin");
@@ -249,7 +249,7 @@
         const now=new Date();
         const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
         root.XLSX.writeFile(workbook(root.XLSX,result,now),"JIMPORT-Catalogo-ERP-"+date+".xlsx",{compression:true});
-        status.textContent=result.total+" productos exportados ("+result.hidden+" ocultos). "+(result.incomplete?result.incomplete+" requieren revisar datos, principalmente costos. ":"")+"Importa en ERP V11.0 con Desde mi web. Se conservan marca, modelo, categoría, enlaces de fotos e identificadores.";
+        status.textContent=result.total+" productos exportados ("+result.hidden+" ocultos). "+(result.incomplete?result.incomplete+" requieren revisar datos, principalmente costos. ":"")+"Importa en ERP V11.2 con Desde mi web. Se conservan marca, modelo, categoría, enlaces de fotos e identificadores.";
       }catch(e){status.textContent="No se pudo exportar: "+(e?.message||String(e));}
       finally{button.disabled=false;}
     });

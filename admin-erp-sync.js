@@ -4,7 +4,12 @@
 "use strict";
 const text=v=>String(v??"").trim(),key=v=>text(v).toLocaleLowerCase("es"),norm=v=>key(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const head=v=>key(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_/]+/g," ").replace(/\s+/g," ").trim();
-const aliases={sku:["sku","sku erp","codigo"],barcode:["barcode","codigo de barras","codigo barras","ean"],name:["name","nombre","producto"],brand:["brand","marca"],model:["model","modelo","modelo sku web"],category:["category","categoria"],stock:["stock","quantity","cantidad","cantidad disponible"],min:["min","minimo","stock minimo"],price:["price","precio","precio publico usd"],cost:["cost","costo","costo de llegada registrado usd"],image_url:["image url","url de imagen"],description:["description","descripcion"],web_id:["web id","id producto web"]};
+const aliases={sku:["sku","sku erp","codigo"],barcode:["barcode","codigo de barras","codigo barras","ean"],barcode2:["barcode2","codigo de barras 2","codigo de barras alternativo 1"],barcode3:["barcode3","codigo de barras 3","codigo de barras alternativo 2"],name:["name","nombre","producto"],brand:["brand","marca"],model:["model","modelo","modelo sku web"],category:["category","categoria"],stock:["stock","quantity","cantidad","cantidad disponible"],min:["min","minimo","stock minimo"],price:["price","precio","precio publico usd"],cost:["cost","costo","costo de llegada registrado usd"],image_url:["image url","url de imagen"],description:["description","descripcion"],web_id:["web id","id producto web"]};
+const BARS=['barcode','barcode2','barcode3'];
+const barValues=r=>BARS.map(k=>text(r?.[k])).filter(Boolean);
+const barFields=a=>Object.fromEntries(BARS.map((k,i)=>[k,a[i]||null]));
+const expected=l=>Object.fromEntries(BARS.map(k=>['expected_'+k,l?.[k]||""]));
+function mergeBars(l,r){const out=barValues(l);for(const v of barValues(r))if(!out.some(a=>key(a)===key(v)))out.push(v);if(out.length>3)throw Error("Ya hay 3 códigos distintos. Revisa los códigos en la ficha.");return out}
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 function sheetName(book){return book.SheetNames.find(n=>["inventario","codigos"].includes(norm(n)))}
 function isERP(book,XLSX){const n=sheetName(book);if(!n)return false;const h=XLSX.utils.sheet_to_json(book.Sheets[n],{header:1,blankrows:false,defval:"",range:0})[0]||[];return h.some(v=>aliases.sku.includes(head(v)))}
@@ -20,35 +25,38 @@ function readRows(book,XLSX){
  const number=(v,name,integer)=>{if(v===""||v==null)return null;let n=typeof v==="number"?v:Number(text(v).replace(",","."));if(!Number.isFinite(n)||n<0||(integer? !Number.isSafeInteger(n)||n>1e9:Math.abs(n*100-Math.round(n*100))>1e-5||n>1e7))throw Error(name+" inválido");return n};
  for(let i=0;i<rows.length;i++){const row=rows[i];if(!row.some(v=>v!==""&&v!=null))continue;let r={line:i+2};
   try{
-   for(const k of ["sku","barcode","name","brand","model","category","image_url","description","web_id"]){
-    const v=val(row,k,i);if(["sku","barcode"].includes(k)&&v!==""&&v!=null&&typeof v!=="string")throw Error(k+" debe ser texto para conservar ceros");
+   for(const k of ["sku",...BARS,"name","brand","model","category","image_url","description","web_id"]){
+    const v=val(row,k,i);if(["sku",...BARS].includes(k)&&v!==""&&v!=null&&typeof v!=="string")throw Error(k+" debe ser texto para conservar ceros");
     r[k]=text(v);
-    const limits={sku:80,barcode:80,name:120,brand:60,model:80,category:100,image_url:2000,description:5000,web_id:36};
+    const limits={sku:80,barcode:80,barcode2:80,barcode3:80,name:120,brand:60,model:80,category:100,image_url:2000,description:5000,web_id:36};
     if(r[k].length>limits[k]||(/[\x00-\x1f\x7f]/.test(r[k])&&k!=="description"))throw Error(k+" inválido o demasiado largo");
    }
    if(!r.sku)throw Error("SKU vacío");if(r.web_id&&!uuid.test(r.web_id))throw Error("ID web inválido");
    if(r.image_url&& !/^https?:\/\//i.test(r.image_url))throw Error("URL de imagen inválida");
    if(seen.has(key(r.sku)))throw Error("SKU repetido en el archivo: "+r.sku);seen.add(key(r.sku));
-   if(r.barcode){if(bars.has(key(r.barcode)))throw Error("Código de barras repetido: "+r.barcode);bars.add(key(r.barcode))}
+   for(const b of barValues(r)){if(!/^[\x21-\x7e]{1,80}$/.test(b))throw Error("Código inválido: "+b);if(bars.has(key(b)))throw Error("Código repetido: "+b);bars.add(key(b))}
    for(const k of ["stock","min","price","cost"])r[k]=number(val(row,k,i),k,["stock","min"].includes(k));
   }catch(e){r.error=e.message}
   out.push(r);
  }
  if(!out.length)throw Error("No hay filas de productos.");
  // Repeated identification is a file-wide error, not permission to import one of the duplicates.
- const counts=new Map(),barCounts=new Map();for(const r of out){if(r.sku)counts.set(key(r.sku),(counts.get(key(r.sku))||0)+1);if(r.barcode)barCounts.set(key(r.barcode),(barCounts.get(key(r.barcode))||0)+1)}
- for(const r of out)if(counts.get(key(r.sku))>1||r.barcode&&barCounts.get(key(r.barcode))>1)r.error="Identificador repetido en el Excel; revisa ambas filas.";
+ const owners=new Map();for(const r of out)for(const c of new Set([r.sku,...barValues(r)].filter(Boolean).map(key))){if(!owners.has(c))owners.set(c,new Set());owners.get(c).add(r.line)}
+ for(const r of out)if([r.sku,...barValues(r)].some(c=>owners.get(key(c))?.size>1))r.error="Identificador repetido en el Excel; revisa ambas filas.";
  return out
 }
 function plan(rows,snapshot,skuFor,options={stock:true,price:true,cost:false}){
  const entries=snapshot.products,inv=new Map(snapshot.inventory.map(x=>[String(x.product_id),x])),links=new Map(snapshot.links.map(x=>[String(x.product_id),x]));
  const bySku=new Map(),byBar=new Map(),byId=new Map(entries.map(p=>[String(p.id).toLowerCase(),p]));
- for(const p of entries){const l=links.get(String(p.id)),s=key(skuFor(p,l));if(bySku.has(s))throw Error("SKU web repetido: "+s);bySku.set(s,p);if(l?.barcode)byBar.set(key(l.barcode),p)}
+ for(const p of entries){const l=links.get(String(p.id)),s=key(skuFor(p,l));if(bySku.has(s))throw Error("SKU web repetido: "+s);bySku.set(s,p);for(const b of barValues(l))byBar.set(key(b),p)}
  let actions=[],issues=[],targets=new Map();
  for(const r of rows){
   const block=reason=>issues.push({line:r.line,sku:r.sku||"—",name:r.name||"",reason});
   if(r.error){block(r.error);continue}
-  let p=bySku.get(key(r.sku)),pId=r.web_id?byId.get(key(r.web_id)):null,pBar=r.barcode?byBar.get(key(r.barcode)):null;
+  let p=bySku.get(key(r.sku)),pId=r.web_id?byId.get(key(r.web_id)):null;
+  const found=[p,pId,byBar.get(key(r.sku)),...barValues(r).flatMap(b=>[byBar.get(key(b)),bySku.get(key(b))])].filter(Boolean);
+  if(found.some(a=>a.id!==found[0].id)){block("SKU, ID web o barras corresponden a productos distintos.");continue}
+  const pBar=found[0]||null;
   if(r.web_id&&!pId){block("El ID web no existe; revisa antes de volver a crear.");continue}
   if([p,pId,pBar].filter(Boolean).some(v=>v.id!==(p||pId||pBar).id)){block("SKU, ID web o barras apuntan a fichas distintas.");continue}
   p=p||pId||pBar;
@@ -61,20 +69,21 @@ function plan(rows,snapshot,skuFor,options={stock:true,price:true,cost:false}){
     if(key(stable)!==key(r.sku)){block("Esta ficha tiene un SKU diferente: "+stable+". Usa el SKU de la web.");continue}
     const v=inv.get(String(p.id));
     if((options.stock&&(r.stock!==null||r.min!==null)||options.cost&&r.cost!==null)&&!v){block("No hay inventario privado para esta ficha; complétalo en la web.");continue}
-    const a={id:p.id,sku:stable,barcode:r.barcode||null,expected_barcode:l?.barcode||"",expected_name:p.name,expected_price:Number(p.price),expected_quantity:v?.quantity??null,expected_min:v?.min_quantity??null,expected_cost:v?.landed_cost??null,quantity:r.stock,min_quantity:r.min,cost:r.cost,price:r.price,
+    let merged;try{merged=mergeBars(l,r)}catch(e){block(e.message);continue}
+    const a={id:p.id,sku:stable,...barFields(merged),...expected(l),expected_name:p.name,expected_price:Number(p.price),expected_quantity:v?.quantity??null,expected_min:v?.min_quantity??null,expected_cost:v?.landed_cost??null,quantity:r.stock,min_quantity:r.min,cost:r.cost,price:r.price,
       update_stock:!!options.stock&&(r.stock!==null||r.min!==null),update_price:!!options.price&&r.price!==null&&r.price>0,update_cost:!!options.cost&&r.cost!==null};
     const changes=[];if(a.update_stock&&r.stock!==null&&r.stock!==Number(v?.quantity))changes.push("Stock "+v.quantity+" → "+r.stock);
     if(a.update_stock&&r.min!==null&&r.min!==Number(v?.min_quantity))changes.push("Mínimo "+v.min_quantity+" → "+r.min);
     if(a.update_price&&r.price!==Number(p.price))changes.push("Precio $"+Number(p.price).toFixed(2)+" → $"+r.price.toFixed(2));
     if(a.update_cost&&r.cost!==Number(v?.landed_cost))changes.push("Costo privado actualizado");
-    if(a.barcode&&a.barcode!==l?.barcode)changes.push("Barras "+a.barcode);
+    if(BARS.some(k=>text(a[k])!==text(l?.[k])))changes.push("Barras: "+merged.join(" / "));
     if(!l)changes.push("Vincular SKU");
     if(!changes.length){issues.push({line:r.line,sku:r.sku,name:p.name,reason:"Sin cambios",unchanged:true});continue}
     actions.push({row:r,kind:"update",label:p.name,changes,payload:a});
     if(!targets.has(p.id))targets.set(p.id,[]);targets.get(p.id).push(r.line);
   }else{
     if(!r.name||!r.brand||r.price===null||r.price<=0||r.stock===null){block("Producto nuevo: completa nombre, marca, precio positivo y stock en el ERP.");continue}
-    actions.push({row:r,kind:"new",label:r.name,changes:["Nuevo oculto","Marca "+r.brand,"Stock "+r.stock,"Precio $"+r.price.toFixed(2)],payload:{id:null,sku:r.sku,barcode:r.barcode||null,name:r.name,brand:r.brand,model:r.model||r.sku,category:r.category||"VARIOS",image_url:r.image_url||null,description:r.description||null,quantity:r.stock,min_quantity:r.min,cost:r.cost,price:r.price}});
+    actions.push({row:r,kind:"new",label:r.name,changes:["Nuevo oculto","Marca "+r.brand,"Stock "+r.stock,"Precio $"+r.price.toFixed(2)],payload:{id:null,sku:r.sku,...barFields(barValues(r)),name:r.name,brand:r.brand,model:r.model||r.sku,category:r.category||"VARIOS",image_url:r.image_url||null,description:r.description||null,quantity:r.stock,min_quantity:r.min,cost:r.cost,price:r.price}});
   }
  }
  const dupTargets=new Set([...targets.values()].filter(v=>v.length>1).flat());
