@@ -150,13 +150,13 @@ async function requestCatalog(client,note,{wait=ms=>new Promise(r=>setTimeout(r,
   if(error)throw Error(error.message);
   if(data?.status==="ready")return data;
   if(data?.status==="replaced")throw Error("Otra actualización sustituyó esta solicitud. Vuelve a intentarlo.");
-  if(data?.status==="expired")throw Error("Expiró la solicitud. Abre JIMPORT ERP V11.3 en la PC principal y vuelve a intentarlo.");
+  if(data?.status==="expired")throw Error("Expiró la solicitud. Abre JIMPORT ERP V11.9 en la PC principal y vuelve a intentarlo.");
   if(data?.status!=="waiting")throw Error("Respuesta inesperada del ERP.");
   note("Esperando a la PC principal de JIMPORT ERP… ("+Math.min(225,i*3)+" s). Puedes pulsar Sincronizar ahora en el ERP para adelantar.");
   await wait(3000);
  }
  if(signal?.aborted)return null;
- throw Error("La PC principal no respondió. Abre JIMPORT ERP V11.3, verifica la conexión en Importar / exportar y vuelve a intentar. También puedes usar Importar Excel.");
+ throw Error("La PC principal no respondió. Abre JIMPORT ERP V11.9, verifica la conexión en Importar / exportar y vuelve a intentar. También puedes usar Importar Excel.");
 }
 async function runRemote(XLSX,client,note){
  const c=new AbortController(),dialog=document.createElement("dialog");
