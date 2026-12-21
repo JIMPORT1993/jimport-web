@@ -93,12 +93,18 @@ function plan(rows,snapshot,skuFor,options={stock:true,price:true,cost:false}){
  const dupNew=new Set([...newKeys.values()].filter(x=>x.length>1).flat());if(dupNew.size)actions=actions.filter(a=>{if(dupNew.has(a.row.line)){issues.push({line:a.row.line,sku:a.row.sku,name:a.label,reason:"Posible duplicado de nombre/modelo dentro del archivo."});return false}return true});
  return {actions,issues}
 }
-function review(rows,snapshot,skuFor){
+function review(rows,snapshot,skuFor,options={}){
  return new Promise(resolve=>{
   const dialog=document.createElement("dialog");dialog.style.cssText="width:min(1080px,94vw);max-height:90vh;overflow:auto;border:1px solid #cad5e1;border-radius:16px;padding:22px;background:#f4f8fc;color:#142438;box-shadow:0 18px 65px #0005";
   const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   dialog.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0">Importar desde JIMPORT ERP</h2><p>Las fichas existentes conservan nombre, marca, categoría, fotos y descripción. Los artículos nuevos quedan ocultos hasta que los actives.</p></div><button type="button" id="erpCancel" class="button button-outline">Cancelar</button></div><div style="display:flex;flex-wrap:wrap;gap:16px;padding:12px;background:white;border-radius:10px"><label><input id="erpStock" type="checkbox"> Actualizar stock y mínimo</label><label><input id="erpPrice" type="checkbox"> Actualizar precio público</label><label><input id="erpCost" type="checkbox"> Actualizar costo privado</label></div><p id="erpSummary" role="status"></p><div style="max-height:48vh;overflow:auto;border:1px solid #d0dbe8;background:white;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr><th>Aplicar</th><th>SKU / fila</th><th>Producto</th><th>Cambios o motivo</th></tr></thead><tbody id="erpPreview"></tbody></table></div><p>Revisa que las cantidades y precios correspondan al inventario actual. No se borrarán productos.</p><button class="button" id="erpApply" type="button">Confirmar selección</button>';
   document.body.append(dialog);const d=id=>dialog.querySelector("#"+id);let work,done=false;
+  if(options.receivedAt){
+   const when=new Date(options.receivedAt);if(!Number.isNaN(when.getTime())){
+    const info=document.createElement("p");info.textContent="Datos del ERP recibidos: "+when.toLocaleString("es-EC",{timeZone:"America/Guayaquil"})+". Confirma pronto; si hay nuevas ventas, vuelve a consultar.";
+    dialog.querySelector("#erpSummary").before(info)
+   }
+  }
   function draw(){work=plan(rows,snapshot,skuFor,{stock:d("erpStock").checked,price:d("erpPrice").checked,cost:d("erpCost").checked});
    d("erpSummary").textContent=work.actions.filter(a=>a.kind==="new").length+" nuevos ocultos · "+work.actions.filter(a=>a.kind==="update").length+" existentes para actualizar · "+work.issues.filter(a=>!a.unchanged).length+" necesitan revisar · "+work.issues.filter(a=>a.unchanged).length+" sin cambios.";
    d("erpPreview").innerHTML=work.actions.map((a,i)=>'<tr style="border-bottom:1px solid #e3e9ef"><td style="padding:7px"><input type="checkbox" data-erp-row="'+i+'" checked aria-label="Aplicar '+e(a.row.sku)+'"></td><td style="padding:7px">'+e(a.row.sku)+'</td><td style="padding:7px">'+e(a.label)+'</td><td style="padding:7px">'+e(a.changes.join(" · "))+'</td></tr>').join("")+work.issues.map(a=>'<tr style="border-bottom:1px solid #e3e9ef"><td></td><td style="padding:7px">'+e(a.sku)+' · '+a.line+'</td><td style="padding:7px">'+e(a.name)+'</td><td style="padding:7px;color:'+(a.unchanged?"#57677a":"#a84823")+'">'+e(a.reason)+'</td></tr>').join("");
@@ -108,18 +114,65 @@ function review(rows,snapshot,skuFor){
   for(const id of ["erpStock","erpPrice","erpCost"])d(id).onchange=draw;
   d("erpCancel").onclick=()=>finish(null);dialog.oncancel=evt=>{evt.preventDefault();finish(null)};
   d("erpApply").onclick=()=>{const selected=[...dialog.querySelectorAll("[data-erp-row]:checked")].map(x=>work.actions[Number(x.dataset.erpRow)].payload);if(!selected.length){d("erpSummary").textContent="Selecciona al menos un producto.";return}if(selected.length>500){d("erpSummary").textContent="Selecciona hasta 500 productos por operación.";return}finish({selected,issues:work.issues})};
-  draw();dialog.showModal()
+  d("erpStock").checked=options.stock===true;draw();dialog.showModal()
  })
 }
-async function run(book,XLSX,client,note){
+async function runRows(rows,client,note,options={}){
  const exporter=root.JIMPORT_ERP_EXPORT;if(!exporter)throw Error("Recarga el administrador: falta el módulo de intercambio ERP.");
- const rows=readRows(book,XLSX);note("Verificando catálogo actual y SKU…");const snapshot=await exporter.fetchSnapshot(client);
- const decision=await review(rows,snapshot,exporter.skuFor);if(!decision){note("Importación cancelada; no se modificó ningún producto.");return false}
+ if(!rows.length){note("El ERP no tiene productos confirmados. No se modificó el catálogo.");return false}
+ note("Verificando catálogo actual y SKU…");const snapshot=await exporter.fetchSnapshot(client);
+ const decision=await review(rows,snapshot,exporter.skuFor,options);if(!decision){note("Importación cancelada; no se modificó ningún producto.");return false}
+ if(options.receivedAt&&Date.now()-Date.parse(options.receivedAt)>300000)throw Error("La consulta de existencias tiene más de cinco minutos. Actualiza desde el ERP antes de confirmar.");
  note("Aplicando "+decision.selected.length+" productos en una sola transacción…");
  const {data,error}=await client.rpc("jimport_erp_import",{p_rows:decision.selected});if(error)throw Error("No se aplicó el lote. "+error.message);
- note("Importación ERP: "+data.added+" nuevos ocultos, "+data.updated+" existentes actualizados/vinculados. "+decision.issues.filter(x=>!x.unchanged).length+" por revisar. No se borraron fotos ni fichas.");
+ note("Actualización ERP: "+data.added+" nuevos ocultos, "+data.updated+" existentes actualizados/vinculados. "+decision.issues.filter(x=>!x.unchanged).length+" por revisar. No se borraron fotos ni fichas.");
  return true
 }
-const api={isERP,readRows,plan,run};
+async function run(book,XLSX,client,note){return runRows(readRows(book,XLSX),client,note)}
+function remoteRows(rows,XLSX){
+ if(!Array.isArray(rows)||rows.length>5000)throw Error("Respuesta de catálogo ERP inválida.");
+ if(!rows.length)return [];
+ const columns=Object.keys(aliases),aoa=[columns];
+ for(const row of rows){
+  if(!row||typeof row!=="object"||Array.isArray(row))throw Error("Producto ERP inválido.");
+  aoa.push(columns.map(k=>row[k]??""));
+ }
+ const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(aoa),"Inventario");
+ return readRows(book,XLSX);
+}
+async function requestCatalog(client,note,{wait=ms=>new Promise(r=>setTimeout(r,ms)),maxPolls=75,signal}={}){
+ const {data:id,error}=await client.rpc("jimport_erp_request_catalog");
+ if(error||!uuid.test(id||""))throw Error("No se pudo solicitar el catálogo. Revisa la conexión ERP. "+(error?.message||""));
+ for(let i=0;i<maxPolls;i++){
+  if(signal?.aborted)return null;
+  const {data,error}=await client.rpc("jimport_erp_read_catalog",{p_request_id:id});
+  if(signal?.aborted)return null;
+  if(error)throw Error(error.message);
+  if(data?.status==="ready")return data;
+  if(data?.status==="replaced")throw Error("Otra actualización sustituyó esta solicitud. Vuelve a intentarlo.");
+  if(data?.status==="expired")throw Error("Expiró la solicitud. Abre JIMPORT ERP V11.3 en la PC principal y vuelve a intentarlo.");
+  if(data?.status!=="waiting")throw Error("Respuesta inesperada del ERP.");
+  note("Esperando a la PC principal de JIMPORT ERP… ("+Math.min(225,i*3)+" s). Puedes pulsar Sincronizar ahora en el ERP para adelantar.");
+  await wait(3000);
+ }
+ if(signal?.aborted)return null;
+ throw Error("La PC principal no respondió. Abre JIMPORT ERP V11.3, verifica la conexión en Importar / exportar y vuelve a intentar. También puedes usar Importar Excel.");
+}
+async function runRemote(XLSX,client,note){
+ const c=new AbortController(),dialog=document.createElement("dialog");
+ dialog.style.cssText="width:min(520px,92vw);border:1px solid #cad5e1;border-radius:16px;padding:22px";
+ dialog.innerHTML='<h2>Buscando productos en JIMPORT ERP</h2><p role="status" id="erpWait">Solicitando el catálogo a la PC principal…</p><button class="button button-outline" type="button">Cancelar</button>';
+ const status=dialog.querySelector("#erpWait");
+ function update(t){status.textContent=t;note(t)}
+ dialog.querySelector("button").onclick=()=>c.abort();
+ dialog.oncancel=e=>{e.preventDefault();c.abort()};
+ document.body.append(dialog);dialog.showModal();
+ let result;
+ try{result=await requestCatalog(client,update,{signal:c.signal});}
+ finally{dialog.close();dialog.remove()}
+ if(!result){note("Actualización cancelada. No se modificó el catálogo.");return false}
+ return runRows(remoteRows(result.rows,XLSX),client,note,{stock:true,receivedAt:result.received_at})
+}
+const api={isERP,readRows,plan,run,remoteRows,requestCatalog,runRemote};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.JIMPORT_ERP_SYNC=api;
 })(typeof window!=="undefined"?window:globalThis);

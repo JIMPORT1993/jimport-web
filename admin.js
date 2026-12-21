@@ -440,6 +440,18 @@
   // Importación masiva desde la plantilla Excel de JIMPORT o un CSV equivalente.
   const importButton=$("importProducts"), importInput=$("productImportFile"), importStatus=$("importStatus");
   function importNote(t){importStatus.textContent=t;importStatus.hidden=false;}
+  const syncErpButton=$("syncErpCatalog");let exchangeBusy=false;
+  function exchangeStatus(t){importNote(t);const el=$("exportErpStatus");if(el)el.textContent=t;}
+  function exchangeLock(busy){exchangeBusy=busy;importButton.disabled=busy;if(syncErpButton)syncErpButton.disabled=busy;}
+  syncErpButton?.addEventListener("click",async()=>{
+    if(exchangeBusy)return;
+    if(!client||!window.JIMPORT_ERP_SYNC||!window.XLSX){exchangeStatus("Recarga el administrador: no se pudo iniciar el intercambio ERP.");return;}
+    exchangeLock(true);
+    try{if(await window.JIMPORT_ERP_SYNC.runRemote(window.XLSX,client,exchangeStatus))await refresh();}
+    catch(e){console.error(e);exchangeStatus("No se actualizaron productos. "+(e?.message||String(e)));}
+    finally{exchangeLock(false);}
+  });
+
   importButton.addEventListener("click",()=>{
     if(!window.XLSX){note("No se pudo cargar el lector de Excel. Comprueba tu conexión e inténtalo de nuevo.");return;}
     importInput.value="";importInput.click();
@@ -480,9 +492,10 @@
     return {rowNumber:index+2,item:{name,brand,model:model||null,price,old_price:oldPrice,stock,category,image_url:image||null,description:String(getVal(r,["Descripción","Descripcion","description"])).trim()||null,active}};
   }
   importInput.addEventListener("change",async()=>{
-    const file=importInput.files&&importInput.files[0];if(!file)return;
+    const file=importInput.files&&importInput.files[0];if(!file||exchangeBusy)return;
     if(!client){note("Supabase no está configurado.");return;}
     if(!window.XLSX){note("No se pudo cargar el lector de Excel.");return;}
+    exchangeLock(true);
     try{
       importNote("Leyendo archivo…");
       const data=await file.arrayBuffer();
@@ -534,7 +547,7 @@
       note(`Importación completada: ${inserted} producto(s) agregados correctamente.`);
       await refresh();
     }catch(err){console.error(err);importNote("No se pudo leer el archivo: "+(err?.message||String(err)));}
-    finally{importButton.disabled=false;}
+    finally{exchangeLock(false);}
   });
 
   async function remove(id){const p=rows.find(x=>x.id===id);if(!p)return;if(!confirm(`¿Eliminar “${p.name}” del catálogo?`))return;const {error}=await client.from("products").delete().eq("id",id);if(error){note("No se pudo eliminar el producto.");return;}note("Producto eliminado.");refresh();}
