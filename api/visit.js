@@ -1,6 +1,7 @@
 // Vercel serverless endpoint: geolocation from Vercel request headers, no raw IP stored.
 const {createHash}=require('crypto');
 module.exports=async(req,res)=>{
+ if(req.query?.jimport_ml_route==='callback')return require('../lib/mercadolibre.cjs')(req,res);
  if(req.method!=='POST')return res.status(405).json({error:'Método no permitido'});
  const id=String(req.body?.visitorId||'');
  if(!/^[a-zA-Z0-9-]{20,100}$/.test(id))return res.status(400).json({error:'ID inválido'});
@@ -19,3 +20,4 @@ module.exports=async(req,res)=>{
   res.status(200).json({ok:true});
  }catch{res.status(500).json({error:'No se pudo registrar'});}
 };
+

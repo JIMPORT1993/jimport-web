@@ -6,6 +6,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/mercadolibre/callback",
+      "destination": "/api/visit?jimport_ml_route=callback"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const handler=require('../api/mercadolibre/callback.js');
+const handler=require('../lib/mercadolibre.cjs');
 const origin='https://jimport-web.vercel.app';
 const calls=[];
 global.fetch=async(url,opts={})=>{
