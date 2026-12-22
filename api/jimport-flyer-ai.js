@@ -4,7 +4,7 @@
 const base='https://jzthabpvevvustttlreb.supabase.co';
 const anon='sb_publishable_i90Ns7-JD-iNInfajvHy8Q_3_TzOMUK';
 // Proxy limited to observed public catalogue image hosts. No arbitrary URLs or credentials.
-const imageHosts=new Set(['m.media-amazon.com','cdn.shopify.com','static.wixstatic.com','http2.mlstatic.com','lavictoria.ec','www.lavictoria.ec','ugreen.lk','nanotech-market.com','maxxicomp.com','portatilshoprd.com','acp-tecnopolis.com','guletecnologia.com','online.challenger.sg','ugreen.com.co']);
+const imageHosts=new Set(['m.media-amazon.com','cdn.shopify.com','static.wixstatic.com','http2.mlstatic.com','lavictoria.ec','www.lavictoria.ec','ugreen.lk','nanotech-market.com','maxxicomp.com','portatilshoprd.com','acp-tecnopolis.com','guletecnologia.com','online.challenger.sg','ugreen.com.co','storage.ibazzar.net','image.made-in-china.com','ldnio.ec','novus.com.ec','velascostore.com','pcgaming.com.ec','macrowork.pe','portatilshoprd.com']);
 function allowedPhoto(u){
  if(u.protocol!=='https:'||u.username||u.password||u.port||u.href.length>2500)return false;
  if(u.hostname==='jimport-web.vercel.app')return u.pathname.startsWith('/assets/');

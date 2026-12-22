@@ -1,0 +1,8 @@
+# Publicación masiva de catálogo en Facebook e Instagram
+
+Desde el administrador de JIMPORT, la tarjeta **Publicación masiva · Facebook e Instagram** permite comprobar sin publicar o iniciar el envío de todo el catálogo público. Usa la conexión Meta existente del Social Studio y solo publicaciones orgánicas. No crea anuncios ni modifica productos, inventario ni ERP.
+
+- Una ficha por producto, con precio público, descripción y enlace. Se respetan los productos válidos del feed oficial de la tienda (incluidas fichas temporalmente sin disponibilidad, expresamente indicadas). Las fotografías originales del catálogo se normalizan a JPG sin cortar; más de diez fotografías se reparten en partes. Las imágenes preparadas se guardan de forma reutilizable en el bucket existente.
+- El administrador debe mantener la pestaña abierta. Se puede detener después del envío actual; el botón reanuda las pendientes en visitas posteriores. Se consultan las publicaciones previas del Studio y se usa el historial existente con identificadores deterministas por producto, parte y canal. Los estados pendientes o inciertos se bloquean para evitar duplicados.
+- Se comprueban las conexiones y el cupo de Instagram mediante Meta. Cuando una red falla o llega a su cuota, se pausa ese canal (sin forzar ni comprar publicidad); se puede continuar cuando se restablezca. No se garantiza que Meta acepte todas las fotos externas. Los productos con fotos imposibles de recuperar se señalan sin omitir fotos de forma silenciosa. No uses simultáneamente otro flujo de publicación.
+- La prueba automatizada `node scripts/test-catalog-social-bulk.cjs` simula conexión, cuota, autorización, Facebook multifoto y bloqueo de duplicados. No crea publicaciones reales.
