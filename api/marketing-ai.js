@@ -263,6 +263,13 @@ if(b.action==='catalog-bulk-status'){
  }));
  return res.json({networks,aiConfigured:!!env.GEMINI_API_KEY});
 }
+if(b.action==='catalog-bulk-track'){
+ try{
+  const tracking=require('../lib/social-ai-tracking.cjs');
+  const result=await tracking.tracks({base,db,request,post,graph,creds},b.tasks,b.releaseMissing===true);
+  return res.json(result);
+ }catch(e){return res.status(e.status||503).json({error:e.status?clean(e.message,220):'No se pudo comprobar el historial de Meta. No se reactivarán envíos cuya ausencia no se pudo comprobar.'});}
+}
 if(b.action==='catalog-bulk-captions'){
  try{
   const ai=require('../lib/social-ai-caption.cjs');

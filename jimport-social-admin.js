@@ -2,15 +2,15 @@
 'use strict';
 const d=document.getElementById('dashboard');if(!d||document.getElementById('jimportSocialStudioLink'))return;
 const section=document.createElement('section');section.id='jimportSocialStudioLink';section.className='panel';
-section.innerHTML='<div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#132236,#253b53);color:white"><h2 style="color:white;margin:0 0 8px">Republicación masiva con IA · Facebook e Instagram</h2><p style="color:white">Vuelve a publicar todo tu catálogo con descripciones comerciales originales generadas con IA, emojis, beneficios y todas las fotos. Incluye WhatsApp, enlace a JIMPORT y ficha del producto. Sin precios ni anuncios pagados.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button type="button" id="jimportBulkPublish" style="padding:13px 18px;background:#92ffdb;color:#12352a;border:0;border-radius:8px;font-weight:800;cursor:pointer">Republicar todo con IA · Facebook e Instagram</button><button type="button" id="jimportBulkCheck" class="button button-outline">Previsualizar texto IA sin publicar</button><button type="button" id="jimportBulkStop" class="button button-outline" disabled>Detener después del envío actual</button><a href="/social-studio.html" style="color:#92ffdb;text-decoration:underline">Abrir Social Studio / conectar Meta</a></div><p style="color:#d9e8ef;font-size:13px">Mantén esta página abierta. Esta es una nueva campaña: incluye los productos publicados anteriormente. No repite envíos de esta nueva campaña. Si Meta o Gemini alcanzan su cupo, todos los pendientes podrán retomarse con el mismo botón. No se modifica el catálogo ni el ERP. No uses simultáneamente otra publicación de Studio.</p><p id="jimportBulkStatus" role="status" aria-live="polite" style="color:white"></p><progress id="jimportBulkProgress" value="0" max="1" style="width:100%;height:18px;accent-color:#92ffdb" hidden></progress><details id="jimportBulkDetails" hidden style="margin-top:12px"><summary style="cursor:pointer">Resultados por producto y red</summary><div id="jimportBulkLog" style="max-height:320px;overflow:auto;margin-top:7px"></div></details></div>';
+section.innerHTML='<div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#132236,#253b53);color:white"><h2 style="color:white;margin:0 0 8px">Republicación masiva con IA · Facebook e Instagram</h2><p style="color:white">Vuelve a publicar todo tu catálogo con descripciones comerciales originales generadas con IA, emojis, beneficios y todas las fotos. Incluye WhatsApp, enlace a JIMPORT y ficha del producto. Sin precios ni anuncios pagados.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button type="button" id="jimportBulkPublish" style="padding:13px 18px;background:#92ffdb;color:#12352a;border:0;border-radius:8px;font-weight:800;cursor:pointer">Publicar todo con IA / continuar pendientes</button><button type="button" id="jimportBulkCheck" class="button button-outline">Previsualizar texto IA sin publicar</button><button type="button" id="jimportBulkTrack" class="button button-outline">Verificar publicados y pendientes</button><button type="button" id="jimportBulkRelease" class="button button-outline" disabled>Habilitar eliminadas verificadas</button><button type="button" id="jimportBulkStop" class="button button-outline" disabled>Detener después del envío actual</button><a href="/social-studio.html" style="color:#92ffdb;text-decoration:underline">Abrir Social Studio / conectar Meta</a></div><p style="color:#d9e8ef;font-size:13px">Mantén esta página abierta. Esta es una nueva campaña: incluye los productos publicados anteriormente. No repite envíos de esta nueva campaña. Si Meta o Gemini alcanzan su cupo, todos los pendientes podrán retomarse con el mismo botón. No se modifica el catálogo ni el ERP. No uses simultáneamente otra publicación de Studio.</p><p id="jimportBulkStatus" role="status" aria-live="polite" style="color:white"></p><section id="jimportBulkTrackingPanel" hidden style="margin:14px 0;padding:14px;background:#f6f8fa;color:#17243a;border-radius:12px"><h3 style="margin:0 0 8px;color:#17243a">Control por producto y red</h3><p id="jimportBulkTrackingSummary" style="color:#17243a;font-size:13px"></p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input id="jimportBulkTrackingSearch" type="search" placeholder="Buscar producto" style="max-width:260px;color:#17243a"><select id="jimportBulkTrackingFilter" style="color:#17243a"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="published">Publicados</option><option value="missing">No encontrados</option><option value="review">Por verificar</option></select></div><div style="max-height:380px;overflow:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;color:#17243a"><thead><tr><th style="text-align:left;padding:6px">Producto</th><th style="text-align:left;padding:6px">Facebook</th><th style="text-align:left;padding:6px">Instagram</th></tr></thead><tbody id="jimportBulkTrackingRows"></tbody></table></div><p id="jimportBulkTrackingNote" style="font-size:12px;color:#475569"></p></section><progress id="jimportBulkProgress" value="0" max="1" style="width:100%;height:18px;accent-color:#92ffdb" hidden></progress><details id="jimportBulkDetails" hidden style="margin-top:12px"><summary style="cursor:pointer">Resultados por producto y red</summary><div id="jimportBulkLog" style="max-height:320px;overflow:auto;margin-top:7px"></div></details></div>';
 d.prepend(section);
 const $=id=>document.getElementById(id),db=()=>window.JIMPORT_ADMIN_CLIENT,networks=['Facebook','Instagram'],bucket='jimport-ai-campaigns';
 const status=$('jimportBulkStatus'),bar=$('jimportBulkProgress'),log=$('jimportBulkLog');
-let busy=false,stopped=false;
+let busy=false,stopped=false,trackingData=null,canRelease=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const say=t=>{status.textContent=t;};
 function add(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='padding:6px 0;border-bottom:1px solid #52657b;color:white;font-size:13px;white-space:pre-wrap';log.append(e);log.scrollTop=log.scrollHeight;$('jimportBulkDetails').hidden=false;}
-function lock(on,live){busy=on;$('jimportBulkPublish').disabled=on;$('jimportBulkCheck').disabled=on;$('jimportBulkStop').disabled=!on||!live;}
+function lock(on,live){busy=on;$('jimportBulkPublish').disabled=on;$('jimportBulkCheck').disabled=on;$('jimportBulkStop').disabled=!on||!live;$('jimportBulkTrack').disabled=on;$('jimportBulkRelease').disabled=on||!canRelease;}
 window.addEventListener('beforeunload',ev=>{if(busy){ev.preventDefault();ev.returnValue='';}});
 async function auth(){if(!db())throw Error('Inicia sesión en el administrador.');const x=await db().auth.getSession();if(!x.data.session)throw Error('Inicia sesión.');return {'Content-Type':'application/json',Authorization:'Bearer '+x.data.session.access_token};}
 async function api(body){const r=await fetch('/api/marketing-ai',{method:'POST',headers:await auth(),body:JSON.stringify(body),signal:AbortSignal.timeout(80000)});const data=await r.json().catch(()=>({}));if(!r.ok){const e=Error(data.error||'Meta devolvió HTTP '+r.status);e.uncertain=data.uncertain===true||r.status===409||r.status>=500&&!data.retryable;throw e;}return data;}
@@ -98,5 +98,43 @@ async function run(live){if(busy)return;stopped=false;lock(true,live);log.replac
  }
  say((stopped?'Envío detenido. ':'Proceso terminado o pausado. ')+sent+' publicaciones confirmadas · '+skipped+' omitidas · '+errors+' incidencias · '+Math.max(0,total-sent-skipped)+' envíos pendientes. Vuelve a pulsar para continuar sin repetir los registrados.');
  }catch(e){say('No se pudo completar: '+e.message);add(e.message);}finally{lock(false,false);}};
-$('jimportBulkPublish').onclick=()=>run(true);$('jimportBulkCheck').onclick=()=>run(false);$('jimportBulkStop').onclick=()=>{stopped=true;$('jimportBulkStop').disabled=true;say('Se detendrá al terminar el envío actual…');};
+const stateLabels={pending:'Pendiente',published:'Publicado',missing:'No encontrado',review:'Por verificar',unverified:'Lectura incompleta'};
+const stateColors={pending:'#854d0e',published:'#166534',missing:'#9f1239',review:'#92400e',unverified:'#475569'};
+function renderTracker(){
+ if(!trackingData)return;const {data,result}=trackingData,query=$('jimportBulkTrackingSearch').value.toLowerCase().trim(),filter=$('jimportBulkTrackingFilter').value,tbody=$('jimportBulkTrackingRows');tbody.replaceChildren();
+ const grouped=new Map();
+ for(const e of result.entries){const list=grouped.get(e.productId)||[];list.push(e);grouped.set(e.productId,list);}
+ for(const p of data.products){
+  const entries=grouped.get(p.id)||[];if(query&&!p.title.toLowerCase().includes(query))continue;
+  if(filter!=='all'&&!entries.some(e=>e.state===filter||filter==='review'&&e.state==='unverified'))continue;
+  const tr=document.createElement('tr'),name=document.createElement('td');name.textContent=p.title;name.style.cssText='padding:7px;border-bottom:1px solid #d5dce5';tr.append(name);
+  for(const channel of networks){const td=document.createElement('td');td.style.cssText='padding:7px;border-bottom:1px solid #d5dce5;font-size:12px';
+   const rows=entries.filter(x=>x.platform===channel);
+   for(const state of Object.keys(stateLabels)){const count=rows.filter(x=>x.state===state).length;if(!count)continue;const el=document.createElement('div');el.textContent=stateLabels[state]+(rows.length>1?' ('+count+'/'+rows.length+')':'');el.style.cssText='color:'+stateColors[state]+';font-weight:600';td.append(el);}
+   tr.append(td);
+  }tbody.append(tr);
+ }
+}
+async function track(release=false){
+ if(busy)return;
+ if(release&&!confirm('¿Habilitar nuevamente solo las publicaciones que ya no aparecen en Meta? Confirma que las eliminaste. No se borrará nada de Facebook o Instagram.'))return;
+ lock(true,false);bar.hidden=true;try{
+  say(release?'Verificando otra vez las publicaciones eliminadas antes de habilitarlas…':'Consultando el estado real de Facebook e Instagram…');
+  const data=await catalog();if(!data.products.length){say('No hay productos válidos.');return;}
+  const tasks=data.products.flatMap(p=>p.tasks.map(t=>({productId:p.id,part:t.part})));
+  const result=await api({action:'catalog-bulk-track',tasks,releaseMissing:release});
+  trackingData={data,result};canRelease=result.entries.some(e=>e.state==='missing');
+  $('jimportBulkTrackingPanel').hidden=false;
+  const summary=networks.map(n=>{const list=result.entries.filter(e=>e.platform===n);return n+': '+list.filter(e=>e.state==='published').length+' publicados · '+list.filter(e=>e.state==='pending').length+' pendientes · '+list.filter(e=>e.state==='missing').length+' no encontrados · '+list.filter(e=>['review','unverified'].includes(e.state)).length+' por verificar';}).join(' | ');
+  $('jimportBulkTrackingSummary').textContent=summary+' (conteo de publicaciones, no de productos).';
+  $('jimportBulkTrackingNote').textContent='Actualizado '+new Date().toLocaleString('es-EC')+'. '+Object.entries(result.messages||{}).map(([n,m])=>n+': '+m).join(' · ')+' Las publicaciones recientes o con resultado incierto no se habilitan automáticamente. Las anteriores campañas se conservan.';
+  renderTracker();const released=Object.values(result.released||{}).reduce((a,b)=>a+b,0);
+  say(release?released+' publicaciones verificadas quedaron pendientes. Pulsa Publicar todo con IA / continuar pendientes.':'Control actualizado. Los envíos existentes se conservan. Si eliminaste los no encontrados, puedes habilitarlos nuevamente.');
+ }catch(e){canRelease=false;say('No se completó la verificación: '+e.message);}finally{lock(false,false);}
+}
+$('jimportBulkTrack').onclick=()=>track(false);
+$('jimportBulkRelease').onclick=()=>track(true);
+$('jimportBulkTrackingSearch').oninput=renderTracker;
+$('jimportBulkTrackingFilter').onchange=renderTracker;
+$('jimportBulkPublish').onclick=()=>{canRelease=false;$('jimportBulkTrackingPanel').hidden=true;run(true);};$('jimportBulkCheck').onclick=()=>run(false);$('jimportBulkStop').onclick=()=>{stopped=true;$('jimportBulkStop').disabled=true;say('Se detendrá al terminar el envío actual…');};
 })();
