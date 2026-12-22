@@ -2,14 +2,14 @@
 'use strict';
 const d=document.getElementById('dashboard');if(!d||document.getElementById('jimportSocialStudioLink'))return;
 const section=document.createElement('section');section.id='jimportSocialStudioLink';section.className='panel';
-section.innerHTML='<div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#132236,#253b53);color:white"><h2 style="color:white;margin:0 0 8px">Publicación masiva · Facebook e Instagram</h2><p style="color:white">Publica el catálogo de tu web: fotos principales y galerías, descripción, precio mostrado y enlace de cada producto. Publicaciones orgánicas, sin anuncios pagados.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button type="button" id="jimportBulkPublish" style="padding:13px 18px;background:#92ffdb;color:#12352a;border:0;border-radius:8px;font-weight:800;cursor:pointer">Publicar todo el catálogo en Facebook e Instagram</button><button type="button" id="jimportBulkCheck" class="button button-outline">Comprobar sin publicar</button><button type="button" id="jimportBulkStop" class="button button-outline" disabled>Detener después del envío actual</button><a href="/social-studio.html" style="color:#92ffdb;text-decoration:underline">Abrir Social Studio / conectar Meta</a></div><p style="color:#d9e8ef;font-size:13px">Mantén esta página abierta. Se omiten los envíos anteriores registrados; si Meta alcanza su cupo, vuelve a pulsar cuando se restablezca. No se modifica el catálogo ni el ERP. No uses simultáneamente otra publicación de Studio.</p><p id="jimportBulkStatus" role="status" aria-live="polite" style="color:white"></p><progress id="jimportBulkProgress" value="0" max="1" style="width:100%;height:18px;accent-color:#92ffdb" hidden></progress><details id="jimportBulkDetails" hidden style="margin-top:12px"><summary style="cursor:pointer">Resultados por producto y red</summary><div id="jimportBulkLog" style="max-height:320px;overflow:auto;margin-top:7px"></div></details></div>';
+section.innerHTML='<div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#132236,#253b53);color:white"><h2 style="color:white;margin:0 0 8px">Republicación masiva con IA · Facebook e Instagram</h2><p style="color:white">Vuelve a publicar todo tu catálogo con descripciones comerciales originales generadas con IA, emojis, beneficios y todas las fotos. Sin precios, sin anuncios pagados.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button type="button" id="jimportBulkPublish" style="padding:13px 18px;background:#92ffdb;color:#12352a;border:0;border-radius:8px;font-weight:800;cursor:pointer">Republicar todo con IA · Facebook e Instagram</button><button type="button" id="jimportBulkCheck" class="button button-outline">Previsualizar texto IA sin publicar</button><button type="button" id="jimportBulkStop" class="button button-outline" disabled>Detener después del envío actual</button><a href="/social-studio.html" style="color:#92ffdb;text-decoration:underline">Abrir Social Studio / conectar Meta</a></div><p style="color:#d9e8ef;font-size:13px">Mantén esta página abierta. Esta es una nueva campaña: incluye los productos publicados anteriormente. No repite envíos de esta nueva campaña. Si Meta o Gemini alcanzan su cupo, todos los pendientes podrán retomarse con el mismo botón. No se modifica el catálogo ni el ERP. No uses simultáneamente otra publicación de Studio.</p><p id="jimportBulkStatus" role="status" aria-live="polite" style="color:white"></p><progress id="jimportBulkProgress" value="0" max="1" style="width:100%;height:18px;accent-color:#92ffdb" hidden></progress><details id="jimportBulkDetails" hidden style="margin-top:12px"><summary style="cursor:pointer">Resultados por producto y red</summary><div id="jimportBulkLog" style="max-height:320px;overflow:auto;margin-top:7px"></div></details></div>';
 d.prepend(section);
 const $=id=>document.getElementById(id),db=()=>window.JIMPORT_ADMIN_CLIENT,networks=['Facebook','Instagram'],bucket='jimport-ai-campaigns';
 const status=$('jimportBulkStatus'),bar=$('jimportBulkProgress'),log=$('jimportBulkLog');
 let busy=false,stopped=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const say=t=>{status.textContent=t;};
-function add(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='padding:6px 0;border-bottom:1px solid #52657b;color:white;font-size:13px';log.append(e);log.scrollTop=log.scrollHeight;$('jimportBulkDetails').hidden=false;}
+function add(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='padding:6px 0;border-bottom:1px solid #52657b;color:white;font-size:13px;white-space:pre-wrap';log.append(e);log.scrollTop=log.scrollHeight;$('jimportBulkDetails').hidden=false;}
 function lock(on,live){busy=on;$('jimportBulkPublish').disabled=on;$('jimportBulkCheck').disabled=on;$('jimportBulkStop').disabled=!on||!live;}
 window.addEventListener('beforeunload',ev=>{if(busy){ev.preventDefault();ev.returnValue='';}});
 async function auth(){if(!db())throw Error('Inicia sesión en el administrador.');const x=await db().auth.getSession();if(!x.data.session)throw Error('Inicia sesión.');return {'Content-Type':'application/json',Authorization:'Bearer '+x.data.session.access_token};}
@@ -17,12 +17,11 @@ async function api(body){const r=await fetch('/api/marketing-ai',{method:'POST',
 async function all(table,columns,sort){let out=[];for(let start=0;;start+=500){let q=db().from(table).select(columns);for(const col of sort)q=q.order(col);const {data,error}=await q.range(start,start+499);if(error)throw Error('No se pudo consultar '+table+': '+error.message);out.push(...data);if(data.length<500)return out;}}
 function parseCSV(s){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'){if(quoted&&s[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if((c==='\r'||c==='\n')&&!quoted){if(c==='\r'&&s[i+1]==='\n')i++;row.push(field);if(row.some(Boolean))rows.push(row);row=[];field='';}else field+=c;}if(field||row.length){row.push(field);rows.push(row);}const keys=rows.shift()||[];if(keys[0])keys[0]=keys[0].replace(/^\uFEFF/,'');return rows.map(r=>Object.fromEntries(keys.map((k,i)=>[k,r[i]||''])));}
 const hex=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
-const jobId=async(id,part)=>(await hex(new TextEncoder().encode('jimport:catalog-social-v1:'+id.toLowerCase()+':'+part))).slice(0,32).replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
+const jobId=async(id,part)=>(await hex(new TextEncoder().encode('jimport:catalog-social-ai-v2:'+id.toLowerCase()+':'+part))).slice(0,32).replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
 function safePhoto(v){if(typeof v!=='string'||!v.trim())return '';try{const u=new URL(v.trim(),location.origin);if(u.protocol==='http:')u.protocol='https:';if(u.protocol!=='https:'||u.username||u.password)return '';return u.href;}catch{return '';}}
 function photoList(p,row){return [...new Set([row?.image_url,...(Array.isArray(row?.gallery_images)?row.gallery_images:[]),p.image_link,...String(p.additional_image_link||'').split(',')].map(safePhoto).filter(Boolean))];}
 const parts=photos=>Array.from({length:Math.ceil(photos.length/10)},(_,i)=>photos.slice(i*10,i*10+10));
 function textOnly(value){const parser=new DOMParser(),doc=parser.parseFromString(String(value||''),'text/html');return (doc.body.textContent||'').replace(/\s+/g,' ').trim();}
-function caption(p,part,count){const link='https://jimport-web.vercel.app/?producto='+encodeURIComponent(p.id),title=textOnly(p.title),price=p.availability==='in stock'?'Precio web: $'+p.price.replace(' USD',''):'Consulta disponibilidad y precio actual en nuestra web.';const footer='\n\n'+price+'\nSomos de Latacunga, Ecuador. Realizamos envíos.\nVer producto y ficha completa: '+link+'\nEn Instagram: enlace de la tienda en el perfil.';const prefix=title+(count>1?' · Fotos '+(part+1)+' de '+count:'')+'\n\n';const description=textOnly(p.description);const limit=Math.max(0,2200-prefix.length-footer.length-1);return prefix+description.slice(0,limit)+(description.length>limit?'…':'')+footer;}
 async function imageBlob(url){
  let src;
  try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();src=await r.blob();if(!src.type.startsWith('image/')||src.size>20*1024*1024)throw Error();}catch{
@@ -43,21 +42,19 @@ async function preparePhoto(productId,url){
  const {error}=await storage.upload(path,blob,{contentType:'image/jpeg',upsert:true,cacheControl:'3600'});if(error)throw Error('No se pudo guardar foto: '+error.message);
  return {type:'image',url:storage.getPublicUrl(path).data.publicUrl};
 }
-function previous(rows,logs,channel){const prefix=channel.toLowerCase();return rows.some(x=>x[prefix+'_post_id']||['published','uncertain','publishing','review'].includes(x[prefix+'_status'])||(x.id&&logs.has(x.id+'|'+channel)));}
 async function catalog(){
- const [feed,raw,prior,legacy,logs]=await Promise.all([fetch('/api/meta-catalog.csv',{cache:'no-store'}),all('products','id,active,image_url,gallery_images',['id']),all('jimport_ai_campaigns','id,product_id,facebook_status,instagram_status,facebook_post_id,instagram_post_id',['id']),all('jimport_social_queue','product_id,facebook_status,instagram_status,facebook_post_id,instagram_post_id',['product_id']),all('jimport_marketing_posts','job,platform,status,external_id',['job','platform'])]);
+ const [feed,raw,logs]=await Promise.all([fetch('/api/meta-catalog.csv',{cache:'no-store'}),all('products','id,active,image_url,gallery_images',['id']),all('jimport_marketing_posts','job,platform,status,external_id',['job','platform'])]);
  if(!feed.ok)throw Error('El catálogo público no responde.');
- const active=new Map(raw.filter(x=>x.active!==false).map(x=>[x.id,x]));const logsMap=new Map(logs.filter(x=>x.external_id||['published','pending','uncertain'].includes(x.status)).map(x=>[x.job+'|'+x.platform,x]));const rows=new Map();
- for(const row of [...prior,...legacy]){const list=rows.get(row.product_id)||[];list.push(row);rows.set(row.product_id,list);}
+ const active=new Map(raw.filter(x=>x.active!==false).map(x=>[x.id,x]));const logsMap=new Map(logs.filter(x=>x.external_id||['published','pending','uncertain'].includes(x.status)).map(x=>[x.job+'|'+x.platform,x]));
  const seen=new Set(),products=[];for(const p of parseCSV(await feed.text())){
   if(!active.has(p.id)||seen.has(p.id)||!p.title||!/^\d+\.\d{2} USD$/.test(p.price))continue;
   const photos=photoList(p,active.get(p.id));if(!photos.length)continue;seen.add(p.id);
-  const groups=parts(photos),tasks=[];for(let i=0;i<groups.length;i++){const job=await jobId(p.id,i);tasks.push({part:i,job,photos:groups[i],pending:networks.filter(n=>!previous(rows.get(p.id)||[],logsMap,n)&&!logsMap.has(job+'|'+n))});}
+  const groups=parts(photos),tasks=[];for(let i=0;i<groups.length;i++){const job=await jobId(p.id,i);tasks.push({part:i,job,photos:groups[i],pending:networks.filter(n=>!logsMap.has(job+'|'+n))});}
   products.push({...p,photos,tasks});
  }
  return {products,excluded:raw.filter(x=>x.active!==false).length-products.length};
 }
-async function send(p,task,channel,media){let reply=await api({action:'catalog-bulk-publish',platform:channel,productId:p.id,part:task.part,job:task.job,caption:caption(p,task.part,p.tasks.length),media});const deadline=Date.now()+8*60*1000;
+async function send(p,task,channel,media){let reply=await api({action:'catalog-bulk-publish',platform:channel,productId:p.id,part:task.part,parts:p.tasks.length,generation:'ai-v2',job:task.job,media});const deadline=Date.now()+8*60*1000;
  while(reply.processing){if(Date.now()>deadline)throw Error('Meta aún procesa este envío. Revisa el historial de la red antes de reintentar.');await sleep(5000);reply=await api({action:'instagram-continue',job:task.job,ticket:reply.ticket});}
  if(reply.skipped)return reply;if(!reply.id)throw Error('Meta no devolvió el ID del envío. Verifica antes de repetir.');
  if(reply.logged!==true)throw Error('Meta confirmó el ID '+reply.id+', pero no se confirmó el historial; verifica antes de repetir.');
@@ -66,18 +63,26 @@ async function send(p,task,channel,media){let reply=await api({action:'catalog-b
 async function run(live){if(busy)return;stopped=false;lock(true,live);log.replaceChildren();$('jimportBulkDetails').hidden=true;bar.hidden=true;try{
  say('Comprobando la conexión, el catálogo actual y los envíos anteriores…');
  const role=await db()?.rpc('jimport_is_admin');if(!role||role.error||role.data!==true)throw Error('Acceso exclusivo del administrador.');
- const [{networks:connected},data]=await Promise.all([api({action:'catalog-bulk-status'}),catalog()]);
+ const [{networks:connected,aiConfigured},data]=await Promise.all([api({action:'catalog-bulk-status'}),catalog()]);
  for(const n of networks){const x=connected[n];add(n+': '+(x?.ready?x.name+(n==='Instagram'?' · cupo disponible '+x.remaining:''):'Pendiente · '+(x?.message||'No conectado')));}
  const total=data.products.reduce((a,p)=>a+p.tasks.reduce((n,t)=>n+t.pending.length,0),0);
- const photoCount=data.products.reduce((a,p)=>a+p.photos.length,0);const previousCount=data.products.reduce((a,p)=>a+p.tasks.reduce((n,t)=>n+2-t.pending.length,0),0);if(previousCount)add(previousCount+' envíos ya registrados o en revisión no se repetirán.');say(data.products.length+' productos públicos · '+photoCount+' fotos · '+total+' envíos pendientes. '+data.excluded+' fichas activas no incluidas en el catálogo público válido.');
- if(!live)return;
+ const photoCount=data.products.reduce((a,p)=>a+p.photos.length,0);const previousCount=data.products.reduce((a,p)=>a+p.tasks.reduce((n,t)=>n+2-t.pending.length,0),0);if(previousCount)add(previousCount+' envíos de esta campaña IA ya registrados o en revisión no se repetirán.');say(data.products.length+' productos públicos · '+photoCount+' fotos · '+total+' envíos pendientes. '+data.excluded+' fichas activas no incluidas en el catálogo público válido.');
+ if(!live){const example=data.products.find(p=>p.tasks.some(t=>t.pending.length))||data.products[0];if(example){say('Generando ejemplo con IA (no se publicará).');const {results}=await api({action:'catalog-bulk-captions',productIds:[example.id]});const preview=results?.[example.id];if(!preview?.body)throw Error(preview?.error||'La IA no devolvió el ejemplo.');add('VISTA PREVIA · '+example.title+'\n\n'+preview.body+'\n\n🔗 Descubre el producto:\nhttps://jimport-web.vercel.app/?producto='+example.id+'\n\n#JIMPORT #TecnologiaEcuador #Latacunga');$('jimportBulkDetails').open=true;say('Vista previa lista · '+data.products.length+' productos · '+total+' envíos pendientes de la nueva campaña. No se publicó nada.');}return;}
  const enabled=new Set(networks.filter(n=>connected[n]?.ready&&(n!=='Instagram'||connected[n].remaining>0)));
  if(!enabled.size){add('No se inició ninguna publicación. Conecta Meta o espera el restablecimiento del cupo.');return;}
- let quota=connected.Instagram?.remaining??0,done=0,sent=0,skipped=0,errors=0;bar.max=Math.max(1,total);bar.value=0;bar.hidden=false;
- for(const p of data.products){
-  if(stopped||!enabled.size)break;
+ if(!aiConfigured)add('La clave Gemini no está disponible; solo podrán usarse textos IA ya guardados.');
+ let quota=connected.Instagram?.remaining??0,done=0,sent=0,skipped=0,errors=0;const generated=new Map();bar.max=Math.max(1,total);bar.value=0;bar.hidden=false;
+ for(let pi=0;pi<data.products.length;pi++){
+  const p=data.products[pi];if(stopped||!enabled.size)break;
   const todo=p.tasks.filter(t=>t.pending.some(n=>enabled.has(n)));if(!todo.length)continue;
-  say('Preparando '+p.title+' · '+p.photos.length+' fotos. '+sent+' publicaciones confirmadas.');
+  if(!generated.has(p.id)){
+   const ids=data.products.slice(pi).filter(x=>!generated.has(x.id)&&x.tasks.some(t=>t.pending.some(n=>enabled.has(n)))).slice(0,6).map(x=>x.id);
+   say('Generando descripciones IA de '+ids.length+' productos · sin precios…');
+   try{const {results}=await api({action:'catalog-bulk-captions',productIds:ids});for(const id of ids)generated.set(id,results?.[id]||{error:'No hay descripción válida.'});}
+   catch(e){errors++;add('IA pausada: '+e.message+' Los envíos pendientes se conservan.');break;}
+  }
+  const ai=generated.get(p.id);if(!ai?.body){errors++;add(p.title+' · Pendiente: '+(ai?.error||'No hay descripción IA válida.'));continue;}
+  say('Preparando '+p.title+' · '+p.photos.length+' fotos · descripción IA lista. '+sent+' publicaciones confirmadas.');
   const prepared=new Map();try{
    for(const task of todo){const media=[];for(const url of task.photos){if(stopped)break;media.push(await preparePhoto(p.id,url));}if(stopped)break;prepared.set(task.part,media);}
   }catch(e){errors++;add(p.title+' · No publicado: '+e.message+' (no se descartan fotos de forma silenciosa).');done+=todo.reduce((a,t)=>a+t.pending.filter(n=>enabled.has(n)).length,0);bar.value=done;continue;}

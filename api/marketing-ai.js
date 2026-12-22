@@ -261,31 +261,31 @@ if(b.action==='catalog-bulk-status'){
    networks[p]=result;
   }catch(e){networks[p]={ready:false,message:clean(e.providerMessage||e.message,180)};}
  }));
- return res.json({networks});
+ return res.json({networks,aiConfigured:!!env.GEMINI_API_KEY});
+}
+if(b.action==='catalog-bulk-captions'){
+ try{
+  const ai=require('../lib/social-ai-caption.cjs');
+  const results=await ai.generate({base,sh,db,request,post},b.productIds);
+  return res.json({results});
+ }catch(e){return res.status(e.status||503).json({error:e.status?clean(e.message,300):'No se pudo guardar o generar la descripción IA. No se publicaron textos antiguos.'});}
 }
 if(b.action==='catalog-bulk-publish'){
+ const ai=require('../lib/social-ai-caption.cjs');
+ if(b.generation!==ai.VERSION)return res.status(409).json({error:'Se actualizó la publicación masiva a IA sin precios. Detén el envío anterior y recarga con Ctrl + F5.'});
  if(!['Facebook','Instagram'].includes(b.platform)||!available(b.platform))return res.status(400).json({error:'Red no conectada.'});
- if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.productId||'')||!Number.isInteger(b.part)||b.part<0||b.part>100)return res.status(400).json({error:'Producto o parte inválida.'});
- const productId=b.productId.toLowerCase(),channel=b.platform.toLowerCase(),stateKey=channel+'_status',idKey=channel+'_post_id';
- const product=(await request(base+'/rest/v1/products?id=eq.'+productId+'&select=id,active',{headers:sh}))[0];
- if(!product||product.active===false)return res.status(409).json({error:'El producto dejó de estar disponible en el catálogo.'});
- const media=b.media,prefix='/storage/v1/object/public/jimport-ai-campaigns/bulk-social-v1/'+productId+'/';
+ if(!ai.UUID.test(b.productId||'')||!Number.isInteger(b.part)||b.part<0||b.part>100||!Number.isInteger(b.parts)||b.parts<1||b.parts>101||b.part>=b.parts)return res.status(400).json({error:'Producto o parte inválida.'});
+ const productId=b.productId.toLowerCase(),media=b.media,prefix='/storage/v1/object/public/jimport-ai-campaigns/bulk-social-v1/'+productId+'/';
  if(!Array.isArray(media)||!media.length||media.length>10||media.some(x=>{try{const u=new URL(x.url);return x.type!=='image'||u.protocol!=='https:'||u.hostname!=='jzthabpvevvustttlreb.supabase.co'||!u.pathname.startsWith(prefix)||!/^[a-f0-9]{64}\.jpg$/.test(u.pathname.slice(prefix.length));}catch{return true;}}))return res.status(400).json({error:'Fotos del lote inválidas.'});
- const [campaigns,legacy]=await Promise.all([
-  request(base+'/rest/v1/jimport_ai_campaigns?product_id=eq.'+productId+'&select=id,'+stateKey+','+idKey,{headers:sh}),
-  request(base+'/rest/v1/jimport_social_queue?product_id=eq.'+productId+'&select='+stateKey+','+idKey,{headers:sh})
- ]);
- const prior=[...campaigns,...legacy].find(x=>x[idKey]||['published','uncertain','publishing','review'].includes(x[stateKey]));
- if(prior)return res.json({skipped:true,reason:prior[idKey]||prior[stateKey]==='published'?'Ya existe una publicación anterior.':'Existe un envío anterior por verificar.'});
- const campaignIds=campaigns.map(x=>x.id).filter(x=>/^[a-f0-9-]{36}$/i.test(x));
- if(campaignIds.length){
-  const logs=await request(base+'/rest/v1/jimport_marketing_posts?job=in.('+campaignIds.join(',')+')&platform=eq.'+b.platform+'&select=status,external_id',{headers:sh});
-  if(logs.some(x=>x.external_id||['published','pending','uncertain'].includes(x.status)))return res.json({skipped:true,reason:'Hay un envío anterior registrado en Studio.'});
- }
- const job=crypto.createHash('sha256').update('jimport:catalog-social-v1:'+productId+':'+b.part).digest('hex').slice(0,32).replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
+ const job=ai.job(productId,b.part);
  if(b.job!==job)return res.status(400).json({error:'Identificador de lote inválido.'});
+ // Only the new AI campaign is deduplicated. Previous manual and bulk-v1 posts stay intact.
  const previous=(await request(base+'/rest/v1/jimport_marketing_posts?job=eq.'+job+'&platform=eq.'+b.platform+'&select=status,external_id',{headers:sh}))[0];
- if(previous)return res.json({skipped:true,reason:previous.status==='published'?'Ya publicado.':'Envío anterior por verificar.',previousStatus:previous.status,id:previous.external_id});
+ if(previous)return res.json({skipped:true,reason:previous.status==='published'?'Ya publicado en la nueva campaña IA.':'Envío IA anterior por verificar.',previousStatus:previous.status,id:previous.external_id});
+ try{
+  const caption=await ai.current({base,sh,db,request,post},productId);
+  b.caption=ai.withLink(caption,productId,b.part,b.parts);
+ }catch(e){return res.status(e.status||503).json({error:e.status?clean(e.message,300):'No se pudo verificar la descripción IA guardada.'});}
  b.action='publish';delete b.variant;delete b.format;
 }
 if(b.action==='status'){
