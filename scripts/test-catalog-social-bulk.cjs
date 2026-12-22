@@ -27,7 +27,7 @@ global.fetch=async(input,opts={})=>{
  }
  if(p.endsWith('/jimport_marketing_posts')){
   if(m==='GET')return json(history?[history]:[]);
-  if(m==='POST'){const b=JSON.parse(opts.body);assert.equal(b.job,job);assert.ok(b.caption.includes('⚡'));assert.ok(!ai.money(b.caption));assert.ok(!b.caption.includes('200W'));history={status:'pending',external_id:null,caption:b.caption};return json({},201);}
+  if(m==='POST'){const b=JSON.parse(opts.body);assert.equal(b.job,job);assert.ok(b.caption.includes('⚡'));assert.ok(!ai.money(b.caption));assert.ok(!b.caption.includes('200W'));assert.ok(b.caption.includes('0992649832'));assert.ok(b.caption.includes('https://wa.me/593992649832'));assert.ok(b.caption.includes('https://jimport-web.vercel.app/'));assert.ok(b.caption.includes('?producto='+id));assert.ok(b.caption.length<=2200);history={status:'pending',external_id:null,caption:b.caption};return json({},201);}
   if(m==='PATCH'){history={...history,...JSON.parse(opts.body)};return json({});}
  }
  if(p.endsWith('/photos')){assert.equal(opts.body.get('published'),'false');photoCalls++;return json({id:String(999+photoCalls)});}
