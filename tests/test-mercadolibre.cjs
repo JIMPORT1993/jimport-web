@@ -1,0 +1,61 @@
+'use strict';
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+process.env.JIMPORT_ML_CLIENT_SECRET='test-only';
+process.env.JIMPORT_ML_ENCRYPTION_KEY='test-encryption';
+process.env.SUPABASE_SERVICE_ROLE_KEY='fake';
+process.env.VERCEL_ENV='production';
+delete process.env.JIMPORT_ML_LIVE;
+const handler=require('../lib/mercadolibre.cjs');
+const {seal,unseal,prepare,photoUrls,live}=handler._test;
+const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
+const product={id,name:'Test only',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
+const input={category_id:'MEC123',listing_type_id:'gold_special',price:10,available_quantity:2,attributes:[]};
+assert.equal(photoUrls(product).length,2);
+assert.equal(prepare(product,input).seller_custom_field,'JIMPORT-'+id);
+assert.throws(()=>prepare(product,{...input,available_quantity:3}));
+assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
+assert.equal(live(),false);
+assert.deepEqual(unseal(seal({a:1})),{a:1});
+assert.equal(unseal('invalid'),null);
+let calls=[],seller='123',token={seller,nickname:'Demo',access:'mock',refresh:'mockrefresh',expiry:Date.now()+600000},row=null,found=false,timeout=false;
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status});
+global.fetch=async(url,opt={})=>{
+ const u=new URL(url);calls.push([u.pathname,opt.method||'GET']);
+ const data=opt.body&&typeof opt.body==='string'?JSON.parse(opt.body):null;
+ if(u.pathname==='/auth/v1/user')return reply({id:uid});
+ if(u.pathname.endsWith('/rpc/jimport_is_admin'))return reply(true);
+ if(u.pathname.endsWith('/jimport_ml_sessions'))return reply([{uid,session_id:'sid',encrypted_token:seal(token),revision:'revision',refreshing:false}]);
+ if(u.pathname.endsWith('/products'))return reply([product]);
+ if(u.pathname.endsWith('/jimport_inventory_private'))return reply([{quantity:2}]);
+ if(u.pathname.endsWith('/jimport_ml_listings')){if(opt.method==='POST'||opt.method==='PATCH'){row={...row,...data};return reply([row]);}return reply(row?[row]:[]);}
+ if(u.pathname.endsWith('/items/search'))return reply({results:found?['MEC456']:[]});
+ if(u.pathname==='/items/MEC456')return reply({id:'MEC456',seller_id:seller});
+ if(u.pathname==='/items/validate')return reply({});
+ if(u.pathname==='/items'&&opt.method==='POST'){if(timeout)throw Error('simulated timeout');return reply({id:'MEC456'},201);}
+ throw Error('Unexpected '+url);
+};
+async function call(action,extra={},headers={}){
+ const req={method:'POST',headers:{origin:'https://jimport-web.vercel.app',authorization:'Bearer mock',cookie:'jml_session='+seal({uid,sid:'sid'}),...headers},body:{action,productId:id,payload:input,...extra}};
+ const res={headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(v){this.data=v;return this}};
+ await handler(req,res);return res;
+}
+(async()=>{
+ let r=await call('connect');assert.equal(r.code,200);
+ const url=new URL(r.data.url),state=unseal(r.headers['Set-Cookie'][0].split(';')[0].split('=')[1]);
+ assert.equal(url.searchParams.get('code_challenge_method'),'S256');
+ assert.equal(url.searchParams.get('code_challenge'),crypto.createHash('sha256').update(state.verifier).digest('base64url'));
+ assert.equal(url.searchParams.get('state'),state.state);
+ r=await call('validate');assert.equal(r.data.valid,true);
+ r=await call('publish',{confirm:true});assert.equal(r.code,403);
+ assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
+ r=await call('status',{}, {origin:'https://untrusted.example'});assert.equal(r.code,403);
+ process.env.JIMPORT_ML_LIVE='true';found=true;
+ r=await call('publish',{confirm:true});assert.equal(r.data.item_id,'MEC456');
+ assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
+ row=null;found=false;timeout=true;
+ r=await call('publish',{confirm:true});assert.equal(r.data.status,'uncertain');
+ r=await call('publish',{confirm:true});assert.equal(r.code,409);
+ assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,1);
+ console.log('PASS: PKCE, encryption, photos, stock, origin, dry run, duplicate SKU, uncertain retry protection (all HTTP mocked)');
+})().catch(e=>{console.error(e);process.exitCode=1});
