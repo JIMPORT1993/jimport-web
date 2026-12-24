@@ -5,6 +5,7 @@
  */
 (function(root){
   "use strict";
+  const livePricing=typeof module==="object"&&module.exports?require('./lib/live-price.js'):root.JIMPORT_LIVE_PRICE;
   const LEGACY_SKU = Object.freeze({
   "968a9d78-1154-4b56-a79d-efab1247b89f": "C2N6L4",
   "b427cf96-4c75-4201-962c-727b23b80dba": "A81F6H21",
@@ -123,10 +124,18 @@
   "46230ff1-f6db-4c89-8e0c-8a3960fb1ea5": "15609",
   "98243a60-e51a-4546-8fb6-f06b26293a9b": "GK-989"
 });
-  const HEAD = ["sku","barcode","name","stock","min","cost","price","brand","model","category","image_url","description","web_id","barcode2","barcode3"];
-  const DETAIL_HEAD = ["SKU ERP","Código de barras","Nombre","Marca","Modelo / SKU web","Categoría","Cantidad disponible","Stock mínimo","Costo de llegada registrado USD","Precio público USD","Precio mayorista USD","Precio anterior USD","Disponibilidad web","Visible en web","Estado de revisión","ID producto web","Fecha de actualización inventario","Código de barras 2","Código de barras 3"];
+  const HEAD = ["sku","barcode","name","stock","min","cost","price","brand","model","category","image_url","description","web_id","barcode2","barcode3","wholesale_price","live_price","live_status"];
+  const DETAIL_HEAD = ["SKU ERP","Código de barras","Nombre","Marca","Modelo / SKU web","Categoría","Cantidad disponible","Stock mínimo","Costo de llegada registrado USD","Precio público USD","Precio mayorista USD","Precio anterior USD","Disponibilidad web","Visible en web","Estado de revisión","ID producto web","Fecha de actualización inventario","Código de barras 2","Código de barras 3","Precio LIVE USD","Revisión precio mayorista"];
   const text = v => String(v ?? "");
   const clean = v => text(v).trim().replace(/[\x00-\x1f\x7f]/g," ");
+  function mainPhoto(p){
+    const raw=text(p.image_url|| (Array.isArray(p.gallery_images)?p.gallery_images.find(Boolean):'')).trim();
+    if(!raw)return '';
+    try{
+      const url=new URL(raw,'https://jimport-web.vercel.app/');
+      return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password&&url.href.length<=2000?url.href:'';
+    }catch{return '';}
+  }
   function numberOrBlank(value, integer) {
     if(value == null || value === "" || typeof value === "boolean") return null;
     const n = Number(value);
@@ -154,15 +163,17 @@
       const qty=numberOrBlank(item?.quantity,true), min=numberOrBlank(item?.min_quantity,true);
       const costRaw=numberOrBlank(item?.landed_cost,false), cost=costRaw>0?costRaw:null;
       const price=numberOrBlank(p.price,false), wholesale=numberOrBlank(p.wholesale_price,false), old=numberOrBlank(p.old_price,false);
+      const live=livePricing.price(p),review=livePricing.review(p);
       let missing=[];
+      if(review!=="ok")missing.push(livePricing.labels[review]);
       if(qty===null)missing.push("cantidad");
       if(min===null)missing.push("mínimo");
       if(cost===null){missing.push("costo por verificar");missingCost++;}
       if(price===null||price<=0)missing.push("precio");
       if(missing.length)incomplete++;
       if(p.active===false)hidden++;
-      invRows.push([sku,clean(link?.barcode),name,qty,min,cost,price,clean(p.brand),clean(p.model),clean(p.category),text(p.image_url),text(p.description),text(p.id),clean(link?.barcode2),clean(link?.barcode3)]);
-      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):clean(link?.barcode)?"Listo para revisar en ERP":"Falta código de barras",text(p.id),text(item?.updated_at),clean(link?.barcode2),clean(link?.barcode3)]);
+      invRows.push([sku,clean(link?.barcode),name,qty,min,cost,price,clean(p.brand),clean(p.model),clean(p.category),mainPhoto(p),text(p.description),text(p.id),clean(link?.barcode2),clean(link?.barcode3),wholesale,live,livePricing.labels[review]]);
+      details.push([sku,clean(link?.barcode),name,clean(p.brand),clean(p.model),clean(p.category),qty,min,costRaw,price,wholesale,old,clean(p.stock),p.active===false?"No":"Sí",missing.length?"Revisar: "+missing.join(", "):clean(link?.barcode)?"Listo para revisar en ERP":"Falta código de barras",text(p.id),text(item?.updated_at),clean(link?.barcode2),clean(link?.barcode3),live,livePricing.labels[review]]);
     }
     return {invRows,details,total:products.length,incomplete,missingCost,hidden};
   }
@@ -184,8 +195,8 @@
       }
       XLSX.utils.book_append_sheet(w,sheet,name);
     }
-    add("Inventario",result.invRows,[42,22,78,14,14,16,16,22,24,26,45,70,42,22,22],[5,6],[0,1,2,7,8,9,10,11,12,13,14]);
-    add("Catálogo completo",result.details,[42,22,76,20,30,30,20,16,28,20,22,20,22,18,54,42,28,22,22],[8,9,10,11],[0,1,2,4,15,17,18]);
+    add("Inventario",result.invRows,[42,22,78,14,14,16,16,22,24,26,45,70,42,22,22,20,20,40],[5,6,15,16],[0,1,2,7,8,9,10,11,12,13,14,17]);
+    add("Catálogo completo",result.details,[42,22,76,20,30,30,20,16,28,20,22,20,22,18,54,42,28,22,22,20,40],[8,9,10,11,19],[0,1,2,4,15,17,18,20]);
     add("Instrucciones",[
       ["JIMPORT · Exportación de catálogo para ERP V11.2"],
       ["Generado (fecha local Ecuador)",new Intl.DateTimeFormat("es-EC",{dateStyle:"short",timeStyle:"short",timeZone:"America/Guayaquil"}).format(now)],
@@ -196,7 +207,7 @@
       ["Importar","En ERP V11.2 > Importar / exportar: selecciona Desde mi web · combinar catálogo; revisa y confirma."],
       ["Código de barras","Completa o escanea en el editor del ERP. El SKU permanece estable para no duplicar los productos."],
       ["Costos","Un costo cero o ausente deja cost en blanco; el valor original aparece en Catálogo completo. Verifica antes de confirmar."],
-      ["Precios","price es el precio público de la tienda, en USD. Mayorista y anterior se conservan en Catálogo completo; promociones no se aplican al precio base."],
+      ["Precios","price conserva el precio público en USD. Mayorista y LIVE se incluyen como columnas informativas; el ERP V11.9 solo almacena un precio de venta. Para aplicar LIVE o mayorista, usa el botón Exportar precios al ERP y la opción Solo precios."],
       ["Existencias","stock usa cantidad registrada en inventario privado, no texto de disponibilidad. Revisa antes de contabilizar el saldo inicial."],
       ["Importaciones anteriores","La opción Desde mi web combina fichas por SKU/ID web y conserva stock, precios, costos y barras existentes. Los nuevos quedan pendientes."],
       ["Importación completa","Solo elige actualizar también cantidades, precios y costos si verificaste que el archivo web contiene valores más recientes."],
@@ -220,7 +231,7 @@
     const {data,error}=await client.rpc("jimport_is_admin");
     if(error||data!==true)throw Error("Inicia sesión como administrador autorizado para exportar.");
     const [products,inventory,links]=await Promise.all([
-      paged(client,"products","id,name,brand,model,category,price,wholesale_price,old_price,stock,active,image_url,description","id"),
+      paged(client,"products","id,name,brand,model,category,price,wholesale_price,old_price,stock,active,image_url,gallery_images,description","id"),
       paged(client,"jimport_inventory_private","product_id,quantity,min_quantity,landed_cost,updated_at","product_id"),
       paged(client,"jimport_erp_links","product_id,sku,barcode,barcode2,barcode3","product_id")
     ]);
@@ -230,7 +241,67 @@
     return {products,inventory,links};
   }
   async function fetchExport(client){const s=await fetchSnapshot(client);return prepare(s.products,s.inventory,s.links)}
-  const api={prepare,workbook,fetchExport,fetchSnapshot,skuFor};
+  // Un archivo distinto para la modalidad "Solo precios" de JIMPORT ERP.
+  // Su hoja Inventario solo tiene sku y price: no puede tocar stock, costos o clientes.
+  function preparePriceExport(products,links=[],mode='live'){
+    if(!['live','retail','wholesale'].includes(mode))throw Error('Modalidad de precio inválida.');
+    if(products.length>5000)throw Error('El ERP admite hasta 5000 productos por archivo.');
+    const mapped=new Map(links.map(i=>[text(i.product_id),i]));
+    const seen=new Set(),rows=[],details=[],omitted=[];
+    for(const p of [...products].sort((a,b)=>text(a.name).localeCompare(text(b.name),'es'))){
+      const link=mapped.get(text(p.id)),sku=skuFor(p,link),key=sku.toLowerCase();
+      if(seen.has(key))throw Error('SKU repetido: '+sku);
+      seen.add(key);
+      const retail=numberOrBlank(p.price,false),wholesale=numberOrBlank(p.wholesale_price,false),live=numberOrBlank(livePricing.price(p),false),review=livePricing.review(p);
+      const value=mode==='retail'?retail:mode==='wholesale'?wholesale:live;
+      const eligible=value!==null&&value>0&&(mode==='retail'||review==='ok');
+      const status=eligible?'Incluido':(mode==='retail'?'Precio público faltante o inválido':livePricing.labels[review]||'Precio inválido');
+      const info=[sku,clean(p.name),retail,wholesale,live,eligible?value:null,status,mainPhoto(p),text(p.id),p.active===false?'Oculto':'Publicado'];
+      (eligible?details:omitted).push(info);
+      if(eligible)rows.push([sku,value]);
+    }
+    return {rows,details,omitted,mode};
+  }
+  function priceWorkbook(XLSX,result){
+    if(!result.rows.length)throw Error('No hay precios válidos para exportar.');
+    const w=XLSX.utils.book_new();
+    const detailHead=['SKU ERP','Producto','Precio público USD','Precio mayorista USD','Precio LIVE USD','Precio a importar USD','Estado','URL foto principal','ID web','Visibilidad'];
+    function add(name,values,widths,money=[],textCols=[]){
+      const sh=XLSX.utils.aoa_to_sheet(values,{sheetStubs:false});
+      sh['!cols']=widths.map(wch=>({wch}));if(values.length>1)sh['!autofilter']={ref:sh['!ref']};
+      for(let r=1;r<values.length;r++){
+        for(const c of money){const cell=sh[XLSX.utils.encode_cell({r,c})];if(cell?.t==='n')cell.z='"$"#,##0.00';}
+        for(const c of textCols){const cell=sh[XLSX.utils.encode_cell({r,c})];if(cell?.t==='s')cell.z='@';}
+      }
+      XLSX.utils.book_append_sheet(w,sh,name);
+    }
+    add('Inventario',[['sku','price'],...result.rows],[42,20],[1],[0]);
+    add('Precios incluidos',[detailHead,...result.details],[42,70,22,22,22,22,45,70,42,18],[2,3,4,5],[0,8]);
+    add('Pendientes de revisar',[detailHead,...result.omitted],[42,70,22,22,22,22,45,70,42,18],[2,3,4,5],[0,8]);
+    add('Instrucciones',[
+      ['JIMPORT ERP V11.9 · Solo precios'],
+      ['Modalidad',result.mode.toUpperCase()],
+      ['Importar','ERP > Importar / exportar > Solo precios > Vista previa > Confirmar importación.'],
+      ['Precaución','Cambia el precio de venta del SKU existente. No el stock ni los costos. Nunca utilices Productos completos o actualizar cantidades.'],
+      ['SKU','Si el ERP indica SKU no encontrado, importa primero el producto al catálogo y confirma su ficha, o exporta solo los SKU que ya existan.'],
+      ['Revisión','Mayoristas faltantes, iguales o invertidos se omiten de LIVE y mayorista. Consulta Pendientes de revisar.'],
+      ['Restaurar público','Puedes exportar la modalidad Público para restablecer los precios de venta usando Solo precios.']
+    ],[30,120]);
+    return w;
+  }
+  async function fetchPriceExport(client,ids,mode){
+    const session=await client.rpc('jimport_is_admin');if(session.error||session.data!==true)throw Error('Inicia sesión como administrador autorizado.');
+    const requested=new Set(ids.map(String));
+    const [products,links]=await Promise.all([
+      paged(client,'products','id,name,brand,price,wholesale_price,image_url,gallery_images,active','id'),
+      paged(client,'jimport_erp_links','product_id,sku','product_id')
+    ]);
+    const verified=await client.rpc('jimport_is_admin');if(verified.error||verified.data!==true)throw Error('La sesión ha caducado.');
+    const selected=products.filter(p=>requested.has(text(p.id)));
+    if(selected.length!==requested.size)throw Error('Cambió el catálogo. Recalcula los productos antes de exportar.');
+    return preparePriceExport(selected,links,mode);
+  }
+  const api={prepare,workbook,fetchExport,fetchSnapshot,skuFor,preparePriceExport,priceWorkbook,fetchPriceExport};
   if(typeof module==="object" && module.exports){module.exports=api;return;}
   root.JIMPORT_ERP_EXPORT=api;
   function bind(){
@@ -249,7 +320,7 @@
         const now=new Date();
         const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
         root.XLSX.writeFile(workbook(root.XLSX,result,now),"JIMPORT-Catalogo-ERP-"+date+".xlsx",{compression:true});
-        status.textContent=result.total+" productos exportados ("+result.hidden+" ocultos). "+(result.incomplete?result.incomplete+" requieren revisar datos, principalmente costos. ":"")+"Importa en ERP V11.2 con Desde mi web. Se conservan marca, modelo, categoría, enlaces de fotos e identificadores.";
+        status.textContent=result.total+" productos exportados ("+result.hidden+" ocultos). "+(result.incomplete?result.incomplete+" requieren revisar datos, principalmente costos. ":"")+"Importa en ERP V11.9 con Desde mi web. Incluye marca, modelo, categoría, fotos, identificadores y los tres precios como referencia.";
       }catch(e){status.textContent="No se pudo exportar: "+(e?.message||String(e));}
       finally{button.disabled=false;}
     });
