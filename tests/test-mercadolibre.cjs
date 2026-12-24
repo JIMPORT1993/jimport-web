@@ -10,7 +10,7 @@ const handler=require('../lib/mercadolibre.cjs');
 const {seal,unseal,prepare,photoUrls,live,knownAttributes,commercialDescription,validGTIN,gtinFromLink}=handler._test;
 const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
 const product={id,name:'Test only',brand:'UGREEN',model:'CD123',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
-const input={category_id:'MEC123',listing_type_id:'gold_special',price:10,available_quantity:2,attributes:[]};
+const input={category_id:'MEC123',listing_type_id:'free',price:10,available_quantity:2,attributes:[]};
 assert.equal(photoUrls(product).length,2);assert.equal(validGTIN('4006381333931'),'4006381333931');assert.equal(validGTIN('4006381333932'),null);assert.equal(gtinFromLink({barcode:'invalid',barcode2:'4006381333931'}),'4006381333931');assert.ok(prepare({...product,gtin:'4006381333931'},input).attributes.some(a=>a.id==='GTIN'&&a.value_name==='4006381333931'));assert.ok(commercialDescription({...product,description:'Carga rápida\nWhatsApp 0992649832\nhttps://jimport-web.vercel.app'}).includes('Carga rápida'));assert.ok(!commercialDescription({...product,description:'Whatsapp 0992649832'}).includes('0992649832'));assert.deepEqual(knownAttributes(product,[{id:'BRAND',value_type:'list',values:[{id:'1',name:'ugreen'}]},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]),[{id:'BRAND',value_id:'1'},{id:'MODEL',value_name:'CD123'}]);
 const type={id:'CONNECTOR_TYPE',value_type:'list',values:[{id:'c',name:'USB Tipo C'},{id:'a',name:'USB-A'},{id:'both',name:'USB-A y USB-C'}]};
 assert.deepEqual(knownAttributes({...product,name:'Cargador 45W',description:'Incluye un puerto USB-C.'},[type]),[{id:'CONNECTOR_TYPE',value_id:'c'}]);
@@ -25,7 +25,7 @@ assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
 assert.equal(live(),false);
 assert.deepEqual(unseal(seal({a:1})),{a:1});
 assert.equal(unseal('invalid'),null);
-let calls=[],seller='123',token={seller,nickname:'Demo',access:'mock',refresh:'mockrefresh',expiry:Date.now()+600000},row=null,found=false,timeout=false;
+let calls=[],seller='123',token={seller,nickname:'Demo',access:'mock',refresh:'mockrefresh',expiry:Date.now()+600000},row=null,found=false,timeout=false,fee=0;
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status});
 global.fetch=async(url,opt={})=>{
  const u=new URL(url);calls.push([u.pathname,opt.method||'GET']);
@@ -40,6 +40,7 @@ global.fetch=async(url,opt={})=>{
  if(u.pathname.endsWith('/domain_discovery/search'))return reply([{category_id:'MEC123'}]);
  if(u.pathname==='/categories/MEC123/attributes')return reply([{id:'BRAND',value_type:'string'},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]);
  if(u.pathname.endsWith('/available_listing_types'))return reply({available:[{id:'free',remaining_listings:2},{id:'gold_special',remaining_listings:null}]});
+ if(u.pathname.endsWith('/listing_prices'))return reply({listing_type_id:'free',listing_fee_amount:0,sale_fee_amount:fee});
  if(u.pathname.endsWith('/items/search'))return reply({results:found?['MEC456']:[]});
  if(u.pathname==='/items/MEC456')return reply({id:'MEC456',seller_id:seller});
  if(u.pathname==='/items/validate'){assert.ok(data.family_name);assert.equal('title' in data,false);return reply({});}
@@ -64,7 +65,7 @@ async function call(action,extra={},headers={}){
  process.env.JIMPORT_ML_LIVE='true';found=true;
  r=await call('publish',{confirm:true});assert.equal(r.data.item_id,'MEC456');
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
- row=null;found=false;timeout=true;
+ row=null;found=false;fee=2; r=await call('publish',{confirm:true});assert.equal(r.data.status,'failed');assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);fee=0;row=null;timeout=true;
  r=await call('publish',{confirm:true});assert.equal(r.data.status,'uncertain');
  r=await call('publish',{confirm:true});assert.equal(r.code,409);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,1);
