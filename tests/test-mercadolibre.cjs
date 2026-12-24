@@ -7,11 +7,11 @@ process.env.SUPABASE_SERVICE_ROLE_KEY='fake';
 process.env.VERCEL_ENV='production';
 delete process.env.JIMPORT_ML_LIVE;
 const handler=require('../lib/mercadolibre.cjs');
-const {seal,unseal,prepare,photoUrls,live,knownAttributes,commercialDescription}=handler._test;
+const {seal,unseal,prepare,photoUrls,live,knownAttributes,commercialDescription,validGTIN,gtinFromLink}=handler._test;
 const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
 const product={id,name:'Test only',brand:'UGREEN',model:'CD123',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
 const input={category_id:'MEC123',listing_type_id:'gold_special',price:10,available_quantity:2,attributes:[]};
-assert.equal(photoUrls(product).length,2);assert.ok(commercialDescription({...product,description:'Carga rápida\nWhatsApp 0992649832\nhttps://jimport-web.vercel.app'}).includes('Carga rápida'));assert.ok(!commercialDescription({...product,description:'Whatsapp 0992649832'}).includes('0992649832'));assert.deepEqual(knownAttributes(product,[{id:'BRAND',value_type:'list',values:[{id:'1',name:'ugreen'}]},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]),[{id:'BRAND',value_id:'1'},{id:'MODEL',value_name:'CD123'}]);
+assert.equal(photoUrls(product).length,2);assert.equal(validGTIN('4006381333931'),'4006381333931');assert.equal(validGTIN('4006381333932'),null);assert.equal(gtinFromLink({barcode:'invalid',barcode2:'4006381333931'}),'4006381333931');assert.ok(prepare({...product,gtin:'4006381333931'},input).attributes.some(a=>a.id==='GTIN'&&a.value_name==='4006381333931'));assert.ok(commercialDescription({...product,description:'Carga rápida\nWhatsApp 0992649832\nhttps://jimport-web.vercel.app'}).includes('Carga rápida'));assert.ok(!commercialDescription({...product,description:'Whatsapp 0992649832'}).includes('0992649832'));assert.deepEqual(knownAttributes(product,[{id:'BRAND',value_type:'list',values:[{id:'1',name:'ugreen'}]},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]),[{id:'BRAND',value_id:'1'},{id:'MODEL',value_name:'CD123'}]);
 assert.equal(prepare(product,input).family_name,'Test only');assert.equal('title' in prepare(product,input),false);assert.equal(prepare(product,input).attributes.find(a=>a.id==='SELLER_SKU').value_name,'JIMPORT-'+id);
 assert.throws(()=>prepare(product,{...input,available_quantity:3}));
 assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
@@ -28,6 +28,7 @@ global.fetch=async(url,opt={})=>{
  if(u.pathname.endsWith('/jimport_ml_sessions'))return reply([{uid,session_id:'sid',encrypted_token:seal(token),revision:'revision',refreshing:false}]);
  if(u.pathname.endsWith('/products'))return reply([product]);
  if(u.pathname.endsWith('/jimport_inventory_private'))return reply([{quantity:2}]);
+ if(u.pathname.endsWith('/jimport_erp_links'))return reply([]);
  if(u.pathname.endsWith('/jimport_ml_listings')){if(opt.method==='POST'||opt.method==='PATCH'){row={...row,...data};return reply([row]);}return reply(row?[row]:[]);}
  if(u.pathname.endsWith('/domain_discovery/search'))return reply([{category_id:'MEC123'}]);
  if(u.pathname==='/categories/MEC123/attributes')return reply([{id:'BRAND',value_type:'string'},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]);
