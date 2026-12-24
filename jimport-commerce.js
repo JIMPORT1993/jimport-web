@@ -5,7 +5,7 @@ let campaignName="Black Friday";
 let products=[],combos=[],cart=[],compare=[],displayPriceMode="retail",blackFridayEnabled=false,blackFridayPercent=6;
 const effectiveMode=p=>campaignName==='Ofertas de la Semana'&&applies(p)?(weeklyOptions[String(p?.id)]?.mode||displayPriceMode):displayPriceMode;
 const effectivePercent=p=>campaignName==='Ofertas de la Semana'?0:blackFridayPercent;
-const basePrice=p=>effectiveMode(p)==="wholesale"?Number(p?.wholesale_price??p?.price??0):effectiveMode(p)==="live"?((r,w)=>r>0&&w>0?Math.floor((r+w)/2):r||w||0)(Number(p?.price||0),Number(p?.wholesale_price??p?.price??0)):Number(p?.price||0);
+const basePrice=p=>effectiveMode(p)==="wholesale"?Number(p?.wholesale_price??p?.price??0):effectiveMode(p)==="live"?window.JIMPORT_LIVE_PRICE.price(p):Number(p?.price||0);
 const applies=p=>blackFridayEnabled&&(campaignName==='Ofertas de la Semana'?!!p?.__weeklyOffer&&weeklyIds.has(String(p?.id)):campaignScope!=='selected'||campaignIds.has(String(p?.id)));
 const displayPrice = p => basePrice(p);
 const retailPrice=p=>Number(p?.price||0),wholesalePrice=p=>Number(p?.wholesale_price??p?.price??0),bfPrice=p=>displayPrice(p),bfRegular=p=>campaignName==='Ofertas de la Semana'?basePrice(p):Math.ceil(bfPrice(p)*(1+blackFridayPercent/100)-1e-9),bfDiscount=()=>blackFridayPercent;

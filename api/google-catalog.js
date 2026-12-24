@@ -1,3 +1,4 @@
+const { price: livePrice } = require('../lib/live-price.js');
 // Fuente de datos pública y dinámica de Meta Commerce Manager.
 // Solo usa la misma clave pública publishable del sitio. No lee inventario privado.
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://jzthabpvevvustttlreb.supabase.co';
@@ -290,7 +291,7 @@ function publicPrice(p,settings) {
   // exclusivas de tarjetas semanales ni precios anteriores calculados.
   const retail=Number(p.price||0), wholesale=Number(p.wholesale_price??p.price??0);
   if(settings.display_price_mode==='wholesale')return wholesale;
-  if(settings.display_price_mode==='live')return retail>0&&wholesale>0?Math.floor((retail+wholesale)/2):(retail||wholesale||0);
+  if(settings.display_price_mode==='live')return livePrice(p);
   return retail;
 }
 
