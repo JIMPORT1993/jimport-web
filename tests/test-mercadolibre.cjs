@@ -7,11 +7,11 @@ process.env.SUPABASE_SERVICE_ROLE_KEY='fake';
 process.env.VERCEL_ENV='production';
 delete process.env.JIMPORT_ML_LIVE;
 const handler=require('../lib/mercadolibre.cjs');
-const {seal,unseal,prepare,photoUrls,live}=handler._test;
+const {seal,unseal,prepare,photoUrls,live,knownAttributes}=handler._test;
 const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
-const product={id,name:'Test only',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
+const product={id,name:'Test only',brand:'UGREEN',model:'CD123',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
 const input={category_id:'MEC123',listing_type_id:'gold_special',price:10,available_quantity:2,attributes:[]};
-assert.equal(photoUrls(product).length,2);
+assert.equal(photoUrls(product).length,2);assert.deepEqual(knownAttributes(product,[{id:'BRAND',value_type:'list',values:[{id:'1',name:'ugreen'}]},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]),[{id:'BRAND',value_id:'1'},{id:'MODEL',value_name:'CD123'}]);
 assert.equal(prepare(product,input).seller_custom_field,'JIMPORT-'+id);
 assert.throws(()=>prepare(product,{...input,available_quantity:3}));
 assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
@@ -29,6 +29,9 @@ global.fetch=async(url,opt={})=>{
  if(u.pathname.endsWith('/products'))return reply([product]);
  if(u.pathname.endsWith('/jimport_inventory_private'))return reply([{quantity:2}]);
  if(u.pathname.endsWith('/jimport_ml_listings')){if(opt.method==='POST'||opt.method==='PATCH'){row={...row,...data};return reply([row]);}return reply(row?[row]:[]);}
+ if(u.pathname.endsWith('/domain_discovery/search'))return reply([{category_id:'MEC123'}]);
+ if(u.pathname==='/categories/MEC123/attributes')return reply([{id:'BRAND',value_type:'string'},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]);
+ if(u.pathname.endsWith('/available_listing_types'))return reply({available:[{id:'free',remaining_listings:2},{id:'gold_special',remaining_listings:null}]});
  if(u.pathname.endsWith('/items/search'))return reply({results:found?['MEC456']:[]});
  if(u.pathname==='/items/MEC456')return reply({id:'MEC456',seller_id:seller});
  if(u.pathname==='/items/validate')return reply({});
@@ -46,7 +49,7 @@ async function call(action,extra={},headers={}){
  assert.equal(url.searchParams.get('code_challenge_method'),'S256');
  assert.equal(url.searchParams.get('code_challenge'),crypto.createHash('sha256').update(state.verifier).digest('base64url'));
  assert.equal(url.searchParams.get('state'),state.state);
- r=await call('validate');assert.equal(r.data.valid,true);
+ r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(r.data.draft.listing_type_id,'free');assert.ok(r.data.detail.startsWith('VALIDADO:'));assert.equal(r.data.draft.attributes.some(a=>a.id==='GTIN'),false);assert.ok(row.draft);r=await call('validate');assert.equal(r.data.valid,true);
  r=await call('publish',{confirm:true});assert.equal(r.code,403);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
  r=await call('status',{}, {origin:'https://untrusted.example'});assert.equal(r.code,403);
@@ -57,5 +60,5 @@ async function call(action,extra={},headers={}){
  r=await call('publish',{confirm:true});assert.equal(r.data.status,'uncertain');
  r=await call('publish',{confirm:true});assert.equal(r.code,409);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,1);
- console.log('PASS: PKCE, encryption, photos, stock, origin, dry run, duplicate SKU, uncertain retry protection (all HTTP mocked)');
+ console.log('PASS: auto category, brand/model, free modality, persistent validation, PKCE, stock guard, dry run, duplicate SKU, uncertainty (all HTTP mocked)');
 })().catch(e=>{console.error(e);process.exitCode=1});
