@@ -12,7 +12,7 @@ const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000
 const product={id,name:'Test only',brand:'UGREEN',model:'CD123',active:true,price:10,quantity:2,image_url:'https://example.com/1.jpg',gallery_images:[{url:'https://example.com/2.jpg'},'https://example.com/1.jpg']};
 const input={category_id:'MEC123',listing_type_id:'gold_special',price:10,available_quantity:2,attributes:[]};
 assert.equal(photoUrls(product).length,2);assert.deepEqual(knownAttributes(product,[{id:'BRAND',value_type:'list',values:[{id:'1',name:'ugreen'}]},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]),[{id:'BRAND',value_id:'1'},{id:'MODEL',value_name:'CD123'}]);
-assert.equal(prepare(product,input).seller_custom_field,'JIMPORT-'+id);
+assert.equal(prepare(product,input).family_name,'Test only');assert.equal('title' in prepare(product,input),false);assert.equal(prepare(product,input).attributes.find(a=>a.id==='SELLER_SKU').value_name,'JIMPORT-'+id);
 assert.throws(()=>prepare(product,{...input,available_quantity:3}));
 assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
 assert.equal(live(),false);
@@ -34,7 +34,7 @@ global.fetch=async(url,opt={})=>{
  if(u.pathname.endsWith('/available_listing_types'))return reply({available:[{id:'free',remaining_listings:2},{id:'gold_special',remaining_listings:null}]});
  if(u.pathname.endsWith('/items/search'))return reply({results:found?['MEC456']:[]});
  if(u.pathname==='/items/MEC456')return reply({id:'MEC456',seller_id:seller});
- if(u.pathname==='/items/validate')return reply({});
+ if(u.pathname==='/items/validate'){assert.ok(data.family_name);assert.equal('title' in data,false);return reply({});}
  if(u.pathname==='/items'&&opt.method==='POST'){if(timeout)throw Error('simulated timeout');return reply({id:'MEC456'},201);}
  throw Error('Unexpected '+url);
 };
@@ -49,7 +49,7 @@ async function call(action,extra={},headers={}){
  assert.equal(url.searchParams.get('code_challenge_method'),'S256');
  assert.equal(url.searchParams.get('code_challenge'),crypto.createHash('sha256').update(state.verifier).digest('base64url'));
  assert.equal(url.searchParams.get('state'),state.state);
- r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(r.data.draft.listing_type_id,'free');assert.ok(r.data.detail.startsWith('VALIDADO:'));assert.equal(r.data.draft.attributes.some(a=>a.id==='GTIN'),false);assert.ok(row.draft);r=await call('validate');assert.equal(r.data.valid,true);
+ r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(r.data.draft.listing_type_id,'free');assert.ok(r.data.detail.startsWith('VALIDADO:'));assert.equal(r.data.draft.attributes.some(a=>a.id==='GTIN'),false);assert.ok(row.draft);row={...row,status:'failed',detail:'REVISAR: missing [family_name]',draft:{...row.draft,title:'old schema'}};const previousPredictions=calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length;r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length,previousPredictions);r=await call('validate');assert.equal(r.data.valid,true);
  r=await call('publish',{confirm:true});assert.equal(r.code,403);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
  r=await call('status',{}, {origin:'https://untrusted.example'});assert.equal(r.code,403);
