@@ -19,13 +19,13 @@ assert.deepEqual(knownAttributes({...product,name:'Cargador 45W',description:'Co
 assert.deepEqual(knownAttributes({...product,name:'Cable USB-C a Lightning'},[{...type,id:'INPUT_CONNECTOR'},{id:'OUTPUT_CONNECTOR',value_type:'list',values:[{id:'l',name:'Lightning'}]},{id:'CABLE_AND_ADAPTER_TYPE',value_type:'list',values:[{id:'cable',name:'Cable'}]}]),[{id:'INPUT_CONNECTOR',value_id:'c'},{id:'OUTPUT_CONNECTOR',value_id:'l'},{id:'CABLE_AND_ADAPTER_TYPE',value_id:'cable'}]);
 assert.deepEqual(knownAttributes({...product,name:'Cable USB-C'},[{...type,id:'INPUT_CONNECTOR'}]),[]);
 assert.deepEqual(knownAttributes({...product,name:'Teclado modelo por confirmar'},[{id:'PART_NUMBER',value_type:'string'}]),[]);
-assert.equal(prepare(product,input).family_name,'Test only');assert.equal('title' in prepare(product,input),false);assert.equal(prepare(product,input).attributes.find(a=>a.id==='SELLER_SKU').value_name,'JIMPORT-'+id);
+assert.equal(prepare(product,input).available_quantity,1);assert.equal(prepare(product,input).family_name,'Test only');assert.equal('title' in prepare(product,input),false);assert.equal(prepare(product,input).attributes.find(a=>a.id==='SELLER_SKU').value_name,'JIMPORT-'+id);
 assert.throws(()=>prepare(product,{...input,available_quantity:3}));
 assert.throws(()=>prepare(product,{...input,category_id:'MLA12'}));
 assert.equal(live(),false);
 assert.deepEqual(unseal(seal({a:1})),{a:1});
 assert.equal(unseal('invalid'),null);
-let calls=[],seller='123',token={seller,nickname:'Demo',access:'mock',refresh:'mockrefresh',expiry:Date.now()+600000},row=null,found=false,timeout=false,fee=0;
+let calls=[],seller='123',token={seller,nickname:'Demo',access:'mock',refresh:'mockrefresh',expiry:Date.now()+600000},row=null,found=false,timeout=false,fee=0,activeCount=0,quotaError=false;
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status});
 global.fetch=async(url,opt={})=>{
  const u=new URL(url);calls.push([u.pathname,opt.method||'GET']);
@@ -41,14 +41,20 @@ global.fetch=async(url,opt={})=>{
  if(u.pathname==='/categories/MEC123/attributes')return reply([{id:'BRAND',value_type:'string'},{id:'MODEL',value_type:'string'},{id:'GTIN',value_type:'string'}]);
  if(u.pathname.endsWith('/available_listing_types'))return reply({available:[{id:'free',remaining_listings:2},{id:'gold_special',remaining_listings:null}]});
  if(u.pathname.endsWith('/listing_prices'))return reply({listing_type_id:'free',listing_fee_amount:0,sale_fee_amount:fee});
- if(u.pathname.endsWith('/items/search'))return reply({results:found?['MEC456']:[]});
- if(u.pathname==='/items/MEC456')return reply({id:'MEC456',seller_id:seller});
+ if(u.pathname.endsWith('/items/search')){
+   if(u.searchParams.get('status')==='active'){
+     assert.equal(u.searchParams.get('listing_type_id'),'free');
+     return quotaError?reply({},503):reply({seller_id:seller,paging:{total:activeCount},results:activeCount?['MEC456']:[]});
+   }
+   return reply({results:found?['MEC456']:[]});
+ }
+ if(u.pathname==='/items/MEC456'){if(opt.method==='PUT')assert.equal(data.available_quantity,1);return reply({id:'MEC456',seller_id:seller,listing_type_id:'free'});}
  if(u.pathname==='/items/validate'){assert.ok(data.family_name);assert.equal('title' in data,false);return reply({});}
- if(u.pathname==='/items'&&opt.method==='POST'){if(timeout)throw Error('simulated timeout');return reply({id:'MEC456'},201);}
+ if(u.pathname==='/items'&&opt.method==='POST'){assert.equal(data.listing_type_id,'free');assert.equal(data.available_quantity,1);if(timeout)throw Error('simulated timeout');return reply({id:'MEC456'},201);}
  throw Error('Unexpected '+url);
 };
 async function call(action,extra={},headers={}){
- const req={method:'POST',headers:{origin:'https://jimport-web.vercel.app',authorization:'Bearer mock',cookie:'jml_session='+seal({uid,sid:'sid'}),...headers},body:{action,productId:id,payload:input,...extra}};
+ const req={method:'POST',headers:{origin:'https://jimport-web.vercel.app',authorization:'Bearer mock',cookie:'jml_session='+seal({uid,sid:'sid'}),...headers},body:{action,productId:id,payload:input,selection:[id],...extra}};
  const res={headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(v){this.data=v;return this}};
  await handler(req,res);return res;
 }
@@ -58,16 +64,27 @@ async function call(action,extra={},headers={}){
  assert.equal(url.searchParams.get('code_challenge_method'),'S256');
  assert.equal(url.searchParams.get('code_challenge'),crypto.createHash('sha256').update(state.verifier).digest('base64url'));
  assert.equal(url.searchParams.get('state'),state.state);
- r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(r.data.draft.listing_type_id,'free');assert.ok(r.data.detail.startsWith('VALIDADO:'));assert.equal(r.data.draft.attributes.some(a=>a.id==='GTIN'),false);assert.ok(row.draft);row={...row,status:'failed',detail:'REVISAR: missing [family_name]',draft:{...row.draft,title:'old schema'}};const previousPredictions=calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length;r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length,previousPredictions);r=await call('validate');assert.equal(r.data.valid,true);
+ r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(r.data.draft.listing_type_id,'free');assert.equal(r.data.draft.available_quantity,1);assert.ok(r.data.detail.startsWith('VALIDADO:'));assert.equal(r.data.draft.attributes.some(a=>a.id==='GTIN'),false);assert.ok(row.draft);row={...row,status:'failed',detail:'REVISAR: missing [family_name]',draft:{...row.draft,title:'old schema'}};const previousPredictions=calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length;r=await call('autoPrepare',{mode:'free'});assert.equal(r.data.valid,true);assert.equal(calls.filter(x=>x[0].endsWith('/domain_discovery/search')).length,previousPredictions);r=await call('validate');assert.equal(r.data.valid,true);
  r=await call('publish',{confirm:true});assert.equal(r.code,403);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
  r=await call('status',{}, {origin:'https://untrusted.example'});assert.equal(r.code,403);
- process.env.JIMPORT_ML_LIVE='true';found=true;
- r=await call('publish',{confirm:true});assert.equal(r.data.item_id,'MEC456');
+ process.env.JIMPORT_ML_LIVE='true';
+ r=await call('quota');assert.deepEqual(r.data,{active:0,limit:15,remaining:15});
+ activeCount=14;r=await call('quota');assert.equal(r.data.remaining,1);
+ activeCount=15;r=await call('publish',{confirm:true});assert.equal(r.data.status,'failed');assert.match(r.data.detail,/Límite de 15/);
+ assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
+ activeCount=0;quotaError=true;r=await call('publish',{confirm:true});assert.equal(r.code,503);quotaError=false;
+ r=await call('publish',{confirm:true,selection:[]});assert.equal(r.code,400);
+ r=await call('publish',{confirm:true,selection:[id,id]});assert.equal(r.code,400);
+ r=await call('publish',{confirm:true,selection:[id,...Array.from({length:15},(_,i)=>'00000000-0000-4000-8000-'+String(i+100).padStart(12,'0'))]});assert.equal(r.code,400);
+ r=await call('publish',{confirm:true,payload:{...input,listing_type_id:'gold_special'}});assert.equal(r.data.status,'failed');assert.match(r.data.detail,/Solo está autorizada/);
+ assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
+ found=true;
+ r=await call('publish',{confirm:true});assert.equal(r.data.item_id,'MEC456');r=await call('sync',{confirm:true});assert.equal(r.data.status,'published');
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);
  row=null;found=false;fee=2; r=await call('publish',{confirm:true});assert.equal(r.data.status,'failed');assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,0);fee=0;row=null;timeout=true;
  r=await call('publish',{confirm:true});assert.equal(r.data.status,'uncertain');
  r=await call('publish',{confirm:true});assert.equal(r.code,409);
  assert.equal(calls.filter(x=>x[0]==='/items'&&x[1]==='POST').length,1);
- console.log('PASS: auto category, brand/model, free modality, persistent validation, PKCE, stock guard, dry run, duplicate SKU, uncertainty (all HTTP mocked)');
+ console.log('PASS: auto category, brand/model, free modality, persistent validation, PKCE, manual selection limit, account quota, no paid listings, stock max 1, sync cap, dry run, duplicate SKU, uncertainty (all HTTP mocked)');
 })().catch(e=>{console.error(e);process.exitCode=1});

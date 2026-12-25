@@ -9,5 +9,13 @@ App ID: 5123576616998167. Callback: https://jimport-web.vercel.app/api/mercadoli
 Las categorías y atributos varían por producto y deben revisarse; no se asignan automáticamente. Las comisiones dependen de la modalidad de Mercado Libre.
 Migración SQL independiente: mercadolibre-secure.sql. Las credenciales se cifran en servidor, los estados persisten por vendedor. Pruebas locales: node tests/test-mercadolibre.cjs (todas las llamadas HTTP simuladas).
 
-## Preparación automática
-En el administrador, elige la modalidad (gratuita por defecto; Clásica puede cobrar comisiones), pulsa Preparar y validar todo el catálogo. Cada producto consulta el predictor MEC, los atributos oficiales y las modalidades disponibles para el vendedor. Solo se usan datos reales del catálogo; no se inventan códigos GTIN ni características. Las fichas aceptadas quedan marcadas VALIDADO y las rechazadas REVISAR; el lote puede pausarse y continuarse. Publicar todos los validados exige habilitación de envío real y confirmación posterior. No se garantiza disponibilidad de modalidad gratuita ni aceptación de todos los productos.
+## Selección manual de publicaciones gratuitas
+1. En el administrador, Mercado Libre Ecuador → Cargar catálogo y comprobar conexión.
+2. Marca hasta 15 productos individuales (puedes buscar, filtrar validados y ver solo seleccionados). La selección no publica ni modifica datos.
+3. Pulsa Preparar y validar seleccionados. Se consultan categoría MEC, atributos y disponibilidad de la modalidad gratuita. Si un producto requiere ajustes, prepara su ficha.
+4. Comprueba los cupos activos de toda la cuenta. Publicar seleccionados gratis exige que todos estén validados, que haya cupos suficientes y confirmación expresa. El servidor vuelve a consultar el cupo, comprueba la modalidad gratuita, cargos de creación y de venta iguales a cero, stock y duplicados, y valida la ficha.
+5. Cada publicación gratuita ofrece como máximo una unidad. El stock real de la web y ERP no se modifica. Las actualizaciones de stock de Mercado Libre también se limitan a una unidad.
+6. Los estados inciertos se mantienen bloqueados hasta verificar el SKU. No se publican automáticamente productos ni modalidades pagadas. El límite anual de ventas nuevas sigue siendo 25 según el caso 505798110; la disponibilidad de la cuenta y categoría es decidida por Mercado Libre. El contador muestra cupos activos, no ventas anuales.
+7. Los trabajos de preparación en segundo plano ya no pueden crear anuncios.
+
+Pruebas simuladas: `node tests/test-mercadolibre.cjs` y `node tests/test-mercadolibre-selector.cjs` (sin peticiones reales).
