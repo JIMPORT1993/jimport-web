@@ -18,6 +18,8 @@ async function all(table,columns){
 }
 const localOK=p=>p.quantity>=1&&Number(p.price)>0&&photos(p).length>0;
 const blocked=p=>['published','publishing','uncertain'].includes(history.get(p.id)?.status);
+const recoverable=p=>{const h=history.get(p.id);return h?.status==='uncertain'&&!h.item_id&&/^Respuesta de creación no confirmada \(HTTP 400\): Listing type is temporarily unavailable\. Please try again;? · Comprueba el SKU\.$/.test(String(h.detail||''));};
+const preparable=p=>!blocked(p)||recoverable(p);
 const ready=p=>history.get(p.id)?.status==='pending'&&history.get(p.id)?.draft?.listing_type_id==='free'&&String(history.get(p.id)?.detail||'').startsWith('VALIDADO:')&&localOK(p);
 const chosen=()=>products.filter(p=>selected.has(p.id));
 function filtered(){
@@ -43,8 +45,8 @@ function updateSelection(){
   const canPublish=connected&&live&&rows.length>0&&rows.every(ready)&&quota!==null&&rows.length<=remaining;
   $('mlPublish').disabled=busy||!canPublish;
   $('mlPublish').textContent='Publicar '+(rows.length||'')+' seleccionados gratis';
-  $('mlSelectionHint').textContent=!rows.length?'Marca los productos que tú quieras publicar.':!connected?'Conecta tu cuenta para validar y publicar.':rows.some(p=>!ready(p))?'Prepara o revisa las fichas seleccionadas antes de publicar. Los registros publicados o inciertos no se vuelven a crear.':quota===null?'Comprueba el cupo de la cuenta antes de publicar.':rows.length>remaining?'Hay menos cupos que productos seleccionados. Quita '+(rows.length-remaining)+' de la selección.':!live?'El envío real está deshabilitado.':'Las fichas seleccionadas están listas para una última revisión de Mercado Libre.';
-  $('mlPrepareSelected').disabled=busy||!connected||!rows.some(p=>!blocked(p));
+  $('mlSelectionHint').textContent=!rows.length?'Marca los productos que tú quieras publicar.':!connected?'Conecta tu cuenta para validar y publicar.':rows.some(p=>history.get(p.id)?.status==='published')?'Quita de la selección los productos ya publicados para evitar duplicados.':rows.some(p=>!ready(p))?'Prepara o revisa las fichas seleccionadas antes de publicar. Los rechazos explícitos se verifican por SKU antes de revalidar.':quota===null?'Comprueba el cupo de la cuenta antes de publicar.':rows.length>remaining?'Hay menos cupos que productos seleccionados. Quita '+(rows.length-remaining)+' de la selección.':!live?'El envío real está deshabilitado.':'Las fichas seleccionadas están listas para una última revisión de Mercado Libre.';
+  $('mlPrepareSelected').disabled=busy||!connected||!rows.some(preparable);
   $('mlBatchValidate').disabled=busy||!connected||!rows.length;
   $('mlReconcile').disabled=busy||!connected||!rows.length;
   $('mlSync').disabled=busy||!connected||!live||!rows.length;
@@ -87,12 +89,12 @@ async function connection(){
 }
 async function prepareSelected(){
  if(!connected)throw Error('Conecta la cuenta primero.');
- const rows=chosen().filter(p=>!blocked(p)&&(!ready(p)||$('mlRedo').checked));
+ const rows=chosen().filter(p=>preparable(p)&&(!ready(p)||$('mlRedo').checked));
  if(!rows.length){status('La selección ya está validada o tiene publicaciones registradas.');return;}
  let passed=0,review=0,errors=0;stop=false;$('mlPause').disabled=false;$('mlProgress').max=rows.length;$('mlProgress').value=0;
  try{for(let i=0;i<rows.length&&!stop;i++){
  const p=rows[i];status('Preparando '+(i+1)+'/'+rows.length+' · '+p.name);
- try{const r=await call('autoPrepare',{productId:p.id,mode:'free'});if(r.valid)passed++;else review++;edits.delete(p.id);results.set(p.id,r.detail||r.status);history.set(p.id,{...r,product_id:p.id});}
+ try{const r=await call('repairPrepare',{productId:p.id,mode:'free'});if(r.valid)passed++;else review++;edits.delete(p.id);results.set(p.id,r.detail||r.status);history.set(p.id,{...r,product_id:p.id});}
  catch(e){errors++;results.set(p.id,e.message);if([401,403,429,503].includes(e.httpStatus)){status('Pausa: '+e.message);stop=true;}}
  $('mlProgress').value=i+1;render();
  if(!stop)await new Promise(r=>setTimeout(r,180));

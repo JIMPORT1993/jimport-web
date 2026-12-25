@@ -12,3 +12,5 @@
 #jimportMLPanel .ml-row.ml-selected{background:#fffbdf;box-shadow:inset 3px 0 #e0bb16}
 #jimportMLPanel .ml-row input[type=checkbox]{width:19px;height:19px;accent-color:#b28d00;cursor:pointer}
 #jimportMLPanel .ml-row input:disabled{cursor:not-allowed}
+
+#jimportMLPanel .ml-selection p,#jimportMLPanel .ml-selection label{color:#23354a}

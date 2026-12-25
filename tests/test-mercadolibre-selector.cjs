@@ -33,7 +33,7 @@ const fetch=async(url,opts)=>{
     case 'status':result={configured:true,connected:true,seller:'Simulado',livePublishing:true};break;
     case 'quota':result={active:mock.active,limit:15,remaining:15-mock.active};break;
     case 'history':result={rows:mock.history};break;
-    case 'autoPrepare':result={product_id:p.id,status:'pending',valid:true,detail:'VALIDADO: gratis',draft:draft(p)};mock.history.push(result);break;
+    case 'repairPrepare':result={product_id:p.id,status:'pending',valid:true,detail:'VALIDADO: gratis',draft:draft(p)};mock.history.push(result);break;
     case 'publish':result={status:'published',item_id:'MEC123456',detail:'Publicada'};mock.active++;mock.history=mock.history.map(h=>h.product_id===p.id?{...h,...result}:h);break;
     default:throw Error('Unexpected '+req.action);
   }
@@ -65,7 +65,7 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../admin-mercadolibre
  assert.equal(get('mlPublish').disabled,true);
  await get('mlPrepareSelected').onclick();
  assert.equal(get('mlPublish').disabled,false);
- assert.deepEqual(mock.requests.filter(r=>r.action==='autoPrepare').map(r=>r.productId),[rows[1].id,rows[4].id]);
+ assert.deepEqual(mock.requests.filter(r=>r.action==='repairPrepare').map(r=>r.productId),[rows[1].id,rows[4].id]);
  mock.active=14;await get('mlRefreshQuota').onclick();
  assert.match(get('mlQuota').textContent,/1 cupos/);
  assert.equal(get('mlPublish').disabled,true);
