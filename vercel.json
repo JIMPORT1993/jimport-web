@@ -2,43 +2,50 @@
   "functions": {
     "api/marketing-ai.js": {
       "maxDuration": 60
+    },
+    "api/sitemap.js": {
+      "includeFiles": "index.html"
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/mercadolibre/callback",
-      "destination": "/api/visit?jimport_ml_route=callback"
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN"
+      },
+      "continue": true
     },
     {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
-    },
-    {
-      "source": "/api/meta-catalog.csv",
-      "destination": "/api/meta-catalog"
-    },
-    {
-      "source": "/api/google-catalog.tsv",
-      "destination": "/api/google-catalog"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
+      "src": "^/(?:index\\.html)?$",
+      "has": [
         {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
+          "type": "query",
+          "key": "producto",
+          "value": "(?<jimport_id>.+)"
         }
-      ]
+      ],
+      "dest": "/api/sitemap?jimport_seo=product&producto=$jimport_id"
+    },
+    {
+      "src": "/api/mercadolibre/callback",
+      "dest": "/api/visit?jimport_ml_route=callback"
+    },
+    {
+      "src": "/sitemap\\.xml",
+      "dest": "/api/sitemap"
+    },
+    {
+      "src": "/api/meta-catalog\\.csv",
+      "dest": "/api/meta-catalog"
+    },
+    {
+      "src": "/api/google-catalog\\.tsv",
+      "dest": "/api/google-catalog"
+    },
+    {
+      "handle": "filesystem"
     }
   ]
 }
