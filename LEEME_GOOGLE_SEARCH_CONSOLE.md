@@ -22,3 +22,9 @@
 - El endpoint lista productos con `active=true` o `active` vacío, igual que la tienda, y excluye `active=false`.
 - El endpoint intenta primero leer `id,active` y, si el catálogo no tiene la columna `active`, reintenta con `id`. Si ambos intentos fallan, revisa los registros de la función en Vercel y las políticas SELECT de `products` en Supabase. No abras permisos de escritura ni uses `service_role`.
 - Google puede tardar días o semanas en rastrear e indexar las URLs. Enviar el sitemap no garantiza la indexación.
+
+## Corrección SEO de diciembre de 2026
+- La portada declara su canonical directamente en HTML. Las fichas usan HTML inicial con canonical, título, descripción, Open Graph y Product; app.js actualiza la oferta con el precio actual.
+- Se conservan las URLs `/?producto=ID`. Las variantes por seguimiento canonizan a la URL sin parámetros adicionales. Fichas inexistentes o inactivas reciben 404; fallos temporales de Supabase reciben 503.
+- Se elimina el sitemap estático que ocultaba el dinámico; las rutas se evalúan antes del filesystem. No se cambia la base de datos ni los canales de venta.
+- Páginas internas de administración, calificación y campañas llevan noindex. Robots.txt permanece accesible para que Google pueda leerlo.

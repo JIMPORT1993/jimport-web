@@ -817,8 +817,11 @@
     return [...unique.values()].slice(0,12);
   }
   // SEO por producto: cada ficha tiene una URL compartible e indexable.
-  const homeTitle=document.title;
-  const homeDescription=document.querySelector('meta[name="description"]')?.content||'JIMPORT: tecnología y accesorios en Ecuador.';
+  const homeTitle='JIMPORT Ecuador | UGREEN y Anker en Latacunga';
+  const homeDescription='JIMPORT Latacunga, Ecuador: cargadores rápidos USB-C, cables, audífonos, power banks y accesorios UGREEN y Anker. Consulta precios y disponibilidad por WhatsApp.';
+  const homeUrl='https://jimport-web.vercel.app/';
+  const homeImage=homeUrl+'assets/logo-google.png';
+  function setOpenGraph(name,value){const meta=document.querySelector(`meta[property="og:${name}"]`);if(meta)meta.content=value;}
   function setCanonical(url){
     let link=document.querySelector('link[rel="canonical"]');
     if(!link){link=document.createElement('link');link.rel='canonical';document.head.appendChild(link);}
@@ -830,8 +833,9 @@
     const description=String(p.description||`${name}. Consulta disponibilidad y asesoría en JIMPORT, Latacunga, Ecuador.`).replace(/\s+/g,' ').slice(0,300);
     document.title=`${name} | ${brand} | JIMPORT Ecuador`;
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=description;
-    const url=new URL(window.location.href);url.searchParams.set('producto',String(p.id));
+    const url=new URL(homeUrl);url.searchParams.set('producto',String(p.id));
     setCanonical(url.toString());
+    setOpenGraph('type','product');setOpenGraph('title',document.title);setOpenGraph('description',description);setOpenGraph('url',url.toString());setOpenGraph('image',/^https?:\/\//i.test(p.image_url||'')?p.image_url:homeImage);
     let schema=document.getElementById('jimportProductSchema');
     if(!schema){schema=document.createElement('script');schema.id='jimportProductSchema';schema.type='application/ld+json';document.head.appendChild(schema);}
     const data={'@context':'https://schema.org','@type':'Product','name':name,'brand':{'@type':'Brand','name':brand},'description':description,'url':url.toString()};
@@ -849,7 +853,8 @@
   function restoreHomeSEO(){
     document.title=homeTitle;
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=homeDescription;
-    setCanonical('https://jimport-web.vercel.app/');
+    setCanonical(homeUrl);
+    setOpenGraph('type','website');setOpenGraph('title',homeTitle);setOpenGraph('description','Cargadores, cables, power banks y accesorios UGREEN y Anker en Latacunga, Ecuador. Consulta por WhatsApp.');setOpenGraph('url',homeUrl);setOpenGraph('image',homeImage);
     document.getElementById('jimportProductSchema')?.remove();
   }
   function openProductInfo(p, updateUrl=true){
@@ -869,6 +874,7 @@
       if(url.searchParams.get('producto')!==String(p.id)){url.searchParams.set('producto',String(p.id));history.pushState({jimportProductId:String(p.id)},'',url.pathname+url.search+url.hash);}
     }
     setProductSEO(p);
+    document.getElementById('jimportSeoProduct')?.remove();
     dlg.dataset.currentProductId=String(p.id);
     dlg.dataset.weeklyOffer=String(!!p.__weeklyOffer);
     const priceBlock=productDialogPriceMarkup(p);
